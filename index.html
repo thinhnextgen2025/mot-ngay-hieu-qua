@@ -1,1 +1,76 @@
-<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Đang bảo trì</title><style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;background:#f2f5f3;color:#0b4a28}div{text-align:center;padding:24px}</style></head><body><div><h1>Đang bảo trì</h1><p>Trang đang được cập nhật bảo mật. Vui lòng quay lại sau.</p></div></body></html>
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Một ngày hiệu quả!</title>
+<style>
+body{margin:0;background:#F2F5F3;font-family:Inter,"Noto Sans",system-ui,sans-serif}
+#gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
+#gate form{width:100%;max-width:380px;background:#fff;border-radius:18px;padding:32px 28px;box-shadow:0 12px 32px rgba(11,74,40,.12);border-top:6px solid #0B8137}
+#gate h1{margin:0 0 4px;font-size:24px;color:#0B4A28}
+#gate p{margin:0 0 20px;color:#4F5E55;font-size:15px}
+#gate input{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:12px 14px;border:2px solid #CFE3D6;border-radius:12px;outline:none}
+#gate input:focus{border-color:#0B8137}
+#gate button{margin-top:14px;width:100%;font:inherit;font-size:17px;font-weight:700;color:#fff;background:#0B8137;border:0;border-radius:12px;padding:12px;cursor:pointer}
+#gate button:disabled{opacity:.6;cursor:wait}
+#gate .err{color:#B42318;font-size:14px;min-height:20px;margin:10px 0 0}
+#gate label{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:#4F5E55}
+#gate label input{width:auto}
+</style></head>
+<body>
+<div id="gate"><form autocomplete="off">
+<h1>Một ngày hiệu quả!</h1>
+<p>Bản xem online. Dữ liệu được mã hoá, đăng nhập để mở.</p>
+<input type="text" id="us" placeholder="Tài khoản" autocapitalize="none" autocorrect="off" spellcheck="false" autofocus required style="margin-bottom:10px">
+<input type="password" id="pw" placeholder="Mật khẩu" required>
+<label><input type="checkbox" id="keep"> Nhớ trong tab này</label>
+<button type="submit" id="go">Mở khoá</button>
+<p class="err" id="err" role="alert"></p>
+</form></div>
+<script>
+/* Cổng đăng nhập bản GitHub của "Một ngày hiệu quả!".
+   Tài khoản + khoá giống winning-in-rural. Toàn bộ app + dữ liệu nằm trong data.enc (AES-256-GCM, gzip).
+   Đổi code/dữ liệu: build lại bằng ~/repos/mnhq-build/build.py (cần khoá). */
+(function(){
+const META={"iter":600000,"u":{"fbaebe8d7cac587f24d926ce0a872d800451e2d00d054b6f979395f28ef8789f":{"s":"1SGb3ni+jzaPLGaN/q66rA==","i":"l5+lJIsWqlpcS0HB","w":"pQtZHSVlB+DrN7U+s9VX0VmHZ5JCRy8tPNk2Z2BlC8kOvIPxX1XsbafUJwZOLyRT"},"004df0044f8ca118720bdca0bd89cce77f22221ac52523f18469bdf6e92015e2":{"s":"I8J0eUE+ea9p3uVBsQeREg==","i":"2GFYx6PiDZvgP8xM","w":"yf/yf1KY+exYULw31UVvgpHeFKYenwsFemr2yNJtW7qaIboo613nO47hlJh36/wq"},"a73eef4ee87383c579c7d72b696f0cd61d0fe6e58b6c0c2f595d92a9a5d23d82":{"s":"a+aAwIpGbJoxagBHkGyVmQ==","i":"qrBW3WQRAwQVOxpc","w":"TbrnYkTUXMKAkmVsaIkLrlLPsv4KHwicNhD6fhNPAvr+CI6nFPIrj88OAxgo5sNa"}}};
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const u8b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s);};
+const SK='mnhq_k';
+let KEY=null;
+async function derive(us,pw){
+  us=us.trim().toLowerCase();const enc=new TextEncoder();
+  const hid=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode('wir|'+us)))).map(b=>b.toString(16).padStart(2,'0')).join('');
+  const e=META.u[hid];if(!e)throw new Error('pw');
+  const base=await crypto.subtle.importKey('raw',enc.encode(us+'\n'+pw),'PBKDF2',false,['deriveKey']);
+  const kek=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(e.s),iterations:META.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  let raw;try{raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.i)},kek,b64(e.w));}catch(_){throw new Error('pw');}
+  return crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},true,['decrypt']);
+}
+async function open(){
+  const r=await fetch('data.enc?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('net');
+  const u=new Uint8Array(await r.arrayBuffer());
+  let plain;try{plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},KEY,u.subarray(12));}catch(e){throw new Error('pw');}
+  const txt=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
+  const B=JSON.parse(txt);
+  window.__MNHQ=B.files;
+  const html=B.files['app.html'];
+  document.open();document.write(html);document.close();
+}
+async function tryKept(){
+  let raw=null;try{raw=sessionStorage.getItem(SK);}catch(e){}
+  if(!raw)return false;
+  try{KEY=await crypto.subtle.importKey('raw',b64(raw),{name:'AES-GCM'},true,['decrypt']);await open();return true;}
+  catch(e){try{sessionStorage.removeItem(SK)}catch(_){}KEY=null;return false;}
+}
+const f=document.querySelector('#gate form'),err=document.getElementById('err'),go=document.getElementById('go');
+f.onsubmit=async ev=>{ev.preventDefault();err.textContent='';go.disabled=true;go.textContent='Đang mở…';
+  const keep=document.getElementById('keep').checked;
+  try{KEY=await derive(document.getElementById('us').value,document.getElementById('pw').value);
+    if(keep){try{sessionStorage.setItem(SK,u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',KEY))));}catch(e){}}
+    await open();
+  }catch(e){KEY=null;try{sessionStorage.removeItem(SK)}catch(_){}err.textContent=e.message==='pw'?'Sai tài khoản hoặc mật khẩu.':'Không tải được dữ liệu, thử lại.';go.disabled=false;go.textContent='Mở khoá';}
+};
+tryKept();
+})();
+</script>
+</body></html>
