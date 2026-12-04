@@ -19,12 +19,11 @@ body{margin:0;background:#F2F5F3;font-family:Inter,"Noto Sans",system-ui,sans-se
 #gate label input{width:auto}
 </style></head>
 <body>
-<div id="gate"><form autocomplete="off">
+<div id="gate" style="visibility:hidden"><form autocomplete="off">
 <h1>Một ngày hiệu quả!</h1>
 <p>Bản xem online. Dữ liệu được mã hoá, đăng nhập để mở.</p>
 <input type="text" id="us" name="mnhq_tk" value="" placeholder="Tài khoản" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" readonly required style="margin-bottom:10px">
 <input type="password" id="pw" name="mnhq_mk" value="" placeholder="Mật khẩu" autocomplete="new-password" readonly required>
-<label><input type="checkbox" id="keep"> Nhớ trong tab này</label>
 <button type="submit" id="go">Mở khoá</button>
 <p class="err" id="err" role="alert"></p>
 </form></div>
@@ -45,8 +44,11 @@ async function derive(us,pw){
   const base=await crypto.subtle.importKey('raw',enc.encode(us+'\n'+pw),'PBKDF2',false,['deriveKey']);
   const kek=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(e.s),iterations:META.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
   let raw;try{raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.i)},kek,b64(e.w));}catch(_){throw new Error('pw');}
-  return crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},true,['encrypt','decrypt']);
+  return crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt','decrypt']);
 }
+/* nhớ đăng nhập trên máy: khoá dạng CryptoKey KHÔNG xuất được, lưu trong IndexedDB (không lưu mật khẩu) */
+function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('mnhq',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
+async function kv(op,k,v){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('kv',op==='get'?'readonly':'readwrite');const st=tx.objectStore('kv');const q=op==='get'?st.get(k):op==='del'?st.delete(k):st.put(v,k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}
 async function open(){
   const r=await fetch('data.enc?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('net');
   const u=new Uint8Array(await r.arrayBuffer());
@@ -61,19 +63,20 @@ async function open(){
   document.open();document.write(html);document.close();
 }
 async function tryKept(){
-  let raw=null;try{raw=sessionStorage.getItem(SK);}catch(e){}
-  if(!raw)return false;
-  try{KEY=await crypto.subtle.importKey('raw',b64(raw),{name:'AES-GCM'},true,['encrypt','decrypt']);await open();return true;}
-  catch(e){try{sessionStorage.removeItem(SK)}catch(_){}KEY=null;return false;}
+  let L=null;try{L=await kv('get','login');}catch(e){}
+  if(!L||!L.k||!L.u){document.getElementById('gate').style.visibility='';return false;}
+  go.disabled=true;go.textContent='Đang mở…';
+  try{KEY=L.k;try{sessionStorage.setItem('mnhq_u',L.u);}catch(e){}await open();return true;}
+  catch(e){KEY=null;document.getElementById('gate').style.visibility='';go.disabled=false;go.textContent='Mở khoá';
+    if(e.message==='pw'){try{await kv('del','login');}catch(_){}}else err.textContent='Không tải được dữ liệu, kiểm tra mạng rồi tải lại trang.';return false;}
 }
 const f=document.querySelector('#gate form'),err=document.getElementById('err'),go=document.getElementById('go');
 f.onsubmit=async ev=>{ev.preventDefault();err.textContent='';go.disabled=true;go.textContent='Đang mở…';
-  const keep=document.getElementById('keep').checked;
   try{KEY=await derive(document.getElementById('us').value,document.getElementById('pw').value);
     try{sessionStorage.setItem('mnhq_u',document.getElementById('us').value.trim().toLowerCase());}catch(e){}
-    if(keep){try{sessionStorage.setItem(SK,u8b64(new Uint8Array(await crypto.subtle.exportKey('raw',KEY))));}catch(e){}}
+    try{await kv('put','login',{k:KEY,u:document.getElementById('us').value.trim().toLowerCase(),at:Date.now()});}catch(e){}
     await open();
-  }catch(e){KEY=null;try{sessionStorage.removeItem(SK)}catch(_){}err.textContent=e.message==='pw'?'Sai tài khoản hoặc mật khẩu.':'Không tải được dữ liệu, thử lại.';go.disabled=false;go.textContent='Mở khoá';}
+  }catch(e){KEY=null;err.textContent=e.message==='pw'?'Sai tài khoản hoặc mật khẩu.':'Không tải được dữ liệu, thử lại.';go.disabled=false;go.textContent='Mở khoá';}
 };
 /* không điền sẵn tài khoản / mật khẩu trình duyệt đã lưu: ô để trống, chỉ mở khi người dùng bấm vào */
 ['us','pw'].forEach(id=>{const e=document.getElementById(id);let typed=false;
