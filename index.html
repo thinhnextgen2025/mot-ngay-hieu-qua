@@ -22,8 +22,8 @@ body{margin:0;background:#F2F5F3;font-family:Inter,"Noto Sans",system-ui,sans-se
 <div id="gate"><form autocomplete="off">
 <h1>Một ngày hiệu quả!</h1>
 <p>Bản xem online. Dữ liệu được mã hoá, đăng nhập để mở.</p>
-<input type="text" id="us" placeholder="Tài khoản" autocapitalize="none" autocorrect="off" spellcheck="false" autofocus required style="margin-bottom:10px">
-<input type="password" id="pw" placeholder="Mật khẩu" required>
+<input type="text" id="us" name="mnhq_tk" value="" placeholder="Tài khoản" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" readonly required style="margin-bottom:10px">
+<input type="password" id="pw" name="mnhq_mk" value="" placeholder="Mật khẩu" autocomplete="new-password" readonly required>
 <label><input type="checkbox" id="keep"> Nhớ trong tab này</label>
 <button type="submit" id="go">Mở khoá</button>
 <p class="err" id="err" role="alert"></p>
@@ -75,6 +75,11 @@ f.onsubmit=async ev=>{ev.preventDefault();err.textContent='';go.disabled=true;go
     await open();
   }catch(e){KEY=null;try{sessionStorage.removeItem(SK)}catch(_){}err.textContent=e.message==='pw'?'Sai tài khoản hoặc mật khẩu.':'Không tải được dữ liệu, thử lại.';go.disabled=false;go.textContent='Mở khoá';}
 };
+/* không điền sẵn tài khoản / mật khẩu trình duyệt đã lưu: ô để trống, chỉ mở khi người dùng bấm vào */
+['us','pw'].forEach(id=>{const e=document.getElementById(id);let typed=false;
+  const un=()=>{if(e.readOnly){e.readOnly=false;}};e.addEventListener('focus',un);e.addEventListener('pointerdown',un);e.addEventListener('keydown',()=>typed=true);e.addEventListener('input',ev=>{if(ev.isTrusted&&ev.inputType)typed=true;});
+  [0,300,800,1500].forEach(t=>setTimeout(()=>{if(!typed&&e.value)e.value='';},t));});
+setTimeout(()=>{const u=document.getElementById('us');try{u.readOnly=false;u.focus();}catch(e){}},1600);
 tryKept();
 })();
 </script>
