@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Một ngày hiệu quả!</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0B8137"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="1 ngày HQ">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0B8137"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png"><link rel="icon" type="image/png" href="icon-v2-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="1 ngày HQ">
 <style>
 body{margin:0;background:#F2F5F3;font-family:Inter,"Noto Sans",system-ui,sans-serif}
 #gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
@@ -117,7 +117,7 @@ function iosSteps(){ return (iosOther?'<div class="warn"><b>Đang mở trong '+(
 var MODE='';
 function done(){ if(!document.body) return; css(); MODE='done'; var b=document.getElementById('mnhqI'); if(!b){ b=document.createElement('div'); b.id='mnhqI'; document.body.appendChild(b); }
   var sam=/SamsungBrowser|SM-|Samsung/i.test(ua);
-  b.innerHTML='<div class="in"><img src="icon-192.png" alt=""><h2>Đã cài xong!</h2><p class="s">App <b>1 ngày HQ</b> đã có trên máy.</p>'+
+  b.innerHTML='<div class="in"><img src="icon-v2-192.png" alt=""><h2>Đã cài xong!</h2><p class="s">App <b>1 ngày HQ</b> đã có trên máy.</p>'+
     '<ol><li>Bấm nút <b>Home</b> (hoặc vuốt lên từ cạnh dưới) để ra <b>màn hình chính</b>.</li>'+
     '<li>Tìm biểu tượng <b>1 ngày HQ</b> như hình trên: thường nằm ở <b>trang cuối</b> màn hình chính.</li>'+
     '<li>Không thấy thì '+(sam?'<b>vuốt lên</b> mở ngăn ứng dụng (Samsung)':'mở <b>ngăn ứng dụng</b> (vuốt lên)')+', kéo biểu tượng ra màn hình chính.</li>'+
@@ -132,7 +132,7 @@ function render(){ if(!document.body) return; css();
   var mode=can?'android':'ios', b=document.getElementById('mnhqI');
   if(b&&(MODE===mode||MODE==='done')) return; MODE=mode;
   if(!b){ b=document.createElement('div'); b.id='mnhqI'; b.setAttribute('role','dialog'); document.body.appendChild(b); }
-  b.innerHTML='<div class="in"><img src="icon-192.png" alt=""><h2>Cài app<br>Một ngày hiệu quả</h2><p class="s">Thêm vào màn hình chính để mở nhanh như app thật</p>'+
+  b.innerHTML='<div class="in"><img src="icon-v2-192.png" alt=""><h2>Cài app<br>Một ngày hiệu quả</h2><p class="s">Thêm vào màn hình chính để mở nhanh như app thật</p>'+
     (can?'<ul><li>Mở 1 chạm từ màn hình chính</li><li>Toàn màn hình, không thanh địa chỉ</li><li>Luôn hiện số mới nhất</li></ul><button class="go">Cài ngay</button>'
         :iosSteps()+'<button class="go">Đã hiểu</button>')+
     '<br><button class="no">Để sau</button></div>';
