@@ -38,7 +38,7 @@ import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from
 import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, query, where, orderBy, serverTimestamp } from './fbsdk/firebase-firestore.js';
 import { CFG, EMAIL } from './cfg.js';
 const P = (new URLSearchParams(location.search).get('fbp') || 'm_').replace(/[^a-z_]/g, '');
-const app = initializeApp(CFG), auth = getAuth(app), db = getFirestore(app);
+const app = initializeApp(CFG, 'mnhq'), auth = getAuth(app), db = getFirestore(app);
 const $ = id => document.getElementById(id);
 const hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const unz = async b64 => { const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); return await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); };
