@@ -1,163 +1,99 @@
-<!doctype html>
-<html lang="vi"><head><script>/* 08/12: mạng tới được máy chủ VPS (4G, mạng ngoài) → mở bản GHI ĐƯỢC ngay trong trang này; bị chặn (máy công ty) → dùng bản chỉ xem bên dưới. */
-(function(){var L='https://103-74-103-45.sslip.io';if(/[?&]xem=1/.test(location.search))return;document.documentElement.style.visibility='hidden';
-var done=false,show=function(){if(done)return;done=true;document.documentElement.style.visibility='';};setTimeout(show,4000);
-var c=window.AbortController?new AbortController():null;setTimeout(function(){c&&c.abort();},3500);
-fetch(L+'/api/ping',{cache:'no-store',signal:c&&c.signal}).then(function(r){return r.json();}).then(function(j){if(!j||!j.ok||done)return;done=true;
- document.open();document.write('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Một ngày hiệu quả!</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0B8137"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png"><style>html,body{margin:0;height:100%;overflow:hidden;background:#fff}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style></head><body><iframe title="Một ngày hiệu quả!" allow="camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen; web-share" allowfullscreen src="'+L+'/'+(location.hash||'')+'"></iframe></body></html>');document.close();
-}).catch(show);})();</script><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0B8137">
 <title>Một ngày hiệu quả!</title>
-<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0B8137"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png"><link rel="icon" type="image/png" href="icon-v2-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="1 ngày HQ">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icon-v2-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon-v2.png">
 <style>
-body{margin:0;background:#F2F5F3;font-family:Inter,"Noto Sans",system-ui,sans-serif}
-#gate{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box}
-#gate form{width:100%;max-width:380px;background:#fff;border-radius:18px;padding:32px 28px;box-shadow:0 12px 32px rgba(11,74,40,.12);border-top:6px solid #0B8137}
-#gate h1{margin:0 0 4px;font-size:24px;color:#0B4A28}
-#gate p{margin:0 0 20px;color:#4F5E55;font-size:15px}
-#gate input{width:100%;box-sizing:border-box;font:inherit;font-size:17px;padding:12px 14px;border:2px solid #CFE3D6;border-radius:12px;outline:none}
-#gate input:focus{border-color:#0B8137}
-#gate button{margin-top:14px;width:100%;font:inherit;font-size:17px;font-weight:700;color:#fff;background:#0B8137;border:0;border-radius:12px;padding:12px;cursor:pointer}
-#gate button:disabled{opacity:.6;cursor:wait}
-#gate .err{color:#B42318;font-size:14px;min-height:20px;margin:10px 0 0}
-#gate label{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px;color:#4F5E55}
-#gate label input{width:auto}
-</style></head>
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;background:#F2F5F3;color:#14281D;min-height:100vh;display:grid;place-items:center}
+.lg{background:#fff;border:1px solid #CFE3D6;border-radius:20px;padding:32px;width:min(380px,92vw);box-shadow:0 12px 32px rgba(11,74,40,.08)}
+.lg h1{font-size:24px;margin:14px 0 4px;color:#0B4A28}.lg p{margin:0 0 18px;color:#5b6b61;font-size:14px}
+label{display:block;font-size:13px;font-weight:600;color:#3d5246;margin:12px 0 6px}
+input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:11px 12px;border:1px solid #CFE3D6;border-radius:12px}
+input:focus{outline:2px solid #0B8137;border-color:#0B8137}
+button{margin-top:18px;width:100%;font:inherit;font-weight:700;font-size:16px;padding:12px;border:0;border-radius:12px;background:#0B8137;color:#fff;cursor:pointer}
+button:disabled{opacity:.6}.er{color:#C4122F;font-size:14px;min-height:20px;margin-top:10px}
+.ld{text-align:center;color:#3d5246}.ld b{display:block;font-size:18px;color:#0B4A28;margin-top:12px}
+</style>
+</head>
 <body>
-<div id="gate" style="visibility:hidden"><form autocomplete="off">
-<h1>Một ngày hiệu quả!</h1>
-<p>Bản xem online. Dữ liệu được mã hoá, đăng nhập để mở.</p>
-<input type="text" id="us" name="mnhq_tk" value="" placeholder="Tài khoản" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" readonly required style="margin-bottom:10px">
-<input type="password" id="pw" name="mnhq_mk" value="" placeholder="Mật khẩu" autocomplete="new-password" readonly required>
-<button type="submit" id="go">Mở khoá</button>
-<p class="err" id="err" role="alert"></p>
-</form></div>
-<script>
-/* Cổng đăng nhập bản GitHub của "Một ngày hiệu quả!".
-   Tài khoản + khoá giống winning-in-rural. Toàn bộ app + dữ liệu nằm trong data.enc (AES-256-GCM, gzip).
-   Đổi code/dữ liệu: build lại bằng ~/repos/mnhq-build/build.py (cần khoá). */
-(function(){
-const META={"iter":600000,"u":{"fbaebe8d7cac587f24d926ce0a872d800451e2d00d054b6f979395f28ef8789f":{"s":"1SGb3ni+jzaPLGaN/q66rA==","i":"l5+lJIsWqlpcS0HB","w":"pQtZHSVlB+DrN7U+s9VX0VmHZ5JCRy8tPNk2Z2BlC8kOvIPxX1XsbafUJwZOLyRT"},"004df0044f8ca118720bdca0bd89cce77f22221ac52523f18469bdf6e92015e2":{"s":"I8J0eUE+ea9p3uVBsQeREg==","i":"2GFYx6PiDZvgP8xM","w":"yf/yf1KY+exYULw31UVvgpHeFKYenwsFemr2yNJtW7qaIboo613nO47hlJh36/wq"},"a73eef4ee87383c579c7d72b696f0cd61d0fe6e58b6c0c2f595d92a9a5d23d82":{"s":"a+aAwIpGbJoxagBHkGyVmQ==","i":"qrBW3WQRAwQVOxpc","w":"TbrnYkTUXMKAkmVsaIkLrlLPsv4KHwicNhD6fhNPAvr+CI6nFPIrj88OAxgo5sNa"},"a49bd5f663da795379f0619f7e492c628ffac358d91b1c752bb3ab78e28ee286":{"s":"XbpPRrwOjGAwqXo0zqfILg==","i":"jylgKw6ItJo2om9f","w":"VGely3+32cBeFejvdzFX0YzLh8of4DwyljTAv3sTKge8PRaiE5AXGDo33/1S0QRk"},"c13b49aa378b4184c8976df04e70bb6c6946539ad3dc7bd77127af226b07e00b":{"s":"lXVVDH9M7ltM6fuo0h/xjA==","i":"LqOozZo25igogzzd","w":"Xr7lBoSJPkyobTi56Cs6HWLskLP9Ppi1U7LZii/J/4jKIFrVa9+Ee+SlUsbq3bMU"},"9cf00d011fcc2352a8fd1b99dffc38d61327e168c10e62ea54f490b893fc903b":{"s":"7s/UdO+3xKTvV/7GxQXCig==","i":"KykbUrtilbtHi69v","w":"96AHnweRbTUCTcoFaxy6KEr8tf/gruoTijeIviVipjzloD/aRyRkQ6M7QsQZw1yE"},"eaf83472719a56feafea4b459c5b5927fec36fc64ab8ae62ea890239926eecf6":{"s":"/36TUPMhKWVUOxL9QHgncw==","i":"IHqdck0rDqaItL5i","w":"at+CULmN/n3eItSpnbV3vCyk9x4UkcIAyR4WhT0DBRjaQMFbCaxFGh6rU+A5oTyt"}}};
-const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
-const u8b64=u=>{let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode.apply(null,u.subarray(i,i+32768));return btoa(s);};
-const SK='mnhq_k';
-let KEY=null;
-async function derive(us,pw){
-  us=us.trim().toLowerCase();const enc=new TextEncoder();
-  const hid=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',enc.encode('wir|'+us)))).map(b=>b.toString(16).padStart(2,'0')).join('');
-  const e=META.u[hid];if(!e)throw new Error('pw');
-  const base=await crypto.subtle.importKey('raw',enc.encode(us+'\n'+pw),'PBKDF2',false,['deriveKey']);
-  const kek=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(e.s),iterations:META.iter,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
-  let raw;try{raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(e.i)},kek,b64(e.w));}catch(_){throw new Error('pw');}
-  return crypto.subtle.importKey('raw',raw,{name:'AES-GCM'},false,['encrypt','decrypt']);
-}
-/* nhớ đăng nhập trên máy: khoá dạng CryptoKey KHÔNG xuất được, lưu trong IndexedDB (không lưu mật khẩu) */
-function idb(){return new Promise((res,rej)=>{const r=indexedDB.open('mnhq',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});}
-async function kv(op,k,v){const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('kv',op==='get'?'readonly':'readwrite');const st=tx.objectStore('kv');const q=op==='get'?st.get(k):op==='del'?st.delete(k):st.put(v,k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});}
-async function open(){
-  const r=await fetch('data.enc?v='+Date.now(),{cache:'no-store'});if(!r.ok)throw new Error('net');
-  const u=new Uint8Array(await r.arrayBuffer());
-  let plain;try{plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:u.subarray(0,12)},KEY,u.subarray(12));}catch(e){throw new Error('pw');}
-  const txt=await new Response(new Blob([plain]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-  const B=JSON.parse(txt);
-  window.__MNHQ=B.files;window.__MNHQ_KEY=KEY;
-  try{window.__MNHQ_U=sessionStorage.getItem('mnhq_u')||'';}catch(e){}
-  try{const h=new TextEncoder().encode('blob '+u.length+'\0');const x=new Uint8Array(h.length+u.length);x.set(h);x.set(u,h.length);
-    window.__MNHQ_SHA=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-1',x))).map(b=>b.toString(16).padStart(2,'0')).join('');}catch(e){}
-  const html=B.files['app.html'];
-  document.open();document.write(html);document.close();
-}
-async function tryKept(){
-  let L=null;try{L=await kv('get','login');}catch(e){}
-  if(!L||!L.k||!L.u){document.getElementById('gate').style.visibility='';return false;}
-  go.disabled=true;go.textContent='Đang mở…';
-  try{KEY=L.k;try{sessionStorage.setItem('mnhq_u',L.u);}catch(e){}await open();return true;}
-  catch(e){KEY=null;document.getElementById('gate').style.visibility='';go.disabled=false;go.textContent='Mở khoá';
-    if(e.message==='pw'){try{await kv('del','login');}catch(_){}}else err.textContent='Không tải được dữ liệu, kiểm tra mạng rồi tải lại trang.';return false;}
-}
-const f=document.querySelector('#gate form'),err=document.getElementById('err'),go=document.getElementById('go');
-f.onsubmit=async ev=>{ev.preventDefault();err.textContent='';go.disabled=true;go.textContent='Đang mở…';
-  try{KEY=await derive(document.getElementById('us').value,document.getElementById('pw').value);
-    try{sessionStorage.setItem('mnhq_u',document.getElementById('us').value.trim().toLowerCase());}catch(e){}
-    try{await kv('put','login',{k:KEY,u:document.getElementById('us').value.trim().toLowerCase(),at:Date.now()});}catch(e){}
-    await open();
-  }catch(e){KEY=null;err.textContent=e.message==='pw'?'Sai tài khoản hoặc mật khẩu.':'Không tải được dữ liệu, thử lại.';go.disabled=false;go.textContent='Mở khoá';}
-};
-/* không điền sẵn tài khoản / mật khẩu trình duyệt đã lưu: ô để trống, chỉ mở khi người dùng bấm vào */
-['us','pw'].forEach(id=>{const e=document.getElementById(id);let typed=false;
-  const un=()=>{if(e.readOnly){e.readOnly=false;}};e.addEventListener('focus',un);e.addEventListener('pointerdown',un);e.addEventListener('keydown',()=>typed=true);e.addEventListener('input',ev=>{if(ev.isTrusted&&ev.inputType)typed=true;});
-  [0,300,800,1500].forEach(t=>setTimeout(()=>{if(!typed&&e.value)e.value='';},t));});
-setTimeout(()=>{const u=document.getElementById('us');try{u.readOnly=false;u.focus();}catch(e){}},1600);
-tryKept();
-})();
-</script>
-<script>/* Cài "Một ngày hiệu quả" vào màn hình chính.
-   Android / tablet (Chrome, Samsung Internet, Edge): nút 1 chạm mở hộp cài của hệ thống.
-   iPhone / iPad: hướng dẫn Chia sẻ → Thêm vào MH chính (Safari); mở từ Zalo/Chrome thì nhắc mở bằng Safari.
-   Ẩn khi đã cài hoặc bấm "Để sau" (3 ngày). Chạy được cả ở cổng đăng nhập lẫn trong app. */
-(function(){
-var LK='mnhq_inst_later', DAYS=3;
-function ls(k,v){ try{ if(v===undefined) return localStorage.getItem(k); if(v===null) localStorage.removeItem(k); else localStorage.setItem(k,v); }catch(e){ return null; } }
-var ua=navigator.userAgent||'';
-var isIOS=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
-var inApp=/Zalo|FBAN|FBAV|Instagram|Line\//i.test(ua);
-var iosOther=isIOS&&(/CriOS|FxiOS|EdgiOS|OPiOS/i.test(ua)||inApp);
-function standalone(){ try{ return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true; }catch(e){ return false; } }
-function later(){ var t=+ls(LK)||0; return t&&Date.now()-t<DAYS*864e5; }
-var touch=('ontouchstart' in window)||navigator.maxTouchPoints>0;
+<div class="ld" id="ld"><img src="icon-v2-192.png" width="64" height="64" alt=""><b>Một ngày hiệu quả!</b><span id="st">Đang kết nối…</span></div>
+<form class="lg" id="f" hidden>
+ <img src="icon-v2-192.png" width="48" height="48" alt="">
+ <h1>Một ngày hiệu quả!</h1>
+ <p>Đăng nhập bằng tài khoản app của bạn</p>
+ <label for="u">Tài khoản</label><input id="u" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+ <label for="p">Mật khẩu</label><input id="p" type="password" autocomplete="current-password" required>
+ <button id="b">Đăng nhập</button>
+ <div class="er" id="er" role="alert"></div>
+</form>
+<script type="module">
+import { initializeApp } from './fbsdk/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, signOut } from './fbsdk/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, query, where, orderBy, serverTimestamp } from './fbsdk/firebase-firestore.js';
+import { CFG, EMAIL } from './cfg.js';
+const P = (new URLSearchParams(location.search).get('fbp') || 'm_').replace(/[^a-z_]/g, '');
+const app = initializeApp(CFG), auth = getAuth(app), db = getFirestore(app);
+const $ = id => document.getElementById(id);
+const hex = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
+const unz = async b64 => { const bin = Uint8Array.from(atob(b64), c => c.charCodeAt(0)); return await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); };
+const gz = async s => { const buf = new Uint8Array(await new Response(new Blob([s]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); let t = ''; for (let i = 0; i < buf.length; i += 0x8000) t += String.fromCharCode.apply(null, buf.subarray(i, i + 0x8000)); return btoa(t); };
+const get = async p => { const s = await getDoc(doc(db, P + p)); return s.exists() ? s.data() : null; };
+let FIDX = {};
+const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 
-if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){}); }catch(e){} }
-window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); window.__BIP=e; render(); });
-window.addEventListener('appinstalled',function(){ window.__BIP=null; ls(LK,null); done(); });
-
-var CSS='#mnhqI{position:fixed;inset:0;z-index:2147483000;background:#0B4A28;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;box-sizing:border-box;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));overflow:auto;font:500 16px/1.45 system-ui,"Noto Sans",sans-serif}'+
-'#mnhqI .in{width:100%;max-width:440px;margin:auto}#mnhqI img{width:108px;height:108px;border-radius:26px;box-shadow:0 10px 30px rgba(0,0,0,.3)}'+
-'#mnhqI h2{margin:20px 0 6px;font-size:26px;line-height:1.25}#mnhqI p.s{margin:0 0 18px;color:#CFE3D6}'+
-'#mnhqI ul{list-style:none;padding:0;margin:0 auto 22px;text-align:left;display:inline-block}#mnhqI ul li{margin:7px 0;padding-left:30px;position:relative}#mnhqI ul li:before{content:"✓";position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:#0B8137;color:#fff;font-size:13px;line-height:22px;text-align:center;font-weight:800}'+
-'#mnhqI .go{display:block;width:100%;font:800 19px system-ui,sans-serif;border:0;border-radius:14px;padding:16px;background:#fff;color:#0B6E2F;cursor:pointer}'+
-'#mnhqI .no{display:inline-block;margin-top:14px;font:600 15px system-ui,sans-serif;border:0;background:transparent;color:#CFE3D6;text-decoration:underline;cursor:pointer;padding:8px}'+
-'#mnhqI ol{text-align:left;background:#fff;color:#1d2b23;border-radius:14px;padding:14px 16px 14px 38px;margin:0 0 18px}#mnhqI ol li{margin:8px 0}'+
-'#mnhqI .ic{display:inline-flex;vertical-align:middle;width:30px;height:30px;border-radius:8px;background:#EEF3F0;align-items:center;justify-content:center;margin:0 3px}'+
-'#mnhqI .warn{background:#FFF4E5;color:#7A4100;border-radius:12px;padding:12px 14px;margin:0 0 14px;text-align:left}';
-var SHARE='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#007AFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="M7 8l5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
-var ADD='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1d2b23" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="4"/><path d="M12 8v8M8 12h8"/></svg>';
-function css(){ if(document.getElementById('mnhqIcss')||!document.head) return; var s=document.createElement('style'); s.id='mnhqIcss'; s.textContent=CSS; document.head.appendChild(s); }
-function hide(){ MODE=''; var b=document.getElementById('mnhqI'); if(b) b.remove(); }
-function iosSteps(){ return (iosOther?'<div class="warn"><b>Đang mở trong '+(/Zalo/i.test(ua)?'Zalo':inApp?'ứng dụng khác':'Chrome')+'.</b> iPhone chỉ cài được bằng <b>Safari</b>: bấm <b>⋯</b> (hoặc biểu tượng la bàn) → <b>Mở bằng Safari</b>, rồi làm 3 bước dưới.</div>':'')+
-  '<ol><li>Bấm nút <b>Chia sẻ</b> <span class="ic">'+SHARE+'</span> '+(/iPad/.test(ua)||navigator.maxTouchPoints>1&&/Macintosh/.test(ua)?'ở góc trên bên phải':'ở thanh dưới cùng')+'.</li>'+
-  '<li>Kéo xuống, chọn <b>Thêm vào MH chính</b> <span class="ic">'+ADD+'</span><br><small>(tiếng Anh: Add to Home Screen)</small></li>'+
-  '<li>Bấm <b>Thêm</b>. iPhone tự ra màn hình chính, biểu tượng <b>1 ngày HQ</b> nằm ở trang cuối.</li></ol>'; }
-var MODE='';
-function done(){ if(!document.body) return; css(); MODE='done'; var b=document.getElementById('mnhqI'); if(!b){ b=document.createElement('div'); b.id='mnhqI'; document.body.appendChild(b); }
-  var sam=/SamsungBrowser|SM-|Samsung/i.test(ua);
-  b.innerHTML='<div class="in"><img src="icon-v2-192.png" alt=""><h2>Đã cài xong!</h2><p class="s">App <b>1 ngày HQ</b> đã có trên máy.</p>'+
-    '<ol><li>Bấm nút <b>Home</b> (hoặc vuốt lên từ cạnh dưới) để ra <b>màn hình chính</b>.</li>'+
-    '<li>Tìm biểu tượng <b>1 ngày HQ</b> như hình trên: thường nằm ở <b>trang cuối</b> màn hình chính.</li>'+
-    '<li>Không thấy thì '+(sam?'<b>vuốt lên</b> mở ngăn ứng dụng (Samsung)':'mở <b>ngăn ứng dụng</b> (vuốt lên)')+', kéo biểu tượng ra màn hình chính.</li>'+
-    '<li>Từ giờ mở app bằng biểu tượng đó, không cần vào trình duyệt.</li></ol>'+
-    '<button class="go">Đã hiểu</button></div>';
-  b.querySelector('.go').onclick=function(){ hide(); }; }
-function render(){ if(!document.body) return; css();
-  if(standalone()||later()){ hide(); return; }
-  var can=!!window.__BIP, ios=isIOS;
-  if(!can&&!ios) { hide(); return; }      /* máy tính / trình duyệt không hỗ trợ: không hiện */
-  if(!can&&ios&&!touch) { hide(); return; }
-  var mode=can?'android':'ios', b=document.getElementById('mnhqI');
-  if(b&&(MODE===mode||MODE==='done')) return; MODE=mode;
-  if(!b){ b=document.createElement('div'); b.id='mnhqI'; b.setAttribute('role','dialog'); document.body.appendChild(b); }
-  b.innerHTML='<div class="in"><img src="icon-v2-192.png" alt=""><h2>Cài app<br>Một ngày hiệu quả</h2><p class="s">Thêm vào màn hình chính để mở nhanh như app thật</p>'+
-    (can?'<ul><li>Mở 1 chạm từ màn hình chính</li><li>Toàn màn hình, không thanh địa chỉ</li><li>Luôn hiện số mới nhất</li></ul><button class="go">Cài ngay</button>'
-        :iosSteps()+'<button class="go">Đã hiểu</button>')+
-    '<br><button class="no">Để sau</button></div>';
-  b.querySelector('.go').onclick=function(){
-    if(window.__BIP){ var p=window.__BIP; window.__BIP=null; p.prompt(); (p.userChoice||Promise.resolve({})).then(function(r){ if(r&&r.outcome==='accepted') done(); else { MODE=''; render(); } }); }
-    else { ls(LK,String(Date.now())); hide(); } };
-  b.querySelector('.no').onclick=function(){ ls(LK,String(Date.now())); hide(); };
+async function act(b, k) {
+  const uid = auth.currentUser.uid, id = uid + '_' + rid();
+  let body = b; const raw = JSON.stringify(b);
+  if (raw.length > 700000) {                                    // gói lớn (ảnh, nhiều dòng): nén, chia mảnh
+    const z = await gz(raw), n = Math.ceil(z.length / 900000), uid8 = rid();
+    for (let i = 0; i < n; i++) await setDoc(doc(db, P + 'up', uid + '_' + uid8 + '_' + i), { uid, z: z.slice(i * 900000, (i + 1) * 900000), t: serverTimestamp() });
+    body = { up: { id: uid8, n } };
+  }
+  await setDoc(doc(db, P + 'acts', id), Object.assign({ uid, b: body, t: serverTimestamp() }, k ? { k } : {}));
+  return new Promise((ok, no) => {
+    const to = setTimeout(() => { off(); no(Object.assign(new Error('Máy chủ chưa phản hồi. Kiểm tra mạng rồi thử lại'), { code: 'unavailable' })); }, k === 'ai' ? 180000 : 30000);
+    const off = onSnapshot(doc(db, P + 'res', id), s => { if (!s.exists()) return; clearTimeout(to); off(); ok(s.data().r || {}); }, e => { clearTimeout(to); no(e); });
+  });
 }
-window.__MNHQ_INST={render:render};
-if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',render); else render();
-setTimeout(render,1500);
-})();
+function logsAfter(seq, cb) {
+  return onSnapshot(query(collection(db, P + 'log'), where('to', '>', seq), orderBy('to')), s => {
+    const L = s.docChanges().filter(c => c.type === 'added').map(c => c.doc.data()); if (L.length) cb(L);
+  }, e => console.warn('log', e));
+}
+const waitSeq = (cur, target) => new Promise(r => { const t0 = Date.now(); (function w() { if (cur() >= target || Date.now() - t0 > 10000) return r(); setTimeout(w, 150); })(); });
+async function file(n) { const x = FIDX[n]; let z = ''; for (let i = 0; i < x[0]; i++) z += (await get('files/' + n + '__' + i)).z; return unz(z); }
+async function logout() { try { indexedDB.deleteDatabase('mnhq-fb'); } catch (_) {} try { localStorage.removeItem('tw.login'); } catch (_) {} await signOut(auth); location.replace(location.pathname + location.search); }
+
+let started = false;
+onAuthStateChanged(auth, async u => {
+  if (started) { if (!u) location.reload(); return; }
+  if (!u) { $('ld').hidden = true; $('f').hidden = false; $('u').focus(); return; }
+  started = true;
+  try {
+    $('st').textContent = 'Đang tải dữ liệu…';
+    const me = await get('me/' + u.uid);
+    if (!me) { $('st').textContent = 'Tài khoản chưa được cấp quyền hoặc đã khoá. Nhắn anh Thịnh.'; setTimeout(() => signOut(auth), 4000); return; }
+    FIDX = ((await get('files/index')) || {}).f || {};
+    if (!FIDX['code.html']) throw new Error('Chưa có bản app trên Firebase');
+    window.__ME = me;
+    window.__FB = { get, unz, act, logsAfter, waitSeq, hasFile: n => !!FIDX[n], file, logout };
+    const html = await file('code.html');
+    document.open(); document.write(html); document.close();
+  } catch (e) { $('st').textContent = 'Không tải được: ' + (e.message || e.code) + '. Tải lại trang.'; }
+});
+$('f').addEventListener('submit', async e => {
+  e.preventDefault(); const b = $('b'), er = $('er'); b.disabled = true; er.textContent = '';
+  const u = $('u').value.trim().toLowerCase();
+  try { await signInWithEmailAndPassword(auth, EMAIL(u), await hex(u + ':' + $('p').value)); }
+  catch (x) { er.textContent = x.code === 'auth/too-many-requests' ? 'Sai nhiều lần, thử lại sau ít phút' : x.code === 'auth/network-request-failed' ? 'Mất kết nối, thử lại' : x.code === 'auth/user-disabled' ? 'Tài khoản đã khoá' : 'Sai tài khoản hoặc mật khẩu'; }
+  b.disabled = false;
+});
 </script>
-</body></html>
+</body>
+</html>
