@@ -1,5 +1,11 @@
 <!doctype html>
-<html lang="vi"><head><meta charset="utf-8">
+<html lang="vi"><head><script>/* 08/12: mạng tới được máy chủ VPS (4G, mạng ngoài) → mở bản GHI ĐƯỢC ngay trong trang này; bị chặn (máy công ty) → dùng bản chỉ xem bên dưới. */
+(function(){var L='https://103-74-103-45.sslip.io';if(/[?&]xem=1/.test(location.search))return;document.documentElement.style.visibility='hidden';
+var done=false,show=function(){if(done)return;done=true;document.documentElement.style.visibility='';};setTimeout(show,4000);
+var c=window.AbortController?new AbortController():null;setTimeout(function(){c&&c.abort();},3500);
+fetch(L+'/api/ping',{cache:'no-store',signal:c&&c.signal}).then(function(r){return r.json();}).then(function(j){if(!j||!j.ok||done)return;done=true;
+ document.open();document.write('<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Một ngày hiệu quả!</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#0B8137"><link rel="apple-touch-icon" href="apple-touch-icon-v2.png"><style>html,body{margin:0;height:100%;overflow:hidden;background:#fff}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style></head><body><iframe title="Một ngày hiệu quả!" allow="camera; microphone; geolocation; clipboard-read; clipboard-write; fullscreen; web-share" allowfullscreen src="'+L+'/'+(location.hash||'')+'"></iframe></body></html>');document.close();
+}).catch(show);})();</script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>Một ngày hiệu quả!</title>
