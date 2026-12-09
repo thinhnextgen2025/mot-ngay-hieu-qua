@@ -1,10 +1,10 @@
 /* Khởi động + khung app: thanh điều hướng theo vai trò, tài khoản. */
-import { connect } from './net.js?v=202612090603';
-import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612090603';
-import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612090603';
-import { refreshOpen } from './card.js?v=202612090603';
-import { viewBoard, viewOverview, viewMine } from './orders.js?v=202612090603';
-import { viewChia, viewKho } from './stock.js?v=202612090603';
+import { connect } from './net.js?v=202612090613';
+import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612090613';
+import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612090613';
+import { refreshOpen } from './card.js?v=202612090613';
+import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612090613';
+import { viewChia, viewKho } from './stock.js?v=202612090613';
 
 const IC = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
@@ -12,13 +12,13 @@ const IC = {
   kho: '<path d="M3 10l9-6 9 6v10H3z"/><path d="M8 20v-6h8v6"/>', me: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'
 };
 function tabs() {
-  if (isSR()) return [['mine', 'Số chia · Lên đơn', 'me'], ['chat', 'Chat', 'chat']];
+  if (isSR()) return [['mine', 'Số chia · Lên đơn', 'me'], ['myord', 'Đơn hàng', 'board'], ['chat', 'Chat', 'chat']];
   if (isNPP()) return [['board', 'Đơn hàng', 'board'], ['chat', 'Chat', 'chat'], ['kho', 'Kho', 'kho']];
   if (isSS()) return [['overview', 'Tổng quan', 'list'], ['chat', 'Chat', 'chat'], ['chia', 'Số chia', 'chia'], ['kho', 'Kho', 'kho']];
   return [['overview', 'Tổng quan', 'list'], ['chat', 'Chat', 'chat'], ['chia', 'Số chia', 'chia']];
 }
 if (new URLSearchParams(location.search).has('embed')) document.body.classList.add('embed');   /* 09/12 · nhúng trong tab Quản lý đơn hàng của Một ngày hiệu quả */
-const VIEW = { chat: viewChat, board: viewBoard, overview: viewOverview, mine: viewMine, chia: viewChia, kho: viewKho };
+const VIEW = { chat: viewChat, board: viewBoard, overview: viewOverview, mine: viewMine, myord: viewMyOrders, chia: viewChia, kho: viewKho };
 const ROLE = { sr: 'SR', npp: 'NPP', ss: 'SS', ql: 'RCM · ASM' };
 
 function nav() {

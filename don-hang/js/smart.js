@@ -130,6 +130,7 @@
       let sc = 0;
       if (code === t.join('')) sc = 100;
       else if (name === t.join(' ')) sc = 90;
+      else if ((' ' + name + ' ').includes(' ' + t.join(' ') + ' ')) sc = 80 + (name.startsWith(t.join(' ')) ? 5 : 0);   /* 09/12 · cả cụm khớp liền (vd 'huu nghia') */
       else if (t.every(w => (' ' + name + ' ').includes(' ' + w))) sc = 60 + (name.startsWith(t[0]) ? 10 : 0);
       else if (t.every(w => name.includes(w))) sc = 40;
       else { const hit = t.filter(w => name.includes(w)).length; if (hit && hit >= t.length - 1 && t.length > 1) sc = 20 + hit; }

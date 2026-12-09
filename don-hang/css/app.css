@@ -242,3 +242,7 @@ body.embed main{inset:56px 0 0 0}
 .ml span.mu{margin-left:auto}
 .oc footer{flex-direction:column;align-items:stretch}
 .mc .act4{grid-template-columns:1fr 1fr}
+/* 09/12 · nhúng trong MNHQ: ẩn mọi thanh cuộn (vẫn vuốt/cuộn chuột được), không có cuộn cả trang */
+body.embed,body.embed *{scrollbar-width:none}
+body.embed ::-webkit-scrollbar{display:none;width:0;height:0}
+html:has(body.embed),body.embed{overflow:hidden}

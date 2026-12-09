@@ -1,6 +1,6 @@
 /* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
-import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090603';
-import { card } from './card.js?v=202612090603';
+import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090613';
+import { card } from './card.js?v=202612090613';
 
 const seenOf = cv => ((S.ST.seen || {})[MEID()] || {})[cv] || 0;
 export const unread = cv => S.ST.msgs.filter(m => m.cv === cv && !m.th && m.n > seenOf(cv) && m.by !== MEID()).length;
@@ -108,7 +108,7 @@ const grow = i => { i.style.height = 'auto'; i.style.height = Math.min(140, i.sc
 function best(g) {
   const nm = SM.norm(g.outlet); if (!nm) return { c: [], pick: null, who: null };
   if (isNPP()) { const p = S.ST.people.find(p => !p.g.startsWith('Team') && SM.norm(p.n) === nm); if (p) return { c: [], pick: null, who: p.k }; }
-  const pk = (S.UI.pick || {})[nm]; const c = SM.outlets(g.outlet, S.OUTS, isSR() ? S.ME.who : null, 6);
+  const pk = (S.UI.pick || {})[nm]; const c = SM.outlets(g.outlet, isSR() ? S.OUTS.filter(o => o[3] === S.ME.who) : S.OUTS, isSR() ? S.ME.who : null, 6);   /* 09/12 · SR chỉ tìm outlet tuyến mình */
   const pick = pk && S.outById[pk] ? pk : c.length && (SM.norm(c[0][1]) === nm || c.length === 1) ? c[0][0] : null;
   return { c, pick, who: null };
 }

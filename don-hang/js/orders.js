@@ -1,6 +1,6 @@
 /* Đơn hàng theo vai trò: NPP = bảng 4 cột · SS/QL = tổng quan + bảng tra cứu · SR = đơn của tôi + số chia còn. */
-import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612090603';
-import { card, finLine, actions, noteLine } from './card.js?v=202612090603';
+import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612090613';
+import { card, finLine, actions, noteLine } from './card.js?v=202612090613';
 
 const F = () => S.UI.f;                     // bộ lọc: d (today|all), q (tìm), st
 const inDay = o => F().d !== 'today' || o.at.startsWith(today()) || o.st === 'pend' || stage(o) === 'tokey';
@@ -68,10 +68,9 @@ export function viewMine(main) {
      <button class="btn p big-btn" data-a="newOrd">＋ Lên đơn</button></div>
    <div class="tbw"><table class="tb sk"><thead><tr><th>SKU</th><th class="n">Đầu kỳ</th><th class="n">Bán trước app<br><span class="mu sm">DMS ${(() => { const d = S.ST.adj.filter(a => a.src === 'dms').map(a => a.at.slice(0, 10)).sort().pop(); return d ? 'đến ' + dshort(d) : ''; })()}</span></th><th class="n">Đã duyệt<br><span class="mu sm">trong app</span></th><th class="n">Đang chờ</th><th class="n">Còn được lên</th><th class="n">Kho NPP</th></tr></thead><tbody>
    ${SK.map(s => row(s.k, [s.k])).join('')}${row('AA', aa, 'tot')}${row('BB', bb, 'tot')}${row('TỔNG', [...aa, ...bb], 'tot')}</tbody></table></div>
-   <h3 class="sec">Đơn của tôi</h3>
-   <div class="tools"><div class="seg">${[['', 'Tất cả'], ['pend', 'Chờ duyệt'], ['tokey', 'Chờ key'], ['keyed', 'Đã key'], ['bad', 'Bị chặn']].map(([k, n]) => `<button class="${(F().st || '') === k ? 'on' : ''}" data-a="fst" data-v="${k || F().st || ''}">${n}${k ? ' ' + cnt(k) : ''}</button>`).join('')}</div><input type="search" id="fq" placeholder="Tìm outlet, mã đơn" value="${esc(F().q || '')}"></div>
-   <div class="grid">${M.slice(0, 120).map(o => card(o, { thread: true })).join('') || '<p class="empty">Chưa có đơn tuần này. Bấm ＋ Lên đơn.</p>'}</div>`;
+`;
 }
+
 
 /* ---------- form Lên đơn (SR) · 09/12: 1 màn hình, không cuộn (tablet ngang): trái = outlet, phải = số thùng AA | BB, chân = tổng + Gửi ---------- */
 const nd = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();   /* tìm không dấu */
@@ -80,7 +79,7 @@ const newRid = () => { if (S.UI.no) S.UI.no.rid = mkRid(); };   /* đổi nội 
 const NO = () => S.UI.no || (S.UI.no = { out: '', q: '', ph: '', L: {}, rid: mkRid() });
 const PAN = () => document.getElementById('noPan');
 function noOuts() { const q = nd(NO().q.trim()), w = S.ME.who;
-  const L = S.OUTS.filter(o => (!o[3] || o[3] === w)).filter(o => !q || q.split(/\s+/).every(t => nd(o[0] + ' ' + o[1] + ' ' + (o[2] || '')).includes(t)));
+  const L = S.OUTS.filter(o => o[3] === w).filter(o => !q || q.split(/\s+/).every(t => nd(o[0] + ' ' + o[1] + ' ' + (o[2] || '')).includes(t)));
   return { n: L.length, L: L.sort((a, b) => (b[3] === w) - (a[3] === w) || a[1].localeCompare(b[1])).slice(0, 7) }; }
 function noLeft() { const n = NO(), w = S.ME.who, o = n.out && S.outById[n.out];
   if (o) return `<div class="nop-h">1 · Outlet</div><div class="pick"><div><b>${esc(o[1])}</b><div class="mu sm">${esc(o[0])} · ${esc(o[2] || '')}</div></div><button class="lnk" data-a="noOutX">Đổi</button></div>
@@ -89,7 +88,7 @@ function noLeft() { const n = NO(), w = S.ME.who, o = n.out && S.outById[n.out];
     <p class="mu sm nop-tip">Gõ số thùng bên phải · Enter để xuống ô sau · ô đỏ = vượt số chia hoặc kho.</p>`;
   const r = noOuts();
   return `<div class="nop-h">1 · Chọn outlet</div><input id="noQ" placeholder="Gõ tên hoặc mã outlet (không cần dấu)" value="${esc(n.q)}" autocomplete="off">
-    <div class="olist">${r.L.map((x, i) => `<button data-a="noOut" data-v="${esc(x[0])}" class="${i === 0 && n.q ? 'first' : ''}"><b>${esc(x[1])}</b><span class="mu sm">${esc(x[0])} · ${esc(x[2] || '')}${x[3] === w ? ' · tuyến bạn' : ''}</span></button>`).join('') || '<p class="mu sm">Không thấy outlet. Outlet tuyến khác: nhờ SS hoặc NPP lên đơn.</p>'}</div>
+    <div class="olist">${r.L.map((x, i) => `<button data-a="noOut" data-v="${esc(x[0])}" class="${i === 0 && n.q ? 'first' : ''}"><b>${esc(x[1])}</b><span class="mu sm">${esc(x[0])} · ${esc(x[2] || '')}${x[3] === w ? ' · tuyến bạn' : ''}</span></button>`).join('') || '<p class="mu sm">Không thấy outlet trong tuyến của bạn. Outlet tuyến khác: nhờ SS hoặc NPP lên đơn.</p>'}</div>
     ${r.n > r.L.length ? `<p class="mu sm">+${r.n - r.L.length} outlet khác · gõ thêm để lọc · Enter chọn outlet đầu</p>` : ''}`; }
 /* cột trái khi đã chọn outlet: tóm tắt đơn đang nhập + đơn gần nhất của outlet (lấy lại số) */
 function noSumL() { const n = NO(); const L = Object.entries(n.L);
@@ -136,4 +135,13 @@ on('noSend', async () => { const n = NO(); if (!n.out) return; const ck = check(
   if (!ck.ok && !confirm('Có SKU vượt số chia hoặc kho. Đơn sẽ bị chặn và báo trong nhóm. Vẫn gửi?')) return;
   const r = await act('place', { out: n.out, ph: n.ph || '', lines: n.L, rid: n.rid }, x => x && x.st === 'pend' ? 'Đã gửi đơn ' + x.id + ' · chờ NPP duyệt' : 'Đơn ' + (x && x.id) + ' bị chặn');
   if (r) A.noClose(); });
+
+/* 09/12 · SR: tab riêng "Đơn hàng" (anh Thịnh: tách khỏi Số chia · Lên đơn) */
+export function viewMyOrders(main) {
+  const M = mineOrders().filter(o => hit(o) && (!F().st || stage(o) === F().st)).sort((a, b) => b.at.localeCompare(a.at));
+  const all = mineOrders(); const cnt = k => all.filter(o => stage(o) === k).length;
+  main.innerHTML = `<div class="mhead"><h3 class="sec" style="margin:0">Đơn của tôi · tuần ${S.ST.week ? dshort(S.ST.week.from) + '–' + dshort(S.ST.week.to) : ''}</h3><button class="btn p big-btn" data-a="newOrd">＋ Lên đơn</button></div>
+   <div class="tools"><div class="seg">${[['', 'Tất cả'], ['pend', 'Chờ duyệt'], ['tokey', 'Chờ key'], ['keyed', 'Đã key'], ['bad', 'Bị chặn']].map(([k, n]) => `<button class="${(F().st || '') === k ? 'on' : ''}" data-a="fst" data-v="${k || F().st || ''}">${n}${k ? ' ' + cnt(k) : ''}</button>`).join('')}</div><input type="search" id="fq" placeholder="Tìm outlet, mã đơn" value="${esc(F().q || '')}"></div>
+   <div class="grid">${M.slice(0, 120).map(o => card(o, { thread: true })).join('') || '<p class="empty">Chưa có đơn tuần này. Bấm ＋ Lên đơn.</p>'}</div>`;
+}
 export { finLine };
