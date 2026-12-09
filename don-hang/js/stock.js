@@ -1,5 +1,5 @@
 /* Số chia (bảng SR × SKU, SS chỉnh/chuyển) và Kho NPP (tồn, hàng về, kiểm kê). */
-import { S, T, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender } from './core.js?v=202612090802';
+import { S, T, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender } from './core.js?v=202612090806';
 
 const GROUPS = ['Team Thịnh', 'Team Điệp', 'SubD'];
 const SK = () => S.ST.skus;
@@ -117,9 +117,9 @@ on('khoDo', async el => { const k = el.dataset.v; const L = {}; document.querySe
 /* 09/12 · Đối chiếu DMS ↔ app (SS): DMS có mà app không = bán ngoài app → 1 nút trừ vào số chia; app có mà DMS chưa có = chưa key / DMS chưa cập nhật */
 function dmsBox() { const D = S.ST.dms; if (!D || !D.sold) return '';
   const ppl = S.ST.people.filter(p => D.sold[p.k]); const has = new Set(S.ST.skus.map(s => s.k));
-  const body = ppl.map(p => { const c = T.dmsCmp(S.ST, p.k); if (!c) return ''; const R = Object.entries(c.rows).filter(([, r]) => r.gap || r.need);
+  const body = ppl.map(p => { const c = T.dmsCmp(S.ST, p.k); if (!c) return ''; const R = Object.entries(c.rows).filter(([, r]) => r.gap || r.need || r.out > 0);
     const need = R.filter(([k, r]) => has.has(k) && r.need).reduce((a, [, r]) => a + r.need, 0);
     return `<div class="dm-r"><div class="dm-h"><b>${esc(p.n)}</b><span class="mu sm">DMS đến ${dshort(c.asOf)}</span>${!R.length ? '<span class="tag green">Khớp</span>' : ''}${need && isSS() ? `<button class="btn s p" data-a="dmsGap" data-w="${esc(p.k)}">Cập nhật số chia theo DMS</button>` : ''}</div>
-     ${R.length ? `<div class="dm-l">${R.map(([k, r]) => `<span class="dm-i ${r.gap > 0 ? 'out' : 'wait'}"><b>${esc(k)}</b> ${r.gap > 0 ? `DMS hơn app <b>${fmt(r.gap)}</b>${!has.has(k) ? ' · SKU không có số chia trong app' : r.done ? ` · đã trừ ${fmt(r.done)}` : ' · bán ngoài app'}` : `app hơn DMS <b>${fmt(-r.gap)}</b> · chưa key / DMS chưa cập nhật`}</span>`).join('')}</div>` : ''}</div>`; }).join('');
+     ${R.length ? `<div class="dm-l">${R.map(([k, r]) => `<span class="dm-i ${r.out > 0 ? 'out' : 'wait'}"><b>${esc(k)}</b> ${r.out > 0 ? `bán ngoài app <b>${fmt(r.out)}</b>${r.gap < r.out ? ` (outlet khác chưa key ${fmt(r.out - r.gap)})` : ''}${!has.has(k) ? ' · SKU không có số chia trong app' : r.done ? ` · đã trừ ${fmt(r.done)}` : ''}` : `app hơn DMS <b>${fmt(-r.gap)}</b> · chưa key / DMS chưa cập nhật`}</span>`).join('')}</div>` : ''}</div>`; }).join('');
   return `<h3 class="sec">Đối chiếu DMS <span class="mu sm" style="font-weight:400">· cập nhật ${esc(D.at || '')} · so đơn NPP đã duyệt trong app với số DMS</span></h3><div class="card dm">${body || '<p class="mu">Chưa có số DMS</p>'}</div>`; }
 on('dmsGap', async el => { if (!confirm('Trừ phần bán ngoài app (theo DMS) vào số chia của người này?')) return; await act('dmsGap', { who: el.dataset.w }, x => x && x.msg ? x.msg : 'Đã cập nhật số chia theo DMS'); });

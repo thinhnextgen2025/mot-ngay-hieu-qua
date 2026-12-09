@@ -56,6 +56,7 @@
   function approve(st, id, newQ, by, at, why, force) {
     const o = st.orders.find(x => x.id === id); if (!o || (o.st !== 'pend' && o.st !== 'blk')) return { err: 'Đơn không còn ở trạng thái chờ duyệt' };
     if (o.re) return { err: 'Đơn này đã gửi lại thành ' + o.re }; const wasBlk = o.st === 'blk';
+    if (newQ && o.lines.some(l => newQ[l.sku] == null)) return { err: 'Đơn vừa đổi SKU, mở lại đơn rồi duyệt' };
     const want = Object.fromEntries(o.lines.map(l => [l.sku, newQ && newQ[l.sku] != null ? Math.floor(+newQ[l.sku]) : l.q]));
     for (const l of o.lines) if (!(want[l.sku] >= 0) || want[l.sku] > l.q) return { err: `${l.sku}: chỉ duyệt từ 0 đến ${fmt(l.q)} thùng` };
     if (Object.values(want).every(v => !v)) return reject(st, id, by, why || 'NPP giảm hết số', at);
@@ -129,8 +130,12 @@
     const row = k => R[k] = R[k] || { dms: 0, pre: 0, app: 0, done: 0, outs: {} };
     for (const [k, o] of Object.entries(D.sold[who])) { const r = row(k); for (const [c, q] of Object.entries(o)) { r.dms += q; r.outs[c] = (r.outs[c] || 0) + q; } }
     for (const a of st.adj) { if (a.src === 'dms' && a.from === who) row(a.sku).pre += a.q; if (a.src === 'dmsgap') { if (a.from === who) row(a.sku).done += a.q; if (a.to === who) row(a.sku).done -= a.q; } }
-    for (const o of st.orders) if (o.st === 'ok' && o.who === who && (o.at2 || o.at).slice(0, 10) <= asOf) for (const l of o.lines) { const r = row(l.sku); r.app += l.q - (l.r || 0); if (o.out) r.outs[o.out] = (r.outs[o.out] || 0) - (l.q - (l.r || 0)); }
-    for (const r of Object.values(R)) { r.dms = Math.round(r.dms); r.gap = Math.round(r.dms - r.pre - r.app); r.need = Math.max(0, r.gap) - r.done; }
+    for (const o of st.orders) if (o.st === 'ok' && o.who === who && asOf && (o.at2 || o.at).slice(0, 10) <= asOf) for (const l of o.lines) { const r = row(l.sku);
+      const late = (o.rets || []).filter(x => (x.at || '').slice(0, 10) > asOf).reduce((a, x) => a + ((x.l || {})[l.sku] || 0), 0);   /* trả sau ngày chốt DMS: chưa tính vào DMS */
+      const net = l.q - Math.max(0, (l.r || 0) - late); r.app += net; if (o.out) r.outs[o.out] = (r.outs[o.out] || 0) - net; else r.noOut = (r.noOut || 0) + net; }
+    for (const r of Object.values(R)) { r.dms = Math.round(r.dms); r.gap = Math.round(r.dms - r.pre - r.app);
+      const pos = Object.values(r.outs).reduce((a, v) => a + Math.max(0, v), 0);   /* outlet bán ngoài app không bù bằng outlet khác chưa key */
+      r.out = Math.max(r.gap, Math.round(pos - r.pre - (r.noOut || 0))); r.need = Math.max(0, r.out) - r.done; }
     return { asOf, at: D.at, rows: R }; }
   function newIssue(st, x, at) { const v = Object.assign({ id: 'V' + st.iseq++, st: 'open', at }, x); st.issues.push(v); post(st, x.cv, x.by, 'iss', { iid: v.id }, at); return v; }
   function setIssue(st, id, s, by, at) { const v = st.issues.find(x => x.id === id); if (!v) return { err: 'Không thấy vấn đề' }; v.st = s;

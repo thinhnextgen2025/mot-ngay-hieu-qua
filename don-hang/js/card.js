@@ -1,5 +1,5 @@
 /* Thẻ đơn (dùng ở chat, bảng đơn, đơn của tôi) + chi tiết đơn + mọi thao tác xử lý đơn (chỉ NPP). */
-import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612090802';
+import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612090806';
 
 const tel = p => p ? `<a class="tel" href="tel:${esc(p)}">☎ ${esc(p)}</a>` : '';
 
@@ -68,7 +68,7 @@ export function openOrder(id, mode) {
     form = `<h3>Sửa đơn rồi gửi lại</h3><p class="mu sm">Chia còn / kho còn là số hiện tại. Đặt 0 để bỏ SKU.</p><table class="tb" id="seT"><thead><tr><th>SKU</th><th class="n">Chia còn</th><th class="n">Kho còn</th><th class="n">Sửa thành</th></tr></thead><tbody>${o.lines.map(l => row(l.sku, l.q0 || l.q)).join('')}</tbody></table>
       <label class="lb">Thêm SKU<select id="seAdd"><option value="">— chọn —</option>${S.ST.skus.filter(s => !have.has(s.k)).map(s => `<option value="${esc(s.k)}">${esc(s.k)} · ${esc(s.n)}</option>`).join('')}</select></label>`;
     foot = `<button class="btn" data-a="open" data-id="${id}">Thôi</button><button class="btn p" data-a="doSrEdit" data-id="${id}">Gửi lại đơn đã sửa</button>`; }
-  if (edit) { form = `<label class="lb">Lý do sửa (gửi vào nhóm)<input id="edWhy" maxlength="300" placeholder="VD: kho L35 giữ cho đơn tiệc"></label><p class="mu sm">Chỉ giảm được. Phần giảm trả lại số chia của SR.</p>`; foot = `<button class="btn" data-a="open" data-id="${id}">Thôi</button><button class="btn p" data-a="doEdit" data-id="${id}">Duyệt với số này</button>`; }
+  if (edit) { form = `<label class="lb">Lý do sửa (gửi vào nhóm)<input id="edWhy" maxlength="300" placeholder="VD: kho L35 giữ cho đơn tiệc"></label><p class="mu sm">Chỉ giảm được. Phần giảm trả lại số chia của SR.</p>`; foot = `<button class="btn" data-a="open" data-id="${id}">Thôi</button><button class="btn p" data-a="doEdit" data-id="${id}" data-v="${o.v || 0}">Duyệt với số này</button>`; }
   if (rej) { form = `<div class="lb">Lý do từ chối (gửi cho SR)</div><div class="chips">${['Hết hàng', 'Outlet còn nợ', 'Ngoài tuyến giao hôm nay', 'Sai giá, sai SKU'].map(x => `<button class="chip" data-a="rw" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div><input id="rjW" maxlength="300" placeholder="Hoặc ghi lý do khác">`;
     foot = `<button class="btn" data-a="open" data-id="${id}">Thôi</button><button class="btn red" data-a="doRej" data-id="${id}">Từ chối đơn</button>`; }
   if (ret) { form = `<label class="lb">Loại<select id="retWhy"><option>Giao thiếu, chưa giao đủ</option><option>Outlet trả lại</option><option>Sai SKU</option><option>Khác</option></select></label><p class="mu sm">Ghi khi NPP đã nhận lại hàng hoặc giao thiếu. Số này cộng lại số chia của SR và tồn kho.</p>`;
@@ -107,7 +107,7 @@ on('doEdit', async el => { const nq = {}; let bad = false; $$('[data-ed]').forEa
   if (Object.values(nq).every(v => !v) && !confirm('Tất cả bằng 0 là từ chối đơn. Tiếp tục?')) return;
   const o0 = ord(el.dataset.id); const ov = o0 && Object.values(nq).some(v => v) ? overMsg(o0, Object.fromEntries(Object.entries(nq).filter(([, v]) => v > 0))) : '';
   if (ov && !confirm('Duyệt với số này sẽ làm âm:\n' + ov + '\n\nVẫn duyệt?')) return;
-  const r = await act('approve', { id: el.dataset.id, newQ: nq, why: $('#edWhy').value.trim(), v: (o0 && o0.v) || 0, force: ov ? 1 : 0 }); if (r) { toast('Đã xử lý ' + el.dataset.id, 'ok'); openOrder(el.dataset.id); } });
+  const r = await act('approve', { id: el.dataset.id, newQ: nq, why: $('#edWhy').value.trim(), v: +el.dataset.v || 0, force: ov ? 1 : 0 }); if (r) { toast('Đã xử lý ' + el.dataset.id, 'ok'); openOrder(el.dataset.id); } });
 on('rw', el => { $('#rjW').value = el.dataset.v; $$('[data-a=rw]').forEach(b => b.classList.toggle('on', b === el)); });
 on('doRej', async el => { const w = $('#rjW').value.trim(); if (!w) { toast('Chọn hoặc ghi lý do'); return; } const r = await act('reject', { id: el.dataset.id, why: w, v: (ord(el.dataset.id) || {}).v || 0 }, 'Đã từ chối, số đang giữ được trả lại'); if (r) closeSheet(); });
 on('cancelOrd', async el => { if (!confirm('Huỷ đơn ' + el.dataset.id + '?')) return; const r = await act('cancel', { id: el.dataset.id }, 'Đã huỷ đơn'); if (r) closeSheet(); });
