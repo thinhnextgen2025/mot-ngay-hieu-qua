@@ -1,6 +1,6 @@
 /* Đơn hàng theo vai trò: NPP = bảng 4 cột · SS/QL = tổng quan + bảng tra cứu · SR = đơn của tôi + số chia còn. */
-import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612090820';
-import { card, finLine, actions, noteLine } from './card.js?v=202612090820';
+import { S, T, esc, fmt, when, today, dshort, $, $$, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612090831';
+import { card, finLine, actions, noteLine } from './card.js?v=202612090831';
 
 const F = () => S.UI.f;                     // bộ lọc: d (today|all), q (tìm), st
 /* 09/12 · lọc thời gian: Hôm nay (kèm đơn còn chờ xử lý) · Hôm qua · Cả tuần · chọn 1 ngày */
@@ -186,10 +186,46 @@ export function viewMyOrders(main) { if (MOB()) return mOrders(main, 'sr');
    ${bar()}<div class="tools"><div class="seg">${[['', 'Tất cả', all.length], ['pend', 'Chờ duyệt', cnt('pend')], ['tokey', 'Chờ key', cnt('tokey')], ['keyed', 'Đã key', cnt('keyed')], ['bad', 'Bị chặn', cnt('bad')]].map(([k, n, c]) => `<button class="${(F().st || '') === k ? 'on' : ''}" data-a="fst" data-v="${k || F().st || ''}">${n} ${c}</button>`).join('')}</div></div>
    ${olist(M, false, true)}`;
 }
+/* 09/12 · lọc theo cột kiểu Excel (bảng đơn máy tính): bấm ▾ ở tiêu đề cột → tick giá trị · Thùng = sắp xếp */
+const NTG = o => { const f = T.fin(o), t = [];
+  if (o.st === 'blk') t.push('Vượt · đơn đỏ'); if (o.st === 'rej') t.push('Từ chối'); if (Object.keys(f.ret).length) t.push('Có trả hàng'); if (Object.keys(f.short).length) t.push('Giao thiếu');
+  if (lastNote(o)) t.push('Có note'); if (o.neg) t.push('Duyệt vượt'); if (!t.length) t.push('(Trống)'); return t; };
+const CFV = { at: o => [o.at.slice(0, 8)], sr: o => [o.who], out: o => [outOf(o) || '—'], sku: o => o.lines.map(l => l.sku), st: o => [stage(o)], nt: NTG, act: o => [needMe(o, isSR() ? 'sr' : 'npp') ? 'need' : 'no'] };
+const CFL = { at: k => k.slice(6, 8) + '/' + k.slice(3, 5), sr: k => pn(k), st: k => STAGE[k] || k, act: k => k === 'need' ? 'Cần xử lý' : 'Không cần' };
+const CFN = { at: 'Lúc', sr: 'SR', out: 'Outlet', sku: 'SKU', q: 'Thùng', st: 'Tiến trình', nt: 'Ghi chú', act: 'Xử lý' };
+const CF = () => (F().c = F().c || {});
+const cfApply = M => { const c = CF(); let R = M.filter(o => Object.entries(c).every(([k, v]) => k === 'q' || !v || !v.length || CFV[k](o).some(x => v.includes(x))));
+  if (c.q) R = R.slice().sort((a, b) => c.q === 'up' ? qty(a) - qty(b) : qty(b) - qty(a)); return R; };
+const cth = (k, cls = '') => { const c = CF()[k], on = k === 'q' ? !!c : !!(c && c.length); return `<th class="${cls}"><button class="cfb ${on ? 'on' : ''}" data-a="cfo" data-k="${k}">${CFN[k]}<i>${on ? (k === 'q' ? (c === 'up' ? '↑' : '↓') : '●') : '▾'}</i></button></th>`; };
+let CFM = [];   // đơn của bảng đang mở (trước lọc cột) để tính lựa chọn
+const cfLab = (k, x) => CFL[k] ? CFL[k](x) : x;
+function cfPaint(k, th) { let el = $('#cfp'); if (!el) { el = document.createElement('div'); el.id = 'cfp'; document.body.appendChild(el); }
+  const c = CF(); let h;
+  if (k === 'q') h = [['', 'Không sắp xếp'], ['down', 'Lớn → nhỏ'], ['up', 'Nhỏ → lớn']].map(([v, n]) => `<label class="cfi"><input type="radio" name="cfq" data-cq="${v}" ${(c.q || '') === v ? 'checked' : ''}> <span>${n}</span></label>`).join('');
+  else { const cnt = {}; CFM.forEach(o => [...new Set(CFV[k](o))].forEach(x => cnt[x] = (cnt[x] || 0) + 1));
+    const ks = Object.keys(cnt).sort((a, b) => k === 'at' ? b.localeCompare(a) : cfLab(k, a).localeCompare(cfLab(k, b), 'vi')); const v = c[k] || [];
+    h = `${ks.length > 8 ? `<input class="cfs" placeholder="Tìm…" data-cs="1">` : ''}<div class="cfl">${ks.map(x => `<label class="cfi" data-t="${esc(cfLab(k, x).toLowerCase())}"><input type="checkbox" data-cv="${esc(x)}" ${v.includes(x) ? 'checked' : ''}> <span>${esc(cfLab(k, x))}</span><small>${cnt[x]}</small></label>`).join('') || '<p class="mu sm">Không có giá trị</p>'}</div>`; }
+  el.innerHTML = `<div class="cfh"><b>Lọc ${CFN[k]}</b>${(k === 'q' ? c.q : (c[k] || []).length) ? `<button class="lnk" data-a="cfx" data-k="${k}">Bỏ lọc</button>` : ''}</div>${h}`; el.dataset.k = k;
+  const r = th.getBoundingClientRect(); el.style.top = (r.bottom + 4) + 'px'; el.style.left = Math.max(8, Math.min(r.left, innerWidth - 268)) + 'px'; el.classList.add('on'); }
+const cfClose = () => { const el = $('#cfp'); if (el) el.classList.remove('on'); };
+const cfRe = k => { rerender(); const b = document.querySelector(`.cfb[data-k="${k}"]`); if (b) cfPaint(k, b); else cfClose(); };
+on('cfo', el => { const p = $('#cfp'); if (p && p.classList.contains('on') && p.dataset.k === el.dataset.k) return cfClose(); cfPaint(el.dataset.k, el); });
+on('cfx', el => { const k = el.dataset.k; if (k === 'q') CF().q = ''; else CF()[k] = []; cfRe(k); });
+on('cfall', () => { F().c = {}; cfClose(); rerender(); });
+document.addEventListener('change', e => { const p = $('#cfp'); if (!p || !p.contains(e.target)) return; const k = p.dataset.k, t = e.target;
+  if (t.dataset.cq != null) { CF().q = t.dataset.cq; return cfRe(k); }
+  if (t.dataset.cv != null) { const v = CF()[k] = (CF()[k] || []).filter(x => x !== t.dataset.cv); if (t.checked) v.push(t.dataset.cv); cfRe(k); } });
+document.addEventListener('input', e => { if (!e.target.dataset || !e.target.dataset.cs) return; const q = e.target.value.toLowerCase(); $$('#cfp .cfi').forEach(l => l.style.display = l.dataset.t.includes(q) ? '' : 'none'); });
+document.addEventListener('click', e => { const p = $('#cfp'); if (p && p.classList.contains('on') && !p.contains(e.target) && !e.target.closest('.cfb')) cfClose(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') cfClose(); });
+window.addEventListener('scroll', e => { const p = $('#cfp'); if (p && e.target !== p && !(e.target.nodeType === 1 && p.contains(e.target))) cfClose(); }, true);
+const cfN = () => Object.entries(CF()).filter(([k, v]) => k !== 'q' && v && v.length).length;
+
 /* bảng đơn gọn: 1 đơn = 1 dòng (dùng cho SR; NPP/SS xem cùng kiểu ở Tổng quan) */
 function olist(M, who, act) {
   if (document.body.classList.contains('mob')) return `<div class="ocl">${M.slice(0, 200).map(o => card(o)).join('') || `<p class="empty">Không có đơn${dSel() === 'today' ? ' hôm nay · bấm Lọc → Cả tuần' : ''}</p>`}</div>${M.length > 200 ? `<p class="mu sm pad">Đang hiện 200/${M.length} đơn · lọc thêm</p>` : ''}`;
-  return `<div class="tbw"><table class="tb list ol"><thead><tr><th>Lúc</th>${who ? '<th>SR</th>' : ''}<th>Outlet</th><th>SKU</th><th class="n">Thùng</th><th>Tiến trình</th><th>Ghi chú</th>${act ? '<th>Xử lý</th>' : ''}</tr></thead><tbody>
+  CFM = M; const M0 = M.length; M = cfApply(M); const nf = cfN();
+  return `${nf || CF().q ? `<p class="cfbar">Lọc theo cột: <b>${M.length}/${M0}</b> đơn${nf ? ' · ' + Object.entries(CF()).filter(([k, v]) => k !== 'q' && v && v.length).map(([k, v]) => `${CFN[k]}: ${v.slice(0, 3).map(x => esc(cfLab(k, x))).join(', ')}${v.length > 3 ? '…' : ''}`).join(' · ') : ''} <button class="lnk" data-a="cfall">✕ Bỏ hết lọc cột</button></p>` : ''}<div class="tbw"><table class="tb list ol"><thead><tr>${cth('at')}${who ? cth('sr') : ''}${cth('out')}${cth('sku')}${cth('q', 'n')}${cth('st')}${cth('nt')}${act ? cth('act') : ''}</tr></thead><tbody>
    ${M.slice(0, 300).map(o => { const f = T.fin(o); const ex = [...Object.entries(f.ret).map(([k, q]) => 'Trả ' + (k === '?' ? '' : k + ' ') + q), ...Object.entries(f.short).map(([k, q]) => 'Thiếu ' + k + ' ' + q)].join(', ');
      const nt = [o.st === 'rej' ? 'Từ chối: ' + (o.why || '') : o.st === 'blk' ? 'Vượt ' + o.lines.filter(l => l.why && l.why.length).map(l => l.sku + (l.why.includes('kho') ? ' (kho)' : ' (chia)')).join(', ') : '', ex, lastNote(o) ? '📝 ' + lastNote(o).txt : ''].filter(Boolean).join(' · ');
      return `<tr data-a="open" data-id="${o.id}" class="st-${o.st}"><td class="nw">${when(o.at)}<div class="mu sm">${o.id}</div></td>${who ? `<td class="nw">${esc(pn(o.who))}</td>` : ''}<td><b>${esc(outOf(o) || '—')}</b></td><td class="sm">${o.lines.map(l => `${esc(l.sku)} <b>${fmt(l.q)}</b>`).join(' · ')}</td><td class="n"><b>${fmt(qty(o))}</b></td><td>${phases(o, true)}</td><td class="sm ${o.st === 'blk' || o.st === 'rej' ? 'red-t' : ''}">${esc(nt)}${(o.st === 'blk' || o.st === 'rej') && isSR() && !act ? ` <button class="lnk" data-a="resend" data-id="${o.id}">Gửi lại</button>` : ''}</td>${act ? `<td class="acts">${actions(o)}</td>` : ''}</tr>`; }).join('') || `<tr><td colspan="8" class="empty">Không có đơn${dSel() === 'today' ? ' hôm nay · bấm Cả tuần để xem thêm' : ''}</td></tr>`}</tbody></table>${M.length > 300 ? `<p class="mu sm pad">Đang hiện 300/${M.length} đơn · lọc thêm để thu hẹp</p>` : ''}</div>`;

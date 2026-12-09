@@ -567,3 +567,13 @@ i.gi.rd{color:var(--r)}.mk-gi.rd{color:var(--r)}
 .av.lg{background:#fff;border:1px solid #e3e8e5;overflow:hidden}.av.lg img{width:100%;height:100%;object-fit:contain}
 .brand .blogo{width:34px;height:34px;border-radius:9px;background:#fff;border:1px solid #e3e8e5;object-fit:contain}
 .brand .blogo{width:42px;height:42px;border:0;border-radius:10px;object-fit:cover;transform:scale(1.15)}
+/* 09/12 · lọc cột kiểu Excel */
+.cfb{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:5px;font-weight:600;padding:3px 6px;margin:-3px -6px;border-radius:6px}
+.cfb i{font-style:normal;font-size:10px;color:#8a968f}.cfb:hover{background:#eef4f0}.cfb.on{background:#e3f2e8;color:#0B8137}.cfb.on i{color:#0B8137}
+#cfp{position:fixed;z-index:80;width:260px;max-height:360px;overflow:auto;background:#fff;border:1px solid #dfe6e2;border-radius:12px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:8px;display:none}
+#cfp.on{display:block}.cfh{display:flex;justify-content:space-between;align-items:center;padding:2px 4px 6px}
+.cfs{width:100%;box-sizing:border-box;padding:6px 8px;border:1px solid #dfe6e2;border-radius:8px;margin-bottom:6px}
+.cfi{display:flex;align-items:center;gap:8px;padding:6px;border-radius:7px;cursor:pointer;font-size:13.5px}.cfi:hover{background:#f3f7f4}
+.cfi span{flex:1}.cfi small{color:#8a968f}
+.cfbar{margin:6px 0;font-size:13px;background:#eef7f1;border:1px solid #d6eadc;border-radius:8px;padding:6px 10px}
+#cfp input[type=checkbox],#cfp input[type=radio]{all:revert;width:16px;height:16px;flex:none;margin:0;accent-color:#0B8137}
