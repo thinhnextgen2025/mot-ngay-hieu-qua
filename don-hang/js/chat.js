@@ -1,7 +1,7 @@
 /* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
-import { reload } from './core.js?v=202612090717';
-import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090717';
-import { card } from './card.js?v=202612090717';
+import { reload } from './core.js?v=202612090723';
+import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090723';
+import { card } from './card.js?v=202612090723';
 
 /* 09/12 · ẩn thông báo hệ thống về đơn (duyệt/báo key/đã key…) và đơn đã xoá: thẻ đơn đã hiện trạng thái */
 /* 09/12 · đơn AI tự lên: thẻ đơn nằm luôn trong tin nhắn gốc, ẩn thẻ đơn rời cho đỡ rối */
@@ -24,7 +24,7 @@ export function viewChat(main) {
   if (!myConvs().some(c => c.id === S.UI.cv)) S.UI.cv = isSR() ? convOf(S.ME.who) : 'all';
   if (!$('#chat', main)) {
     main.innerHTML = `<div class="chat" id="chat"><nav class="cvl" id="cvl"></nav>
-     <section class="cm"><header class="cmh" id="cmh"></header><div class="ms" id="ms"></div>
+     <section class="cm"><header class="cmh" id="cmh"></header><div class="pinb" id="pinb"></div><div class="ms" id="ms"></div>
       <div class="cp"><div class="smp" id="smp"></div>
        <div class="cpr"><button class="plus" data-a="plus" aria-label="Thêm">+</button>
         <div class="tw"><div class="gh" id="gh" aria-hidden="true"></div><textarea id="msgIn" rows="1" maxlength="2000"></textarea></div>
@@ -52,16 +52,69 @@ function paintMsgs(force) {
   const pd = PEND.filter(p => p.cv === cv && !S.ST.msgs.some(m => m.n > p.n0 && m.by === MEID() && m.txt === p.txt)).map(p => ({ n: 0, cv, at: p.at, by: MEID(), t: 'msg', txt: p.txt, tmp: 1 }));
   let d0 = ''; const L = S.ST.msgs.filter(m => m.cv === cv && !m.th && vis(m)).concat(pd);
   ms.innerHTML = L.map(m => { let h = ''; const d = m.at.slice(0, 10); if (d !== d0) { d0 = d; h = `<div class="day">${d === today() ? 'Hôm nay' : dshort(d)}</div>`; } return h + msg(m); }).join('') || '<div class="empty">Chưa có tin nhắn</div>';
-  ms.dataset.cv = cv; ms.scrollTop = atBottom ? ms.scrollHeight : keep; markSeen(cv);
+  ms.dataset.cv = cv; ms.scrollTop = atBottom ? ms.scrollHeight : keep; markSeen(cv); paintPins(cv);
 }
-const linkify = t => esc(t).replace(/\b(DH-\d{4}-\d{3,})\b/g, '<button class="ref" data-a="open" data-id="$1">$1</button>');
+const linkify = t => atify(esc(t).replace(/\b(DH-\d{4}-\d{3,})\b/g, '<button class="ref" data-a="open" data-id="$1">$1</button>'));
+/* ---------- 09/12 · kiểu Lark: trả lời theo chủ đề, cảm xúc, ghim, @nhắc tên ---------- */
+const RX = ['👍', '✅', '👀', '❤️', '😂', '🙏'];
+const members = cv => { const L = ['npp', ...Object.keys(S.ST.users || {}), ...SRS().filter(p => cv === 'all' || convOf(p.k) === cv).map(p => 'sr:' + p.k)]; return L.filter((x, i) => L.indexOf(x) === i && x !== MEID()); };
+const allNames = () => { const L = ['npp', ...Object.keys(S.ST.users || {}), ...SRS().map(p => 'sr:' + p.k)].map(x => idName(x)).filter(Boolean); return [...new Set(L)].sort((a, b) => b.length - a.length); };
+const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function atify(h) { const N = allNames(); if (!N.length || h.indexOf('@') < 0) return h; return h.replace(new RegExp('@(' + N.map(n => reEsc(esc(n))).join('|') + ')', 'g'), '<b class="at">@$1</b>'); }
+const atMine = t => { const n = idName(MEID()); return !!n && t.includes('@' + n); };
+function rxRow(m) { if (!m.rx) return ''; return `<div class="rxr">${Object.entries(m.rx).map(([e, a]) => `<button class="rx ${a.includes(MEID()) ? 'on' : ''}" data-a="react" data-n="${m.n}" data-e="${e}" title="${esc(a.map(x => idName(x)).join(', '))}">${e} ${a.length}</button>`).join('')}</div>`; }
+const thOf = n => S.ST.msgs.filter(x => x.th === 'm:' + n);
+const thSeen = th => (((S.ST.seenTh || {})[MEID()]) || {})[th] || 0;
+function thChip(m) { const R = thOf(m.n); if (!R.length) return ''; const last = R[R.length - 1]; const who = [...new Set(R.map(x => x.by))].slice(-3);
+  const nw = R.some(x => x.n > thSeen('m:' + m.n) && x.by !== MEID());
+  return `<button class="thc ${nw ? 'new' : ''}" data-a="mth" data-n="${m.n}">${who.map(av).join('')}<b>${R.length} trả lời</b><span class="mu">· ${when(last.at)}</span>${nw ? '<i>mới</i>' : ''}</button>`; }
+const mtb = m => `<div class="mtb">${RX.slice(0, 3).map(e => `<button data-a="react" data-n="${m.n}" data-e="${e}">${e}</button>`).join('')}<button data-a="mth" data-n="${m.n}" title="Trả lời theo chủ đề">↩</button><button data-a="mmore" data-n="${m.n}" title="Thêm">⋯</button></div>`;
+function msgMenu(n) { const m = S.ST.msgs.find(x => x.n === n); if (!m) return; S.UI.open = null;
+  sheet('Tin nhắn<small>' + esc(idName(m.by)) + ' · ' + when(m.at) + '</small>', `<p class="q">“${esc((m.txt || '').slice(0, 160))}”</p>
+   <div class="rxpick">${RX.map(e => `<button data-a="react" data-n="${n}" data-e="${e}" data-close="1">${e}</button>`).join('')}</div>
+   <div class="mmenu"><button data-a="mth" data-n="${n}">↩ Trả lời theo chủ đề</button><button data-a="pin" data-n="${n}">📌 ${m.pin ? 'Bỏ ghim' : 'Ghim tin nhắn'}</button>
+   <button data-a="mkIss" data-n="${n}">❗ Tạo vấn đề cần xử lý</button><button data-a="mcopy" data-n="${n}">📋 Sao chép</button>${m.by !== MEID() && m.by !== 'sys' ? `<button data-a="matReply" data-n="${n}">@ Nhắc ${esc(idName(m.by))}</button>` : ''}</div>`); }
+const thList = R => R.map(x => `<div class="tm">${av(x.by)}<div><b>${esc(idName(x.by))}</b> <span class="mu sm">${when(x.at)}</span><p>${linkify(x.txt)}</p></div></div>`).join('') || '<p class="mu">Chưa có trả lời · trả lời ở đây để không lẫn vào nhóm</p>';
+function openTh(n) { const m = S.ST.msgs.find(x => x.n === n); if (!m) return; S.UI.open = { k: 'm', n }; const th = 'm:' + n; const R = thOf(n);
+  const fo = document.activeElement && document.activeElement.id === 'thIn'; const dv = $('#thIn') ? $('#thIn').value : (S.UI.drafts[th] || '');
+  sheet(`Chủ đề<small>${esc(idName(m.by))} · ${when(m.at)} · ${R.length} trả lời</small>`,
+    `<div class="throot">${av(m.by)}<div><b>${esc(idName(m.by))}</b> <span class="mu sm">${when(m.at)}</span><p>${linkify(m.txt || '')}</p>${rxRow(m)}</div></div>
+     <div class="thr" data-h="${R.length}">${thList(R)}</div>
+     <div class="reply"><textarea id="thIn" rows="1" maxlength="2000" placeholder="Trả lời theo chủ đề…">${esc(dv)}</textarea><button class="btn p" data-a="sendMTh" data-th="${th}">Gửi</button></div>`);
+  const r = $('#sh .thr'); if (r) r.lastElementChild?.scrollIntoView({ block: 'end' }); if (fo) $('#thIn')?.focus();
+  const mx = Math.max(0, ...R.map(x => x.n)); if (mx > thSeen(th)) { S.ST.seenTh = S.ST.seenTh || {}; (S.ST.seenTh[MEID()] = S.ST.seenTh[MEID()] || {})[th] = mx; S.NET.act({ type: 'seenTh', th, n: mx, rid: rid() }).catch(() => {}); } }
+function paintPins(cv) { const el = $('#pinb'); if (!el) return; const P = S.ST.msgs.filter(m => m.cv === cv && m.pin && !m.th); if (!P.length) { el.innerHTML = ''; el.hidden = true; return; } el.hidden = false; const l = P[P.length - 1];
+  el.innerHTML = `<button data-a="jump" data-n="${l.n}"><span>📌</span><div><b>${P.length > 1 ? P.length + ' tin đã ghim' : 'Tin đã ghim'}</b><small>${esc(idName(l.by))}: ${esc((l.txt || l.oid || '').slice(0, 80))}</small></div></button>${P.length > 1 ? `<button class="lnk sm" data-a="pins">Xem hết</button>` : ''}`; }
+on('react', async el => { const n = +el.dataset.n, e = el.dataset.e; const m = S.ST.msgs.find(x => x.n === n); if (!m) return;
+  m.rx = m.rx || {}; const a = m.rx[e] = m.rx[e] || []; const i = a.indexOf(MEID()); if (i >= 0) a.splice(i, 1); else a.push(MEID()); if (!a.length) delete m.rx[e];   /* hiện ngay, máy chủ ghi sau */
+  if (el.dataset.close) closeSheet(); paintMsgs(); if (S.UI.open && S.UI.open.k === 'm') openTh(S.UI.open.n); await act('react', { n, e }); });
+on('mth', el => openTh(+el.dataset.n));
+on('mmore', el => msgMenu(+el.dataset.n));
+on('pin', async el => { closeSheet(); await act('pin', { n: +el.dataset.n }, 'Đã cập nhật ghim'); });
+on('mcopy', el => { const m = S.ST.msgs.find(x => x.n === +el.dataset.n); closeSheet(); if (m && navigator.clipboard) navigator.clipboard.writeText(m.txt || '').then(() => toast('Đã sao chép')); });
+on('matReply', el => { const m = S.ST.msgs.find(x => x.n === +el.dataset.n); closeSheet(); if (m) { const i = $('#msgIn'); setIn((i.value ? i.value.replace(/\s*$/, ' ') : '') + '@' + idName(m.by) + ' '); } });
+on('jump', el => { closeSheet(); const t = $(`#ms .m[data-n="${el.dataset.n}"]`); if (t) { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); } else toast('Tin đã cũ, không còn trong khung chat'); });
+on('pins', () => { const P = S.ST.msgs.filter(m => m.cv === S.UI.cv && m.pin && !m.th).reverse(); sheet('Tin đã ghim', `<div class="mmenu">${P.map(m => `<button data-a="jump" data-n="${m.n}">📌 <b>${esc(idName(m.by))}</b>: ${esc((m.txt || '').slice(0, 90))}</button>`).join('')}</div>`); });
+on('sendMTh', async el => { const i = $('#thIn'); const x = i.value.trim(); if (!x) return; const th = el.dataset.th; S.UI.drafts[th] = ''; i.value = '';
+  const n = +th.slice(2); const tmp = { n: 1e12, th, cv: S.UI.cv, by: MEID(), at: new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 16).replace('T', ' '), t: 'txt', txt: x }; S.ST.msgs.push(tmp); openTh(n); $('#thIn')?.focus();
+  const r = await act('reply', { th, txt: x }); const k = S.ST.msgs.indexOf(tmp); if (k >= 0) S.ST.msgs.splice(k, 1); if (!r) { S.UI.drafts[th] = x; } if (S.UI.open && S.UI.open.k === 'm') openTh(n); paintMsgs(); });
+/* nhấn giữ tin nhắn (điện thoại) → menu như Lark */
+{ let tm = null, sx = 0, sy = 0;
+  document.addEventListener('touchstart', e => { const b = e.target.closest('[data-lp]'); if (!b || e.target.closest('button,a,input,textarea')) return; const p = e.touches[0]; sx = p.clientX; sy = p.clientY;
+    tm = setTimeout(() => { tm = null; b.classList.add('lpd'); setTimeout(() => b.classList.remove('lpd'), 250); if (navigator.vibrate) navigator.vibrate(15); msgMenu(+b.dataset.lp); }, 450); }, { passive: true });
+  const stop = () => { if (tm) { clearTimeout(tm); tm = null; } };
+  document.addEventListener('touchmove', e => { const p = e.touches[0]; if (Math.abs(p.clientX - sx) > 8 || Math.abs(p.clientY - sy) > 8) stop(); }, { passive: true });
+  document.addEventListener('touchend', stop, { passive: true }); document.addEventListener('touchcancel', stop, { passive: true });
+  document.addEventListener('contextmenu', e => { const b = e.target.closest('[data-lp]'); if (b && document.body.classList.contains('mob')) e.preventDefault(); }); }
 function msg(m) {
   if (m.t === 'sys') return `<div class="sys">${linkify(m.txt)}</div>`;
   const me = m.by === MEID();
   if (m.t === 'ord' && (ord(m.oid) || {}).st === 'del') return `<div class="m sys"><span class="mu sm">🗑 Đơn ${esc(m.oid)} đã được sales xoá</span></div>`;
   if (m.t === 'ord') return `<div class="m ${me ? 'me' : ''}">${me ? '' : av(m.by)}${card(ord(m.oid) || { id: m.oid, lines: [], st: 'cancel', at: m.at, who: '', log: [] }, { thread: true })}</div>`;
   if (m.t === 'iss') return `<div class="m ${me ? 'me' : ''}">${me ? '' : av(m.by)}${issCard(m.iid)}</div>`;
-  return `<div class="m ${me ? 'me' : ''}">${me ? '' : av(m.by)}<div class="bb">${me ? '' : `<span class="nm">${esc(idName(m.by))}</span>`}<p>${linkify(m.txt)}</p>${m.ai ? aiBox(m) : ''}<span class="t">${when(m.at)}${m.tmp ? ' · <i class="snd">đang gửi…</i>' : `<button class="lnk sm" data-a="mkIss" data-n="${m.n}" title="Tạo vấn đề cần xử lý">! vấn đề</button>`}</span></div></div>`;
+  const atMe = !me && m.txt && atMine(m.txt);
+  return `<div class="m ${me ? 'me' : ''}${m.pin ? ' pinned' : ''}" data-n="${m.n}">${me ? '' : av(m.by)}<div class="bw"><div class="bb${atMe ? ' atme' : ''}" ${m.tmp ? '' : `data-lp="${m.n}"`}>${me ? '' : `<span class="nm">${esc(idName(m.by))}</span>`}${m.pin ? '<span class="pn">📌</span>' : ''}<p>${linkify(m.txt)}</p>${m.ai ? aiBox(m) : ''}<span class="t">${when(m.at)}${m.tmp ? ' · <i class="snd">đang gửi…</i>' : ''}</span></div>
+   ${m.tmp ? '' : rxRow(m) + thChip(m)}</div>${m.tmp ? '' : mtb(m)}</div>`;
 }
 
 /* ---------- 09/12 · AI mini: đơn nhận diện từ tin chat thường ---------- */
@@ -105,7 +158,7 @@ function openIss(id) {
     `${issCard(id)}<h3>Trao đổi</h3><div class="thr">${R.map(m => `<div class="tm ${m.by === 'sys' ? 'sys' : ''}"><b>${esc(idName(m.by))}</b> <span class="mu sm">${when(m.at)}</span><p>${esc(m.txt)}</p></div>`).join('') || '<p class="mu">Chưa có trao đổi</p>'}</div>
      <div class="reply"><textarea id="thIn" rows="1" maxlength="2000" placeholder="Nhắn về vấn đề này…"></textarea><button class="btn p" data-a="sendIssTh" data-th="i:${id}">Gửi</button></div>`);
 }
-export function refreshIss() { const o = S.UI.open; if (o && o.k === 'i' && $('#sh').classList.contains('on') && !$('#sh textarea:focus')) openIss(o.id); }
+export function refreshIss() { const o = S.UI.open; if (o && o.k === 'm' && $('#sh').classList.contains('on')) { if ($('#sh .thr') && $('#thIn')) { const R = thOf(o.n), w = $('#sh .thr'); const h = thList(R); if (w.dataset.h !== String(R.length)) { w.innerHTML = h; w.dataset.h = R.length; w.lastElementChild?.scrollIntoView({ block: 'end' }); } } else openTh(o.n); return; } if (o && o.k === 'i' && $('#sh').classList.contains('on') && !$('#sh textarea:focus')) openIss(o.id); }
 let ISF = {};
 function issueForm(pre = {}) {
   ISF = { kind: pre.kind || 'Khác', due: '', quote: pre.quote || '', cv: pre.cv || S.UI.cv, oid: pre.oid || '' };
@@ -156,6 +209,9 @@ function best(g) {
 }
 function smartUI() {
   const i = $('#msgIn'), g = $('#gh'), p = $('#smp'); if (!i) return; const v = i.value; let ghost = '', chips = '', pv = '';
+  const at = /(^|\s)@([^\s@]{0,20})$/.exec(v.slice(0, i.selectionEnd || v.length));
+  if (at && !v.startsWith('/')) { const q = SM.norm(at[2]); const M = members(S.UI.cv).filter(x => !q || SM.norm(idName(x)).split(' ').some(w => w.startsWith(q)) || SM.norm(idName(x)).startsWith(q)).slice(0, 8);
+    g.innerHTML = ''; if (M.length) { p.innerHTML = `<div class="chs">${M.map(x => `<button data-a="pickAt" data-v="${esc(x)}">@${esc(idName(x))}</button>`).join('')}</div>`; p.classList.add('on'); return; } }
   if (!canOrder() || !v.startsWith('/')) { g.innerHTML = ''; const ap = aiPreview(v); if (ap) { p.innerHTML = ap; p.classList.add('on'); } else if (!p.querySelector('[data-a=cmd],[data-a=newIss],[data-a=pickWho]')) { p.innerHTML = ''; p.classList.remove('on'); } return; }
   if (!CMD.test(v)) { const n = SM.norm(v.slice(1)); if ('len don'.startsWith(n) || 'ld'.startsWith(n)) { ghost = v.length < FULL.length ? FULL.slice(v.length).trimEnd() + ' [tên outlet] [số thùng] [SKU]' : ''; chips = `<button data-a="cmd">/lên đơn</button><span class="mu sm">Tab để chọn</span>`; } }
   else {
@@ -170,6 +226,7 @@ function smartUI() {
   g.innerHTML = esc(v) + (ghost ? `<i>${esc(ghost)}</i>` : '');
   p.innerHTML = (pv ? `<div class="pvr">${pv}</div>` : '') + (chips ? `<div class="chs">${chips}</div>` : ''); p.classList.toggle('on', !!(pv || chips));
 }
+on('pickAt', el => { const i = $('#msgIn'); const v = i.value, e = i.selectionEnd || v.length; const pre = v.slice(0, e).replace(/@([^\s@]{0,20})$/, '@' + idName(el.dataset.v) + ' '); const nv = pre + v.slice(e); i.value = nv; S.UI.drafts[S.UI.cv] = nv; i.focus(); i.setSelectionRange(pre.length, pre.length); grow(i); $('#smp').innerHTML = ''; $('#smp').classList.remove('on'); });
 function setIn(v) { const i = $('#msgIn'); i.value = v; S.UI.drafts[S.UI.cv] = v; i.focus(); i.setSelectionRange(v.length, v.length); grow(i); smartUI(); }
 on('cmd', () => setIn(FULL));
 on('o19', el => { const o = S.outById[el.dataset.v]; if (o) toast(o[1] + ' thuộc NPP ' + o[4] + ' · lên đơn với NPP ' + o[4] + ', không qua TG3', 'bad'); });
@@ -207,6 +264,6 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Tab' && !e.shiftKey && t.id === 'msgIn') { const b = $('#smp .chs button'); if (b) { e.preventDefault(); b.click(); } return; }
   /* 09/12 · điện thoại (màn cảm ứng): Enter = xuống dòng, bấm nút Gửi mới gửi. Máy tính: Enter gửi, Shift+Enter xuống dòng */
   if (e.key === 'Enter' && (document.body.classList.contains('mob') || matchMedia('(pointer:coarse)').matches)) return;
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (t.id === 'msgIn') sendMsg(); else $('#sh [data-a=sendTh],#sh [data-a=sendIssTh]')?.click(); }
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (t.id === 'msgIn') sendMsg(); else $('#sh [data-a=sendTh],#sh [data-a=sendIssTh],#sh [data-a=sendMTh]')?.click(); }
 });
 export function refreshChat() { if (!$('#chat')) return; paintList(); paintMsgs(); }
