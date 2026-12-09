@@ -1,6 +1,6 @@
 /* Đơn hàng theo vai trò: NPP = bảng 4 cột · SS/QL = tổng quan + bảng tra cứu · SR = đơn của tôi + số chia còn. */
-import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet } from './core.js?v=202612090400';
-import { card, finLine } from './card.js?v=202612090400';
+import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet } from './core.js?v=202612090556';
+import { card, finLine } from './card.js?v=202612090556';
 
 const F = () => S.UI.f;                     // bộ lọc: d (today|all), q (tìm), st
 const inDay = o => F().d !== 'today' || o.at.startsWith(today()) || o.st === 'pend' || stage(o) === 'tokey';

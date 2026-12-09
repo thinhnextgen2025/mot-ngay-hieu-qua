@@ -1,7 +1,7 @@
 /* Số chia (bảng SR × SKU, SS chỉnh/chuyển) và Kho NPP (tồn, hàng về, kiểm kê). */
-import { S, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender } from './core.js?v=202612090400';
+import { S, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender } from './core.js?v=202612090556';
 
-const GROUPS = ['Team Thịnh', 'Team Điệp', 'SubD', 'Khách sỉ'];
+const GROUPS = ['Team Thịnh', 'Team Điệp', 'SubD'];
 const SK = () => S.ST.skus;
 
 /* ---------- số chia ---------- */

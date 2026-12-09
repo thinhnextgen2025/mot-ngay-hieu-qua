@@ -1,6 +1,6 @@
 /* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
-import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090400';
-import { card } from './card.js?v=202612090400';
+import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090556';
+import { card } from './card.js?v=202612090556';
 
 const seenOf = cv => ((S.ST.seen || {})[MEID()] || {})[cv] || 0;
 export const unread = cv => S.ST.msgs.filter(m => m.cv === cv && !m.th && m.n > seenOf(cv) && m.by !== MEID()).length;
@@ -104,7 +104,7 @@ async function sendMsg() {
   const r = await act('msg', { cv, txt: x }); if (!r) { S.UI.drafts[cv] = x; if (S.UI.cv === cv) i.value = x; }
 }
 const grow = i => { i.style.height = 'auto'; i.style.height = Math.min(140, i.scrollHeight) + 'px'; };
-/* outlet khớp nhất; NPP gõ tên SubD / khách sỉ cũng nhận */
+/* outlet khớp nhất; NPP gõ tên SubD cũng nhận */
 function best(g) {
   const nm = SM.norm(g.outlet); if (!nm) return { c: [], pick: null, who: null };
   if (isNPP()) { const p = S.ST.people.find(p => !p.g.startsWith('Team') && SM.norm(p.n) === nm); if (p) return { c: [], pick: null, who: p.k }; }
