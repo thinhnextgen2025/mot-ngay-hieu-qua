@@ -1,6 +1,6 @@
 /* Đơn hàng theo vai trò: NPP = bảng 4 cột · SS/QL = tổng quan + bảng tra cứu · SR = đơn của tôi + số chia còn. */
-import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, csv, rerender, check, act, sheet } from './core.js?v=202612090336';
-import { card, finLine } from './card.js?v=202612090336';
+import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, csv, rerender, check, act, sheet } from './core.js?v=202612090338';
+import { card, finLine } from './card.js?v=202612090338';
 
 const F = () => S.UI.f;                     // bộ lọc: d (today|all), q (tìm), st
 const inDay = o => F().d !== 'today' || o.at.startsWith(today()) || o.st === 'pend' || stage(o) === 'tokey';
@@ -75,8 +75,9 @@ export function viewMine(main) {
 
 /* ---------- form Lên đơn (SR) ---------- */
 const NO = () => S.UI.no || (S.UI.no = { out: '', q: '', ph: '', L: {} });
-function noOuts() { const q = NO().q.trim().toLowerCase(), w = S.ME.who;
-  const L = S.OUTS.filter(o => !q || (o[0] + ' ' + o[1] + ' ' + (o[2] || '')).toLowerCase().includes(q));
+const nd = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();   /* tìm không dấu */
+function noOuts() { const q = nd(NO().q.trim()), w = S.ME.who;
+  const L = S.OUTS.filter(o => !q || q.split(/\s+/).every(t => nd(o[0] + ' ' + o[1] + ' ' + (o[2] || '')).includes(t)));
   return L.sort((a, b) => (b[3] === w) - (a[3] === w) || a[1].localeCompare(b[1])).slice(0, 8); }
 function noBody() { const n = NO(), A = agg(), w = S.ME.who; const o = n.out && S.outById[n.out];
   const ck = check(w, n.L); const by = Object.fromEntries(ck.lines.map(l => [l.sku, l]));
