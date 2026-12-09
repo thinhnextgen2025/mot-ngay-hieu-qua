@@ -246,3 +246,8 @@ body.embed main{inset:56px 0 0 0}
 body.embed,body.embed *{scrollbar-width:none}
 body.embed ::-webkit-scrollbar{display:none;width:0;height:0}
 html:has(body.embed),body.embed{overflow:hidden}
+/* 09/12 · bảng đơn gọn + lọc ngày */
+.fdd{width:auto;min-height:38px;padding:4px 10px;font-size:14px}.fdd.on{border-color:var(--g);background:var(--g2);font-weight:700}
+.tb.ol td{padding:6px 10px;vertical-align:middle}.tb.ol .ph.mini{margin:0;min-width:200px}
+.tb.ol tr.st-blk td:first-child,.tb.ol tr.st-rej td:first-child{box-shadow:inset 3px 0 0 var(--r)}.tb.ol tr.st-pend td:first-child{box-shadow:inset 3px 0 0 var(--a)}.tb.ol tr.st-ok td:first-child{box-shadow:inset 3px 0 0 var(--g)}
+.tb.ol td.acts{min-width:330px}.tb.ol td.acts .act4 .btn{min-height:32px;font-size:12.5px}.tb.ol td.acts .acx{margin-top:3px}
