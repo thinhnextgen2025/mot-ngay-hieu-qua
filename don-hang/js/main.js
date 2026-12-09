@@ -1,10 +1,10 @@
 /* Khởi động + khung app: thanh điều hướng theo vai trò, tài khoản. */
-import { connect } from './net.js?v=202612090616';
-import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612090616';
-import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612090616';
-import { refreshOpen } from './card.js?v=202612090616';
-import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612090616';
-import { viewChia, viewKho } from './stock.js?v=202612090616';
+import { connect } from './net.js?v=202612090617';
+import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612090617';
+import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612090617';
+import { refreshOpen } from './card.js?v=202612090617';
+import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612090617';
+import { viewChia, viewKho } from './stock.js?v=202612090617';
 
 const IC = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
@@ -81,6 +81,6 @@ on('logout', () => S.NET.logout());
     $('#boot').remove(); render();
     S.NET.onChange(async () => { try { S.ST = await S.NET.state(); render(); } catch (_) {} });
     document.addEventListener('visibilitychange', async () => { if (!document.hidden) { try { S.ST = await S.NET.state(); render(); } catch (_) {} } });
-    if (S.ME.must) setTimeout(() => { A.acct(); toast('Bạn đang dùng mật khẩu được cấp. Đổi mật khẩu riêng để bảo vệ tài khoản.'); }, 400);
+
   } catch (e) { if (e.message !== '401' && e.message !== 'noacc') $('#boot').innerHTML = `<p>Không tải được: ${esc(e.message)}. Tải lại trang.</p>`; }
 })();

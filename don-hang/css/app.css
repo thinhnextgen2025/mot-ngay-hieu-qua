@@ -251,3 +251,11 @@ html:has(body.embed),body.embed{overflow:hidden}
 .tb.ol td{padding:6px 10px;vertical-align:middle}.tb.ol .ph.mini{margin:0;min-width:200px}
 .tb.ol tr.st-blk td:first-child,.tb.ol tr.st-rej td:first-child{box-shadow:inset 3px 0 0 var(--r)}.tb.ol tr.st-pend td:first-child{box-shadow:inset 3px 0 0 var(--a)}.tb.ol tr.st-ok td:first-child{box-shadow:inset 3px 0 0 var(--g)}
 .tb.ol td.acts{min-width:330px}.tb.ol td.acts .act4 .btn{min-height:32px;font-size:12.5px}.tb.ol td.acts .acx{margin-top:3px}
+/* 09/12 · nút cùng bước = cùng kiểu: viền, cùng cỡ; màu chữ theo ý nghĩa */
+.act4{display:grid;gap:6px;width:100%}.act4.n1{grid-template-columns:1fr}.act4.n2{grid-template-columns:1fr 1fr}.act4.n3{grid-template-columns:repeat(3,1fr)}.act4.n4{grid-template-columns:repeat(4,1fr)}
+.mc .act4.n4{grid-template-columns:1fr 1fr}.mc .act4.n3{grid-template-columns:repeat(3,1fr)}
+.btn.ab{min-height:36px;padding:0 8px;font-size:13.5px;font-weight:700;border-radius:10px;background:var(--w);border:1.5px solid var(--ln);color:var(--ink);width:100%}
+.btn.ab.g{border-color:var(--g);color:var(--g)}.btn.ab.g:hover{background:var(--g);color:#fff}
+.btn.ab.r{border-color:#E8B3BC;color:var(--r)}.btn.ab.r:hover{background:var(--r2)}
+.btn.ab.done{background:var(--g2);border-color:var(--g3);color:var(--g)}
+.tb.ol td.acts{min-width:360px}
