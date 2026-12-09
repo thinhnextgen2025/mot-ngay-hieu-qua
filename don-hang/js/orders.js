@@ -1,6 +1,6 @@
 /* Đơn hàng theo vai trò: NPP = bảng 4 cột · SS/QL = tổng quan + bảng tra cứu · SR = đơn của tôi + số chia còn. */
-import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, csv, rerender, check, act, sheet } from './core.js?v=202612090338';
-import { card, finLine } from './card.js?v=202612090338';
+import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, csv, rerender, check, act, sheet } from './core.js?v=202612090347';
+import { card, finLine } from './card.js?v=202612090347';
 
 const F = () => S.UI.f;                     // bộ lọc: d (today|all), q (tìm), st
 const inDay = o => F().d !== 'today' || o.at.startsWith(today()) || o.st === 'pend' || stage(o) === 'tokey';
@@ -74,10 +74,11 @@ export function viewMine(main) {
 }
 
 /* ---------- form Lên đơn (SR) ---------- */
-const NO = () => S.UI.no || (S.UI.no = { out: '', q: '', ph: '', L: {} });
+const newRid = () => { if (S.UI.no) S.UI.no.rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };   /* đổi nội dung đơn → mã gửi mới; bấm gửi lại y nguyên (sau mất mạng) → giữ mã, không ra 2 đơn */
+const NO = () => S.UI.no || (S.UI.no = { out: '', q: '', ph: '', L: {}, rid: Date.now().toString(36) + Math.random().toString(36).slice(2, 7) });
 const nd = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();   /* tìm không dấu */
 function noOuts() { const q = nd(NO().q.trim()), w = S.ME.who;
-  const L = S.OUTS.filter(o => !q || q.split(/\s+/).every(t => nd(o[0] + ' ' + o[1] + ' ' + (o[2] || '')).includes(t)));
+  const L = S.OUTS.filter(o => (!o[3] || o[3] === w)).filter(o => !q || q.split(/\s+/).every(t => nd(o[0] + ' ' + o[1] + ' ' + (o[2] || '')).includes(t)));
   return L.sort((a, b) => (b[3] === w) - (a[3] === w) || a[1].localeCompare(b[1])).slice(0, 8); }
 function noBody() { const n = NO(), A = agg(), w = S.ME.who; const o = n.out && S.outById[n.out];
   const ck = check(w, n.L); const by = Object.fromEntries(ck.lines.map(l => [l.sku, l]));
@@ -98,15 +99,15 @@ function noPaint(keep) { const sb = document.querySelector('#sh .sb'), ft = docu
   if (!keep) sb.innerHTML = noBody(); else { const b = document.createElement('div'); b.innerHTML = noBody(); b.querySelectorAll('tr').forEach((tr, i) => { const t2 = sb.querySelectorAll('tr')[i]; if (t2 && !t2.contains(a)) t2.replaceWith(tr); }); const ol = sb.querySelector('.olist'), ol2 = b.querySelector('.olist'); if (ol && ol2) ol.replaceWith(ol2); }
   if (ft) ft.innerHTML = noFoot();
   if (!keep && id) { const e = document.getElementById(id) || sb.querySelector(`[data-no="${id}"]`); if (e) { e.focus(); try { e.setSelectionRange(pos, pos); } catch (_) {} } } }
-on('newOrd', () => { S.UI.no = null; sheet('Lên đơn mới<small>NPP TG3 duyệt rồi mới trừ kho</small>', noBody(), noFoot()); setTimeout(() => document.getElementById('noQ')?.focus(), 60); });
-on('noOut', el => { NO().out = el.dataset.v; noPaint(); });
-on('noOutX', () => { NO().out = ''; noPaint(); setTimeout(() => document.getElementById('noQ')?.focus(), 30); });
+on('newOrd', async () => { S.UI.no = null; if (!S.OUTS.length) { try { S.OUTS = await S.NET.outlets(); S.outById = Object.fromEntries(S.OUTS.map(x => [x[0], x])); } catch (_) {} } sheet('Lên đơn mới<small>NPP TG3 duyệt rồi mới trừ kho</small>', noBody(), noFoot()); setTimeout(() => document.getElementById('noQ')?.focus(), 60); });
+on('noOut', el => { NO().out = el.dataset.v; NO().ph = ''; newRid(); noPaint(); });
+on('noOutX', () => { NO().out = ''; NO().ph = ''; noPaint(); setTimeout(() => document.getElementById('noQ')?.focus(), 30); });
 document.addEventListener('input', e => { if (!S.UI.no || !document.querySelector('#sh.on')) return; const t = e.target;
   if (t.id === 'noQ') { NO().q = t.value; noPaint(true); }
-  else if (t.id === 'noPh') NO().ph = t.value;
-  else if (t.dataset && t.dataset.no) { const v = Math.floor(+t.value || 0); if (v > 0) NO().L[t.dataset.no] = v; else delete NO().L[t.dataset.no]; noPaint(true); } });
+  else if (t.id === 'noPh') { NO().ph = t.value; newRid(); }
+  else if (t.dataset && t.dataset.no) { const v = Math.floor(+t.value || 0); if (v > 0) NO().L[t.dataset.no] = v; else delete NO().L[t.dataset.no]; newRid(); noPaint(true); } });
 on('noSend', async () => { const n = NO(); if (!n.out) return; const ck = check(S.ME.who, n.L);
   if (!ck.ok && !confirm('Có SKU vượt số chia hoặc kho. Đơn sẽ bị chặn và báo trong nhóm. Vẫn gửi?')) return;
-  const r = await act('place', { out: n.out, ph: n.ph || '', lines: n.L }, x => x && x.st === 'pend' ? 'Đã gửi đơn ' + x.id + ' · chờ NPP duyệt' : 'Đơn ' + (x && x.id) + ' bị chặn');
+  const r = await act('place', { out: n.out, ph: n.ph || '', lines: n.L, rid: n.rid }, x => x && x.st === 'pend' ? 'Đã gửi đơn ' + x.id + ' · chờ NPP duyệt' : 'Đơn ' + (x && x.id) + ' bị chặn');
   if (r) { S.UI.no = null; document.querySelector('[data-a=closeSheet]')?.click(); } });
 export { finLine };

@@ -46,7 +46,7 @@ async function fbNet() {
   if (!s.exists()) { if (EMB) { const b = document.getElementById('boot'); if (b) b.innerHTML = '<p>Tài khoản này chưa có quyền dùng phần đơn hàng NPP TG3. Nhắn anh Thịnh.</p>'; throw new Error('noacc'); } await A.signOut(auth); toLogin('noacc'); throw new Error('401'); }
   const me = s.data();
   let ST = null, ver = 0, first; const ready = new Promise(r => first = r); let L = [];
-  F.onSnapshot(F.doc(db, 'views', me.view), async v => { if (!v.exists()) return; try { ST = await unz(v.data().z); } catch (_) { return; } ver++; first(); L.forEach(f => f()); }, e => console.error(e));
+  F.onSnapshot(F.doc(db, 'views', me.view), async v => { if (!v.exists()) return; try { ST = await unz(v.data().z); } catch (_) { return; } ver++; first(); L.forEach(f => f()); }, e => { console.error(e); const b = document.getElementById('boot'); if (b) b.innerHTML = '<p>Không đọc được dữ liệu đơn hàng (' + (e.code || e.message) + '). Tải lại trang; vẫn lỗi thì nhắn anh Thịnh.</p>'; });
   A.onAuthStateChanged(auth, x => { if (!x) toLogin(); });
   const waitVer = (v0, ms) => new Promise(r => { if (ver !== v0) return r(); const t = setTimeout(done, ms); const f = () => done(); function done() { clearTimeout(t); L = L.filter(x => x !== f); r(); } L.push(f); });
   function act(b) {
