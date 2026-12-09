@@ -497,3 +497,11 @@ b.at{color:#1F6FD1;font-weight:600}
 
 .bw.act>.mtb{display:flex}.bw.act>.bb{box-shadow:0 0 0 2px #BFE3CB}#ms [data-lp]{cursor:pointer}
 @media (max-width:760px){.mtb button{font-size:18px;padding:5px 9px}.bw.act>.mtb{top:-22px}}
+
+/* 09/12 · thanh thao tác tin nhắn: hàng cảm xúc + hàng thao tác (Trả lời, Ghim, Vấn đề, Chép, Nhắc) */
+.mtb{flex-direction:column;gap:2px;padding:4px}.mtr,.mta{display:flex;gap:1px}.mta{border-top:1px solid #EEF0EE;padding-top:3px}
+.mta button{display:flex;flex-direction:column;align-items:center;font-size:15px;line-height:1.1;min-width:46px}.mta button span{font-size:10.5px;color:var(--mu);margin-top:2px}
+.bw.mtop>.mtb{top:auto;bottom:calc(100% + 4px)}
+@media (max-width:760px){.bw.act>.mtb{top:auto;bottom:calc(100% - 6px);left:0;right:auto}.m.me .bw.act>.mtb{left:auto;right:0}
+ .mtr button{font-size:21px;padding:4px 6px}.mta button{min-width:50px;font-size:17px;padding:5px 4px}.mtb{border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.16)}}
+.m .bw.act.mbot>.mtb{bottom:auto;top:calc(100% + 4px)}

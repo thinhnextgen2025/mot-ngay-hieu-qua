@@ -1,7 +1,7 @@
 /* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
-import { reload } from './core.js?v=202612090729';
-import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090729';
-import { card } from './card.js?v=202612090729';
+import { reload } from './core.js?v=202612090732';
+import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090732';
+import { card } from './card.js?v=202612090732';
 
 /* 09/12 · ẩn thông báo hệ thống về đơn (duyệt/báo key/đã key…) và đơn đã xoá: thẻ đơn đã hiện trạng thái */
 /* 09/12 · đơn AI tự lên: thẻ đơn nằm luôn trong tin nhắn gốc, ẩn thẻ đơn rời cho đỡ rối */
@@ -68,7 +68,8 @@ const thSeen = th => (((S.ST.seenTh || {})[MEID()]) || {})[th] || 0;
 function thChip(m) { const R = thOf(m.n); if (!R.length) return ''; const last = R[R.length - 1]; const who = [...new Set(R.map(x => x.by))].slice(-3);
   const nw = R.some(x => x.n > thSeen('m:' + m.n) && x.by !== MEID());
   return `<button class="thc ${nw ? 'new' : ''}" data-a="mth" data-n="${m.n}">${who.map(av).join('')}<b>${R.length} trả lời</b><span class="mu">· ${when(last.at)}</span>${nw ? '<i>mới</i>' : ''}</button>`; }
-const mtb = m => `<div class="mtb">${RX.slice(0, 3).map(e => `<button data-a="react" data-n="${m.n}" data-e="${e}">${e}</button>`).join('')}<button data-a="mth" data-n="${m.n}" title="Trả lời theo chủ đề">↩</button><button data-a="mmore" data-n="${m.n}" title="Thêm">⋯</button></div>`;
+const mtb = m => `<div class="mtb"><div class="mtr">${RX.map(e => `<button data-a="react" data-n="${m.n}" data-e="${e}">${e}</button>`).join('')}</div><div class="mta">
+  <button data-a="mth" data-n="${m.n}">↩<span>Trả lời</span></button><button data-a="pin" data-n="${m.n}">📌<span>${m.pin ? 'Bỏ ghim' : 'Ghim'}</span></button><button data-a="mkIss" data-n="${m.n}">❗<span>Vấn đề</span></button><button data-a="mcopy" data-n="${m.n}">📋<span>Chép</span></button>${m.by !== MEID() && m.by !== 'sys' ? `<button data-a="matReply" data-n="${m.n}">@<span>Nhắc</span></button>` : ''}</div></div>`;
 function msgMenu(n) { const m = S.ST.msgs.find(x => x.n === n); if (!m) return; S.UI.open = null;
   sheet('Tin nhắn<small>' + esc(idName(m.by)) + ' · ' + when(m.at) + '</small>', `<p class="q">“${esc((m.txt || '').slice(0, 160))}”</p>
    <div class="rxpick">${RX.map(e => `<button data-a="react" data-n="${n}" data-e="${e}" data-close="1">${e}</button>`).join('')}</div>
@@ -98,10 +99,11 @@ on('pins', () => { const P = S.ST.msgs.filter(m => m.cv === S.UI.cv && m.pin && 
 on('sendMTh', async el => { const i = $('#thIn'); const x = i.value.trim(); if (!x) return; const th = el.dataset.th; S.UI.drafts[th] = ''; i.value = '';
   const n = +th.slice(2); const tmp = { n: 1e12, th, cv: S.UI.cv, by: MEID(), at: new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 16).replace('T', ' '), t: 'txt', txt: x }; S.ST.msgs.push(tmp); openTh(n); $('#thIn')?.focus();
   const r = await act('reply', { th, txt: x }); const k = S.ST.msgs.indexOf(tmp); if (k >= 0) S.ST.msgs.splice(k, 1); if (!r) { S.UI.drafts[th] = x; } if (S.UI.open && S.UI.open.k === 'm') openTh(n); paintMsgs(); });
-/* nhấn giữ tin nhắn (điện thoại) → menu như Lark */
+/* nhấn giữ tin nhắn (điện thoại) → hiện ngay thanh cảm xúc + thao tác cạnh tin, không mở màn khác */
+let LPAT = 0;
 { let tm = null, sx = 0, sy = 0;
   document.addEventListener('touchstart', e => { const b = e.target.closest('[data-lp]'); if (!b || e.target.closest('button,a,input,textarea')) return; const p = e.touches[0]; sx = p.clientX; sy = p.clientY;
-    tm = setTimeout(() => { tm = null; b.classList.add('lpd'); setTimeout(() => b.classList.remove('lpd'), 250); if (navigator.vibrate) navigator.vibrate(15); showBar(b); }, 450); }, { passive: true });
+    tm = setTimeout(() => { tm = null; b.classList.add('lpd'); setTimeout(() => b.classList.remove('lpd'), 250); if (navigator.vibrate) navigator.vibrate(15); LPAT = Date.now(); if (!b.closest('.bw').classList.contains('act')) showBar(b); }, 420); }, { passive: true });
   const stop = () => { if (tm) { clearTimeout(tm); tm = null; } };
   document.addEventListener('touchmove', e => { const p = e.touches[0]; if (Math.abs(p.clientX - sx) > 8 || Math.abs(p.clientY - sy) > 8) stop(); }, { passive: true });
   document.addEventListener('touchend', stop, { passive: true }); document.addEventListener('touchcancel', stop, { passive: true });
@@ -273,8 +275,8 @@ document.addEventListener('mouseover', e => { const w = e.target.closest && e.ta
 
 /* 09/12 · anh Thịnh: bấm vào (hoặc nhấn giữ) tin nhắn thì hiện thanh cảm xúc ngay cạnh tin, bấm chỗ khác thì ẩn */
 function showBar(bb) { const w = bb.closest('.bw'); if (!w) return; const on = w.classList.contains('act'); document.querySelectorAll('#ms .bw.act').forEach(x => x.classList.remove('act')); S.UI.barN = 0; if (on) return;
-  const ms = document.getElementById('ms'), r = w.getBoundingClientRect(), R = ms.getBoundingClientRect(), me = !!w.closest('.m.me'); w.classList.toggle('mtop', (me ? r.left - R.left : R.right - r.right) < 175); w.classList.add('act'); S.UI.barN = +w.closest('.m').dataset.n; S.UI.barTop = w.classList.contains('mtop'); }
+  const ms = document.getElementById('ms'), r = w.getBoundingClientRect(), R = ms.getBoundingClientRect(), me = !!w.closest('.m.me'); w.classList.toggle('mtop', (me ? r.left - R.left : R.right - r.right) < 175); w.classList.toggle('mbot', r.top - R.top < 120 && (w.classList.contains('mtop') || document.body.classList.contains('mob'))); w.classList.add('act'); S.UI.barN = +w.closest('.m').dataset.n; S.UI.barTop = w.classList.contains('mtop'); }
 document.addEventListener('click', e => { const t = e.target; if (!t.closest) return;
   if (t.closest('.mtb')) { setTimeout(() => { S.UI.barN = 0; document.querySelectorAll('#ms .bw.act').forEach(x => x.classList.remove('act')); }, 0); return; }
-  const bb = t.closest('#ms [data-lp]'); if (bb && !t.closest('button,a,input,textarea,.aib')) { if (String(getSelection() || '').length) return; showBar(bb); return; }
+  const bb = t.closest('#ms [data-lp]'); if (bb && !t.closest('button,a,input,textarea,.aib')) { if (Date.now() - LPAT < 700) return; if (String(getSelection() || '').length) return; showBar(bb); return; }
   S.UI.barN = 0; document.querySelectorAll('#ms .bw.act').forEach(x => x.classList.remove('act')); });
