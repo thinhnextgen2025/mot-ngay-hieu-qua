@@ -1,7 +1,7 @@
 /* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
-import { reload } from './core.js?v=202612090732';
-import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090732';
-import { card } from './card.js?v=202612090732';
+import { reload } from './core.js?v=202612090734';
+import { A, S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090734';
+import { card } from './card.js?v=202612090734';
 
 /* 09/12 · ẩn thông báo hệ thống về đơn (duyệt/báo key/đã key…) và đơn đã xoá: thẻ đơn đã hiện trạng thái */
 /* 09/12 · đơn AI tự lên: thẻ đơn nằm luôn trong tin nhắn gốc, ẩn thẻ đơn rời cho đỡ rối */
@@ -103,7 +103,7 @@ on('sendMTh', async el => { const i = $('#thIn'); const x = i.value.trim(); if (
 let LPAT = 0;
 { let tm = null, sx = 0, sy = 0;
   document.addEventListener('touchstart', e => { const b = e.target.closest('[data-lp]'); if (!b || e.target.closest('button,a,input,textarea')) return; const p = e.touches[0]; sx = p.clientX; sy = p.clientY;
-    tm = setTimeout(() => { tm = null; b.classList.add('lpd'); setTimeout(() => b.classList.remove('lpd'), 250); if (navigator.vibrate) navigator.vibrate(15); LPAT = Date.now(); if (!b.closest('.bw').classList.contains('act')) showBar(b); }, 420); }, { passive: true });
+    tm = setTimeout(() => { tm = null; b.classList.add('lpd'); setTimeout(() => b.classList.remove('lpd'), 250); if (navigator.vibrate) navigator.vibrate(15); LPAT = Date.now(); ctxMenu(b); }, 400); }, { passive: true });
   const stop = () => { if (tm) { clearTimeout(tm); tm = null; } };
   document.addEventListener('touchmove', e => { const p = e.touches[0]; if (Math.abs(p.clientX - sx) > 8 || Math.abs(p.clientY - sy) > 8) stop(); }, { passive: true });
   document.addEventListener('touchend', stop, { passive: true }); document.addEventListener('touchcancel', stop, { passive: true });
@@ -114,6 +114,7 @@ function msg(m) {
   if (m.t === 'ord' && (ord(m.oid) || {}).st === 'del') return `<div class="m sys"><span class="mu sm">🗑 Đơn ${esc(m.oid)} đã được sales xoá</span></div>`;
   if (m.t === 'ord') return `<div class="m ${me ? 'me' : ''}">${me ? '' : av(m.by)}${card(ord(m.oid) || { id: m.oid, lines: [], st: 'cancel', at: m.at, who: '', log: [] }, { thread: true })}</div>`;
   if (m.t === 'iss') return `<div class="m ${me ? 'me' : ''}">${me ? '' : av(m.by)}${issCard(m.iid)}</div>`;
+  if (m.rec) return `<div class="m ${me ? 'me' : ''}" data-n="${m.n}">${me ? '' : av(m.by)}<div class="bw"><div class="bb rec"><p><i>${me ? 'Bạn' : esc(idName(m.by))} đã thu hồi tin nhắn</i></p><span class="t">${when(m.at)}</span></div></div></div>`;
   const atMe = !me && m.txt && atMine(m.txt);
   return `<div class="m ${me ? 'me' : ''}${m.pin ? ' pinned' : ''}" data-n="${m.n}">${me ? '' : av(m.by)}<div class="bw"><div class="bb${atMe ? ' atme' : ''}" ${m.tmp ? '' : `data-lp="${m.n}"`}>${me ? '' : `<span class="nm">${esc(idName(m.by))}</span>`}${m.pin ? '<span class="pn">📌</span>' : ''}<p>${linkify(m.txt)}</p>${m.ai ? aiBox(m) : ''}<span class="t">${when(m.at)}${m.tmp ? ' · <i class="snd">đang gửi…</i>' : ''}</span></div>
    ${m.tmp ? '' : rxRow(m) + thChip(m) + mtb(m)}</div></div>`;
@@ -278,5 +279,32 @@ function showBar(bb) { const w = bb.closest('.bw'); if (!w) return; const on = w
   const ms = document.getElementById('ms'), r = w.getBoundingClientRect(), R = ms.getBoundingClientRect(), me = !!w.closest('.m.me'); w.classList.toggle('mtop', (me ? r.left - R.left : R.right - r.right) < 175); w.classList.toggle('mbot', r.top - R.top < 120 && (w.classList.contains('mtop') || document.body.classList.contains('mob'))); w.classList.add('act'); S.UI.barN = +w.closest('.m').dataset.n; S.UI.barTop = w.classList.contains('mtop'); }
 document.addEventListener('click', e => { const t = e.target; if (!t.closest) return;
   if (t.closest('.mtb')) { setTimeout(() => { S.UI.barN = 0; document.querySelectorAll('#ms .bw.act').forEach(x => x.classList.remove('act')); }, 0); return; }
-  const bb = t.closest('#ms [data-lp]'); if (bb && !t.closest('button,a,input,textarea,.aib')) { if (Date.now() - LPAT < 700) return; if (String(getSelection() || '').length) return; showBar(bb); return; }
+  const bb = t.closest('#ms [data-lp]'); if (bb && !t.closest('button,a,input,textarea,.aib')) { if (Date.now() - LPAT < 700) return; if (String(getSelection() || '').length) return; if (isTouch()) ctxMenu(bb); else showBar(bb); return; }
   S.UI.barN = 0; document.querySelectorAll('#ms .bw.act').forEach(x => x.classList.remove('act')); });
+
+/* 09/12 · kiểu Telegram (điện thoại): nhấn giữ tin → nền tối, tin nổi lên, hàng cảm xúc phía trên, danh sách thao tác phía dưới */
+const isTouch = () => document.body.classList.contains('mob') || matchMedia('(pointer:coarse)').matches;
+const SV = p => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const ICX = { reply: SV('<path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/>'), copy: SV('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>'),
+  pin: SV('<path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/>'), iss: SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/>'), at: SV('<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>'),
+  del: SV('<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/>') };
+function ctxMenu(bb) { const n = +bb.dataset.lp; const m = S.ST.msgs.find(x => x.n === n); if (!m) return; closeCtx(true);
+  const me = m.by === MEID(), canRec = (me || (!isSR() && !isNPP())) && !(m.ai || []).some(d => d.oid);
+  const items = [['mth', 'reply', 'Trả lời theo chủ đề'], ['mcopy', 'copy', 'Sao chép'], ['pin', 'pin', m.pin ? 'Bỏ ghim' : 'Ghim'], ['mkIss', 'iss', 'Tạo vấn đề cần xử lý'], ...(!me && m.by !== 'sys' ? [['matReply', 'at', 'Nhắc ' + idName(m.by)]] : []), ...(canRec ? [['recall', 'del', 'Thu hồi', 'r']] : [])];
+  const r = bb.getBoundingClientRect(), W = innerWidth, Hh = innerHeight, RH = 58, MH = items.length * 50 + 12, G = 8;
+  let top = r.top, h = r.height; const maxH = Hh - RH - MH - G * 4; if (h > maxH) h = Math.max(80, maxH);
+  if (top - RH - G < 12) top = 12 + RH + G; if (top + h + G + MH > Hh - 12) top = Math.max(12 + RH + G, Hh - 12 - MH - G - h);
+  const right = me, x = right ? W - r.right : r.left;
+  const el = document.createElement('div'); el.id = 'mctx'; el.innerHTML = `<div class="mcv" data-x="1"></div>
+   <div class="mcr" style="top:${top - RH - G}px;${right ? 'right' : 'left'}:${Math.max(8, Math.min(x, W - 320))}px">${RX.map(e => `<button data-cx="react" data-e="${e}" class="${((m.rx || {})[e] || []).includes(MEID()) ? 'on' : ''}">${e}</button>`).join('')}</div>
+   <div class="mcb ${me ? 'me' : ''}" style="top:${top}px;${right ? 'right' : 'left'}:${x}px;width:${r.width}px;max-height:${h}px">${bb.outerHTML.replace(/data-lp="\d+"/, '')}</div>
+   <div class="mcm" style="top:${top + h + G}px;${right ? 'right' : 'left'}:${Math.max(8, Math.min(x, W - 250))}px">${items.map(([a, ic, t, c]) => `<button data-cx="${a}" class="${c || ''}">${ICX[ic]}<span>${esc(t)}</span></button>`).join('')}</div>`;
+  el.dataset.n = n; document.body.append(el); requestAnimationFrame(() => el.classList.add('on'));
+}
+function closeCtx(now) { const el = document.getElementById('mctx'); if (!el) return; if (now) { el.remove(); return; } el.classList.remove('on'); setTimeout(() => el.remove(), 140); }
+document.addEventListener('click', async e => { const el = document.getElementById('mctx'); if (!el || !el.contains(e.target)) return; e.stopPropagation(); e.preventDefault();
+  if (Date.now() - LPAT < 500) return; const b = e.target.closest('[data-cx]'); const n = +el.dataset.n; if (!b) { closeCtx(); return; }
+  const a = b.dataset.cx; closeCtx();
+  if (a === 'recall') { if (!confirm('Thu hồi tin nhắn này? Mọi người sẽ thấy "đã thu hồi".')) return; const r = await act('recall', { n }, 'Đã thu hồi'); if (r) paintMsgs(); return; }
+  const f = A[a]; if (f) f({ dataset: { n: String(n), e: b.dataset.e || '' } }); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeCtx(); });

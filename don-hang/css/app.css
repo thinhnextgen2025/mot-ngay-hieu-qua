@@ -505,3 +505,19 @@ b.at{color:#1F6FD1;font-weight:600}
 @media (max-width:760px){.bw.act>.mtb{top:auto;bottom:calc(100% - 6px);left:0;right:auto}.m.me .bw.act>.mtb{left:auto;right:0}
  .mtr button{font-size:21px;padding:4px 6px}.mta button{min-width:50px;font-size:17px;padding:5px 4px}.mtb{border-radius:14px;box-shadow:0 6px 20px rgba(0,0,0,.16)}}
 .m .bw.act.mbot>.mtb{bottom:auto;top:calc(100% + 4px)}
+
+/* 09/12 · menu nhấn giữ kiểu Telegram (màu đặc, không kính) */
+#mctx{position:fixed;inset:0;z-index:80}#mctx .mcv{position:absolute;inset:0;background:rgba(18,32,24,.55);opacity:0;transition:opacity .14s}
+#mctx.on .mcv{opacity:1}
+#mctx .mcb{position:absolute;overflow:hidden;transform:scale(.96);transition:transform .16s ease}#mctx.on .mcb{transform:scale(1)}
+#mctx .mcb .bb{margin:0;max-width:none;box-shadow:0 4px 18px rgba(0,0,0,.22)}#mctx .mcb .mtb{display:none!important}
+#mctx .mcr{position:absolute;display:flex;gap:2px;background:#fff;border-radius:30px;padding:6px 8px;box-shadow:0 6px 22px rgba(0,0,0,.2);transform:translateY(8px) scale(.9);opacity:0;transition:all .16s ease}
+#mctx.on .mcr{transform:none;opacity:1}
+#mctx .mcr button{border:0;background:none;font-size:27px;width:44px;height:44px;border-radius:50%;line-height:1}#mctx .mcr button.on{background:#E3F1E8}#mctx .mcr button:active{transform:scale(1.25)}
+#mctx .mcm{position:absolute;min-width:230px;background:#fff;border-radius:16px;padding:6px 0;box-shadow:0 8px 26px rgba(0,0,0,.22);transform:translateY(-8px) scale(.95);opacity:0;transform-origin:top left;transition:all .16s ease}
+#mctx.on .mcm{transform:none;opacity:1}
+#mctx .mcm button{display:flex;align-items:center;gap:16px;width:100%;border:0;background:none;padding:12px 20px;font-size:16.5px;color:var(--ink,#1B2A20);text-align:left}
+#mctx .mcm button:active{background:#F0F3F1}#mctx .mcm button svg{color:#4A5A50;flex:none}#mctx .mcm button.r,#mctx .mcm button.r svg{color:#D33A2C}
+#mctx .mcm button.r{border-top:1px solid #EDF0EE;margin-top:4px}
+.bb.rec{background:#F4F6F5!important;border-style:dashed}.bb.rec p{color:var(--mu)}
+#mctx .mcb.me .bb{background:#DDF0E3;border-color:#C9E5D2;border-radius:16px 16px 4px 16px}
