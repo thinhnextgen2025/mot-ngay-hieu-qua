@@ -1,7 +1,7 @@
 /* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
-import { reload } from './core.js?v=202612090726';
-import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090726';
-import { card } from './card.js?v=202612090726';
+import { reload } from './core.js?v=202612090729';
+import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090729';
+import { card } from './card.js?v=202612090729';
 
 /* 09/12 · ẩn thông báo hệ thống về đơn (duyệt/báo key/đã key…) và đơn đã xoá: thẻ đơn đã hiện trạng thái */
 /* 09/12 · đơn AI tự lên: thẻ đơn nằm luôn trong tin nhắn gốc, ẩn thẻ đơn rời cho đỡ rối */
@@ -52,7 +52,7 @@ function paintMsgs(force) {
   const pd = PEND.filter(p => p.cv === cv && !S.ST.msgs.some(m => m.n > p.n0 && m.by === MEID() && m.txt === p.txt)).map(p => ({ n: 0, cv, at: p.at, by: MEID(), t: 'msg', txt: p.txt, tmp: 1 }));
   let d0 = ''; const L = S.ST.msgs.filter(m => m.cv === cv && !m.th && vis(m)).concat(pd);
   ms.innerHTML = L.map(m => { let h = ''; const d = m.at.slice(0, 10); if (d !== d0) { d0 = d; h = `<div class="day">${d === today() ? 'Hôm nay' : dshort(d)}</div>`; } return h + msg(m); }).join('') || '<div class="empty">Chưa có tin nhắn</div>';
-  ms.dataset.cv = cv; ms.scrollTop = atBottom ? ms.scrollHeight : keep; markSeen(cv); paintPins(cv);
+  ms.dataset.cv = cv; ms.scrollTop = atBottom ? ms.scrollHeight : keep; markSeen(cv); paintPins(cv); if (S.UI.barN) { const w = ms.querySelector(`.m[data-n="${S.UI.barN}"] .bw`); if (w) w.classList.add('act', ...(S.UI.barTop ? ['mtop'] : [])); }
 }
 const linkify = t => atify(esc(t).replace(/\b(DH-\d{4}-\d{3,})\b/g, '<button class="ref" data-a="open" data-id="$1">$1</button>'));
 /* ---------- 09/12 · kiểu Lark: trả lời theo chủ đề, cảm xúc, ghim, @nhắc tên ---------- */
@@ -101,7 +101,7 @@ on('sendMTh', async el => { const i = $('#thIn'); const x = i.value.trim(); if (
 /* nhấn giữ tin nhắn (điện thoại) → menu như Lark */
 { let tm = null, sx = 0, sy = 0;
   document.addEventListener('touchstart', e => { const b = e.target.closest('[data-lp]'); if (!b || e.target.closest('button,a,input,textarea')) return; const p = e.touches[0]; sx = p.clientX; sy = p.clientY;
-    tm = setTimeout(() => { tm = null; b.classList.add('lpd'); setTimeout(() => b.classList.remove('lpd'), 250); if (navigator.vibrate) navigator.vibrate(15); msgMenu(+b.dataset.lp); }, 450); }, { passive: true });
+    tm = setTimeout(() => { tm = null; b.classList.add('lpd'); setTimeout(() => b.classList.remove('lpd'), 250); if (navigator.vibrate) navigator.vibrate(15); showBar(b); }, 450); }, { passive: true });
   const stop = () => { if (tm) { clearTimeout(tm); tm = null; } };
   document.addEventListener('touchmove', e => { const p = e.touches[0]; if (Math.abs(p.clientX - sx) > 8 || Math.abs(p.clientY - sy) > 8) stop(); }, { passive: true });
   document.addEventListener('touchend', stop, { passive: true }); document.addEventListener('touchcancel', stop, { passive: true });
@@ -270,3 +270,11 @@ export function refreshChat() { if (!$('#chat')) return; paintList(); paintMsgs(
 /* thanh cảm xúc: nếu bên cạnh không đủ chỗ thì nổi lên góc trên tin nhắn */
 document.addEventListener('mouseover', e => { const w = e.target.closest && e.target.closest('#ms .bw'); if (!w || w.dataset.mq) return; w.dataset.mq = 1; const ms = document.getElementById('ms'); if (!ms) return;
   const r = w.getBoundingClientRect(), R = ms.getBoundingClientRect(), me = !!w.closest('.m.me'); const room = me ? r.left - R.left : R.right - r.right; w.classList.toggle('mtop', room < 175); });
+
+/* 09/12 · anh Thịnh: bấm vào (hoặc nhấn giữ) tin nhắn thì hiện thanh cảm xúc ngay cạnh tin, bấm chỗ khác thì ẩn */
+function showBar(bb) { const w = bb.closest('.bw'); if (!w) return; const on = w.classList.contains('act'); document.querySelectorAll('#ms .bw.act').forEach(x => x.classList.remove('act')); S.UI.barN = 0; if (on) return;
+  const ms = document.getElementById('ms'), r = w.getBoundingClientRect(), R = ms.getBoundingClientRect(), me = !!w.closest('.m.me'); w.classList.toggle('mtop', (me ? r.left - R.left : R.right - r.right) < 175); w.classList.add('act'); S.UI.barN = +w.closest('.m').dataset.n; S.UI.barTop = w.classList.contains('mtop'); }
+document.addEventListener('click', e => { const t = e.target; if (!t.closest) return;
+  if (t.closest('.mtb')) { setTimeout(() => { S.UI.barN = 0; document.querySelectorAll('#ms .bw.act').forEach(x => x.classList.remove('act')); }, 0); return; }
+  const bb = t.closest('#ms [data-lp]'); if (bb && !t.closest('button,a,input,textarea,.aib')) { if (String(getSelection() || '').length) return; showBar(bb); return; }
+  S.UI.barN = 0; document.querySelectorAll('#ms .bw.act').forEach(x => x.classList.remove('act')); });

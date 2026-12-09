@@ -475,7 +475,7 @@ b.at{color:#1F6FD1;font-weight:600}
 .thc .av{width:20px;height:20px;font-size:9px;margin-right:-8px;border:2px solid #fff}.thc .av:last-of-type{margin-right:0}.thc i{font-style:normal;background:var(--r);color:#fff;font-size:10px;border-radius:8px;padding:0 6px;font-weight:700}
 .mtb{position:absolute;top:-14px;right:8px;display:none;gap:2px;background:#fff;border:1px solid var(--ln);border-radius:10px;padding:2px;box-shadow:0 2px 8px rgba(0,0,0,.08);z-index:2}
 .m.me .mtb{right:auto;left:8px}.mtb button{border:0;background:none;font-size:14px;padding:3px 7px;border-radius:7px;cursor:pointer}.mtb button:hover{background:#F2F4F2}
-@media (hover:hover){.m:hover>.mtb{display:flex}}
+
 .pinb{display:flex;align-items:center;gap:6px;padding:5px 12px;border-bottom:1px solid var(--ln);background:#FFFDF6}.pinb[hidden]{display:none}
 .pinb>button:first-child{flex:1;min-width:0;display:flex;gap:8px;align-items:center;border:0;background:none;text-align:left;cursor:pointer;padding:0}
 .pinb div{min-width:0;display:flex;flex-direction:column}.pinb b{font-size:12px;color:var(--a)}.pinb small{font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -485,12 +485,15 @@ b.at{color:#1F6FD1;font-weight:600}
 .mmenu{display:flex;flex-direction:column;gap:2px}.mmenu button{text-align:left;border:0;background:none;padding:12px 8px;font-size:15px;border-radius:10px;border-bottom:1px solid #F0F2F0}.mmenu button:active{background:#F2F4F2}
 .throot{display:flex;gap:10px;padding:10px;background:#F6F8F6;border-radius:12px;margin-bottom:8px}.throot p,.tm p{margin:2px 0 0;white-space:pre-wrap}
 .thr .tm{display:flex;gap:9px;padding:8px 2px;border-bottom:1px solid #F0F2F0}.thr .tm>div{min-width:0;flex:1}
-@media (max-width:760px){.bb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.mtb{display:none!important}}
+@media (max-width:760px){.bb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}}
 .thc .av+b,.thc .av+.av+b,.thc b{margin-left:10px}.thc .av:first-child{margin-left:0}
 
 /* 09/12 · thanh cảm xúc nằm sát bên tin nhắn (phải tin người khác, trái tin của mình) */
 .bw{position:relative}
 .mtb{top:2px;right:auto;left:calc(100% + 6px);white-space:nowrap}.m.me .mtb{left:auto;right:calc(100% + 6px)}
 .mtb::before{content:'';position:absolute;top:0;bottom:0;left:-10px;width:10px}.m.me .mtb::before{left:auto;right:-10px}
-@media (hover:hover){.m:hover>.mtb{display:none}.bw:hover>.mtb{display:flex}}
+
 .bw.mtop>.mtb{top:-16px;left:auto;right:6px}.m.me .bw.mtop>.mtb{right:auto;left:6px}
+
+.bw.act>.mtb{display:flex}.bw.act>.bb{box-shadow:0 0 0 2px #BFE3CB}#ms [data-lp]{cursor:pointer}
+@media (max-width:760px){.mtb button{font-size:18px;padding:5px 9px}.bw.act>.mtb{top:-22px}}
