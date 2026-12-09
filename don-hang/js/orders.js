@@ -1,6 +1,6 @@
 /* Đơn hàng theo vai trò: NPP = bảng 4 cột · SS/QL = tổng quan + bảng tra cứu · SR = đơn của tôi + số chia còn. */
-import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, csv, rerender, check, act, sheet } from './core.js?v=202612090333';
-import { card, finLine } from './card.js?v=202612090333';
+import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, csv, rerender, check, act, sheet } from './core.js?v=202612090336';
+import { card, finLine } from './card.js?v=202612090336';
 
 const F = () => S.UI.f;                     // bộ lọc: d (today|all), q (tìm), st
 const inDay = o => F().d !== 'today' || o.at.startsWith(today()) || o.st === 'pend' || stage(o) === 'tokey';
@@ -53,19 +53,20 @@ export function viewMine(main) {
   const M = mineOrders().filter(o => hit(o) && (!F().st || stage(o) === F().st)).sort((a, b) => b.at.localeCompare(a.at));
   const all = mineOrders(); const cnt = k => all.filter(o => stage(o) === k).length;
   const SK = S.ST.skus.filter(s => !isFree(s.k) || (A.xuat[w][s.k] || A.giu[w][s.k]));
+  const DM = {}; for (const a of S.ST.adj) if (a.src === 'dms' && a.from === w) DM[a.sku] = (DM[a.sku] || 0) + a.q;   /* đã bán theo DMS trước khi dùng app */
   const row = (lab, ks, cls) => { const sm = f => ks.reduce((t, k) => t + (isFree(k) ? 0 : f(k)), 0);
-    const ch = sm(k => A.chia[w][k]), da = sm(k => A.xuat[w][k] - A.tra[w][k]), gi = sm(k => A.giu[w][k]), co = sm(k => A.con(w, k));
+    const ch = sm(k => A.chia[w][k] + (DM[k] || 0)), dm = sm(k => DM[k] || 0), da = sm(k => A.xuat[w][k] - A.tra[w][k]), gi = sm(k => A.giu[w][k]), co = sm(k => A.con(w, k));
     const one = ks.length === 1 ? ks[0] : null, fr = one && isFree(one);
     const kho = one ? A.kho[one].con : null;
     return `<tr class="${cls || ''}" ${one ? `data-a="cell" data-w="${esc(w)}" data-s="${esc(one)}"` : ''}><td class="nw"><b>${esc(lab)}</b></td>
-      <td class="n">${fr ? '<span class="mu">tự do</span>' : fmt(ch)}</td><td class="n">${fmt(fr ? A.xuat[w][one] - A.tra[w][one] : da)}</td><td class="n">${gi || (fr && A.giu[w][one]) ? fmt(fr ? A.giu[w][one] : gi) : '<span class="mu">·</span>'}</td>
+      <td class="n">${fr ? '<span class="mu">tự do</span>' : fmt(ch)}</td><td class="n mu">${dm ? fmt(dm) : '·'}</td><td class="n">${fmt(fr ? A.xuat[w][one] - A.tra[w][one] : da)}</td><td class="n">${gi || (fr && A.giu[w][one]) ? fmt(fr ? A.giu[w][one] : gi) : '<span class="mu">·</span>'}</td>
       <td class="n big2 ${fr ? 'mu' : co < 0 ? 'red-t' : ch > 0 && co < ch * 0.1 ? 'amber-t' : 'green-t'}">${fr ? 'tự do' : fmt(co)}</td>
       <td class="n ${kho != null && kho <= 0 ? 'red-t' : 'mu'}">${kho == null ? '' : fmt(kho)}</td></tr>`; };
   const aa = SK.filter(s => AAK.includes(s.k)).map(s => s.k), bb = SK.filter(s => !AAK.includes(s.k)).map(s => s.k);
   main.innerHTML = `<div class="mhead"><div><h3 class="sec" style="margin:0">Số chia tuần ${S.ST.week ? dshort(S.ST.week.from) + '–' + dshort(S.ST.week.to) : ''} · NPP TG3</h3>
-     <p class="mu sm" style="margin:4px 0 0">Còn được lên = Số chia − Đã duyệt + Trả − Đang chờ duyệt. Theo đơn NPP duyệt trong app (không lấy DMS). Bấm 1 dòng để xem chi tiết.</p></div>
+     <p class="mu sm" style="margin:4px 0 0">Còn được lên = Đầu kỳ − Bán trước app (DMS) − Đã duyệt − Đang chờ duyệt. Từ khi dùng app chỉ tính đơn NPP duyệt. Bấm 1 dòng để xem chi tiết.</p></div>
      <button class="btn p big-btn" data-a="newOrd">＋ Lên đơn</button></div>
-   <div class="tbw"><table class="tb sk"><thead><tr><th>SKU</th><th class="n">Số chia</th><th class="n">Đã duyệt</th><th class="n">Đang chờ</th><th class="n">Còn được lên</th><th class="n">Kho NPP</th></tr></thead><tbody>
+   <div class="tbw"><table class="tb sk"><thead><tr><th>SKU</th><th class="n">Đầu kỳ</th><th class="n">Bán trước app<br><span class="mu sm">DMS ${(() => { const d = S.ST.adj.filter(a => a.src === 'dms').map(a => a.at.slice(0, 10)).sort().pop(); return d ? 'đến ' + dshort(d) : ''; })()}</span></th><th class="n">Đã duyệt<br><span class="mu sm">trong app</span></th><th class="n">Đang chờ</th><th class="n">Còn được lên</th><th class="n">Kho NPP</th></tr></thead><tbody>
    ${SK.map(s => row(s.k, [s.k])).join('')}${row('AA', aa, 'tot')}${row('BB', bb, 'tot')}${row('TỔNG', [...aa, ...bb], 'tot')}</tbody></table></div>
    <h3 class="sec">Đơn của tôi</h3>
    <div class="tools"><div class="seg">${[['', 'Tất cả'], ['pend', 'Chờ duyệt'], ['tokey', 'Chờ key'], ['keyed', 'Đã key'], ['bad', 'Bị chặn']].map(([k, n]) => `<button class="${(F().st || '') === k ? 'on' : ''}" data-a="fst" data-v="${k || F().st || ''}">${n}${k ? ' ' + cnt(k) : ''}</button>`).join('')}</div><input type="search" id="fq" placeholder="Tìm outlet, mã đơn" value="${esc(F().q || '')}"></div>
