@@ -565,3 +565,5 @@ body.mob .mo{padding:0}.ocm .act4 .btn.ab{font-size:12.5px;padding:0 4px;min-wid
 .dm{padding:6px 12px}.dm-r{padding:8px 0;border-bottom:1px solid #EEF0EE}.dm-r:last-child{border:0}.dm-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.dm-h .btn{margin-left:auto}.dm-l{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.dm-i{font-size:12.5px;border-radius:8px;padding:3px 9px;background:#F3F5F3}.dm-i.out{background:#FDF0EF;color:#9A2B20}.dm-i.wait{background:#EEF4FC;color:#245A9E}
 i.gi.rd{color:var(--r)}.mk-gi.rd{color:var(--r)}
 .av.lg{background:#fff;border:1px solid #e3e8e5;overflow:hidden}.av.lg img{width:100%;height:100%;object-fit:contain}
+.brand .blogo{width:34px;height:34px;border-radius:9px;background:#fff;border:1px solid #e3e8e5;object-fit:contain}
+.brand .blogo{width:42px;height:42px;border:0;border-radius:10px;object-fit:cover;transform:scale(1.15)}
