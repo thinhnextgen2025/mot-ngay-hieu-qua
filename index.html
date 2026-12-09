@@ -78,7 +78,11 @@ onAuthStateChanged(auth, async u => {
   try {
     $('st').textContent = 'Đang tải dữ liệu…';
     const me = await get('me/' + u.uid);
-    if (!me) { $('st').textContent = 'Tài khoản chưa được cấp quyền hoặc đã khoá. Nhắn anh Thịnh.'; setTimeout(() => signOut(auth), 4000); return; }
+    if (!me) {
+      /* 09/12 · NPP (tài khoản đơn hàng, không có quyền app) → mở thẳng phần Quản lý đơn hàng */
+      let t = null; try { const s = await getDoc(doc(db, 'me', u.uid)); t = s.exists() ? s.data() : null; } catch (_) {}
+      if (t && t.role === 'npp') { location.replace('don-hang/'); return; }
+      $('st').textContent = 'Tài khoản chưa được cấp quyền hoặc đã khoá. Nhắn anh Thịnh.'; setTimeout(() => signOut(auth), 4000); return; }
     FIDX = ((await get('files/index')) || {}).f || {};
     if (!FIDX['code.html']) throw new Error('Chưa có bản app trên Firebase');
     window.__ME = me;
@@ -90,7 +94,9 @@ onAuthStateChanged(auth, async u => {
 $('f').addEventListener('submit', async e => {
   e.preventDefault(); const b = $('b'), er = $('er'); b.disabled = true; er.textContent = '';
   const u = $('u').value.trim().toLowerCase();
-  try { await signInWithEmailAndPassword(auth, EMAIL(u), await hex(u + ':' + $('p').value)); }
+  try { try { await signInWithEmailAndPassword(auth, EMAIL(u), await hex(u + ':' + $('p').value)); }
+        catch (x0) { if (!/^npp|^tg\d/.test(u) || x0.code === 'auth/too-many-requests' || x0.code === 'auth/network-request-failed') throw x0;
+          await signInWithEmailAndPassword(auth, u + '@tg3connect.invalid', $('p').value); } }   /* 09/12 · tài khoản NPP (tg3) */
   catch (x) { er.textContent = x.code === 'auth/too-many-requests' ? 'Sai nhiều lần, thử lại sau ít phút' : x.code === 'auth/network-request-failed' ? 'Mất kết nối, thử lại' : x.code === 'auth/user-disabled' ? 'Tài khoản đã khoá' : 'Sai tài khoản hoặc mật khẩu'; }
   b.disabled = false;
 });

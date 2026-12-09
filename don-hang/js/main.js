@@ -1,0 +1,86 @@
+/* Khởi động + khung app: thanh điều hướng theo vai trò, tài khoản. */
+import { connect } from './net.js?v=202612090333';
+import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612090333';
+import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612090333';
+import { refreshOpen } from './card.js?v=202612090333';
+import { viewBoard, viewOverview, viewMine } from './orders.js?v=202612090333';
+import { viewChia, viewKho } from './stock.js?v=202612090333';
+
+const IC = {
+  chat: '<path d="M4 5h16v11H9l-5 4z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/>', chia: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
+  kho: '<path d="M3 10l9-6 9 6v10H3z"/><path d="M8 20v-6h8v6"/>', me: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'
+};
+function tabs() {
+  if (isSR()) return [['mine', 'Số chia · Lên đơn', 'me'], ['chat', 'Chat', 'chat']];
+  if (isNPP()) return [['board', 'Đơn hàng', 'board'], ['chat', 'Chat', 'chat'], ['kho', 'Kho', 'kho']];
+  if (isSS()) return [['overview', 'Tổng quan', 'list'], ['chat', 'Chat', 'chat'], ['chia', 'Số chia', 'chia'], ['kho', 'Kho', 'kho']];
+  return [['overview', 'Tổng quan', 'list'], ['chat', 'Chat', 'chat'], ['chia', 'Số chia', 'chia']];
+}
+if (new URLSearchParams(location.search).has('embed')) document.body.classList.add('embed');   /* 09/12 · nhúng trong tab Quản lý đơn hàng của Một ngày hiệu quả */
+const VIEW = { chat: viewChat, board: viewBoard, overview: viewOverview, mine: viewMine, chia: viewChia, kho: viewKho };
+const ROLE = { sr: 'SR', npp: 'NPP', ss: 'SS', ql: 'RCM · ASM' };
+
+function nav() {
+  const u = unreadAll(), pend = isNPP() ? S.ST.orders.filter(o => o.st === 'pend').length : 0;
+  $('#nav').innerHTML = tabs().map(([id, n, ic]) => { const b = id === 'chat' ? u : id === 'board' ? pend : 0;
+    return `<button class="tab ${S.UI.tab === id ? 'on' : ''}" data-a="tab" data-v="${id}"><svg viewBox="0 0 24 24">${IC[ic]}</svg><span>${n}</span>${b ? `<i>${b > 99 ? '99+' : b}</i>` : ''}</button>`; }).join('');
+  $('#who').innerHTML = `<b>${esc(S.ME.name)}</b><span>${ROLE[S.ME.role]} · tuần ${S.ST.week ? S.ST.week.from.slice(8) + '/' + S.ST.week.from.slice(5, 7) + '–' + S.ST.week.to.slice(8) + '/' + S.ST.week.to.slice(5, 7) : ''}</span>`;
+  document.title = (u ? `(${u}) ` : '') + 'TG3 Connect';
+}
+function render() {
+  if (!S.ST) return;
+  if (!tabs().some(t => t[0] === S.UI.tab)) S.UI.tab = tabs()[0][0];
+  const main = $('#main'); main.dataset.v = S.UI.tab;
+  const typing = document.activeElement && main.contains(document.activeElement) && /INPUT|SELECT/.test(document.activeElement.tagName) && document.activeElement.id !== 'fq';
+  if (S.UI.tab === 'chat') { if (main.dataset.built !== 'chat') { main.innerHTML = ''; main.dataset.built = 'chat'; } viewChat(main); }
+  else if (!typing || main.dataset.built !== S.UI.tab) { main.dataset.built = S.UI.tab; VIEW[S.UI.tab](main); }
+  nav(); if (sheetOpen()) { refreshOpen(); refreshIss(); }
+  try { localStorage.setItem('tg3v2-' + S.ME.u, JSON.stringify({ tab: S.UI.tab, cv: S.UI.cv, drafts: S.UI.drafts })); } catch (_) {}
+}
+onRender(render);
+
+/* ---------- sự kiện chung ---------- */
+document.addEventListener('click', e => {
+  if (e.target.closest('a')) return;
+  const t = e.target.closest('[data-a]'); if (!t || !S.ST) return;
+  const f = A[t.dataset.a]; if (!f) return;
+  if (t.closest('button') && t.closest('[data-a=open]') && t !== t.closest('[data-a=open]') && t.dataset.a !== 'open') e.stopPropagation();
+  f(t, e);
+});
+on('tab', el => { S.UI.tab = el.dataset.v; S.UI.f = {}; closeSheet(); render(); $('#main').scrollTop = 0; });
+on('closeSheet', closeSheet);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+$('#veil').addEventListener('click', closeSheet);
+
+/* ---------- tài khoản ---------- */
+on('acct', async () => {
+  if (S.ME.sso) { sheet(`${esc(S.ME.name)}<small>${esc(S.ME.u)} · ${ROLE[S.ME.role]}</small>`, '<p>Bạn đăng nhập bằng tài khoản app <b>Một ngày hiệu quả!</b>. Đổi mật khẩu, đăng xuất ở app đó.</p>'); return; }
+  sheet(`${esc(S.ME.name)}<small>${esc(S.ME.u)} · ${ROLE[S.ME.role]}</small>`, `<h3>Đổi mật khẩu</h3>
+   <label class="lb">Mật khẩu hiện tại<input type="password" id="pwO" autocomplete="current-password"></label>
+   <label class="lb">Mật khẩu mới (ít nhất 8 ký tự)<input type="password" id="pwN" autocomplete="new-password"></label>
+   <label class="lb">Nhập lại mật khẩu mới<input type="password" id="pwN2" autocomplete="new-password"></label>
+   <button class="btn p" data-a="chPw">Đổi mật khẩu</button>
+   ${S.ME.admin ? '<h3>Tài khoản trong nhóm</h3><div id="uList" class="mu">Đang tải…</div>' : ''}`, `<button class="btn" data-a="logout">Đăng xuất</button>`);
+  if (S.ME.admin) { try { const L = await S.NET.users(); const el = $('#uList'); if (el) el.innerHTML = L.map(x => `<div class="urow"><span><b>${esc(x.u)}</b> · ${esc(x.name)} <span class="mu sm">${x.role.toUpperCase()}${x.must ? ' · chưa đổi mật khẩu' : ''}</span></span>${x.u === S.ME.u ? '' : `<button class="btn s" data-a="reset" data-u="${esc(x.u)}">Cấp lại</button>`}</div>`).join(''); } catch (er) { const el = $('#uList'); if (el) el.textContent = er.message; } }
+});
+on('chPw', async () => { const o = $('#pwO').value, n = $('#pwN').value; if (n.length < 8) { toast('Mật khẩu mới ít nhất 8 ký tự'); return; } if (n !== $('#pwN2').value) { toast('Hai lần nhập chưa khớp'); return; }
+  try { await S.NET.pass(o, n); S.ME.must = false; closeSheet(); toast('Đã đổi mật khẩu', 'ok'); } catch (er) { toast(er.message, 'bad'); } });
+on('reset', async el => { if (!confirm('Cấp lại mật khẩu cho ' + el.dataset.u + '? Mật khẩu cũ hết dùng ngay.')) return;
+  try { const r = await S.NET.reset(el.dataset.u); sheet('Mật khẩu mới của ' + esc(r.u), `<p class="big">${esc(r.pw)}</p><p class="mu">Gửi riêng cho người này. Lần đầu đăng nhập họ nên đổi mật khẩu.</p>`, '<button class="btn p" data-a="closeSheet">Xong</button>'); } catch (er) { toast(er.message, 'bad'); } });
+on('logout', () => S.NET.logout());
+
+/* ---------- khởi động ---------- */
+(async () => {
+  try {
+    S.NET = await connect(); S.ME = S.NET.me;
+    try { Object.assign(S.UI, JSON.parse(localStorage.getItem('tg3v2-' + S.ME.u) || '{}')); } catch (_) {}
+    const [o, st] = await Promise.all([S.NET.outlets(), S.NET.state()]);
+    S.OUTS = o; S.outById = Object.fromEntries(o.map(x => [x[0], x])); S.ST = st;
+    document.body.classList.add('r-' + S.ME.role);
+    $('#boot').remove(); render();
+    S.NET.onChange(async () => { try { S.ST = await S.NET.state(); render(); } catch (_) {} });
+    document.addEventListener('visibilitychange', async () => { if (!document.hidden) { try { S.ST = await S.NET.state(); render(); } catch (_) {} } });
+    if (S.ME.must) setTimeout(() => { A.acct(); toast('Bạn đang dùng mật khẩu được cấp. Đổi mật khẩu riêng để bảo vệ tài khoản.'); }, 400);
+  } catch (e) { if (e.message !== '401' && e.message !== 'noacc') $('#boot').innerHTML = `<p>Không tải được: ${esc(e.message)}. Tải lại trang.</p>`; }
+})();

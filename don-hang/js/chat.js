@@ -1,0 +1,166 @@
+/* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
+import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090333';
+import { card } from './card.js?v=202612090333';
+
+const seenOf = cv => ((S.ST.seen || {})[MEID()] || {})[cv] || 0;
+export const unread = cv => S.ST.msgs.filter(m => m.cv === cv && !m.th && m.n > seenOf(cv) && m.by !== MEID()).length;
+export const unreadAll = () => myConvs().reduce((a, c) => a + unread(c.id), 0);
+function markSeen(cv) { const n = Math.max(0, ...S.ST.msgs.filter(m => m.cv === cv && !m.th).map(m => m.n)); if (n > seenOf(cv)) { S.ST.seen[MEID()] = S.ST.seen[MEID()] || {}; S.ST.seen[MEID()][cv] = n; S.NET.act({ type: 'seen', cv, n, rid: rid() }).catch(() => {}); } }
+const myIssues = () => S.ST.issues.filter(v => myConvs().some(c => c.id === v.cv));
+const late = v => v.due && v.st !== 'done' && v.due < today();
+const AV = ['#0B8137', '#2f6fb5', '#a35f00', '#7b3fa0', '#c4122f', '#00808a', '#5b6d61', '#b0457a'];
+const col = id => id === 'npp' ? '#a35f00' : id.startsWith('ss:') ? '#0B8137' : AV[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % AV.length];
+const ini = n => String(n).split(/[\s·]+/).filter(Boolean).slice(-2).map(w => w[0]).join('').toUpperCase();
+const av = id => `<span class="av" style="background:${col(id)}">${esc(ini(idName(id)))}</span>`;
+const CVC = { all: ['#0B8137', 'TG3'], tt: ['#2f6fb5', 'TT'], td: ['#7b3fa0', 'TĐ'] };
+
+/* ---------- khung chat (dựng 1 lần, sau đó chỉ cập nhật danh sách) ---------- */
+export function viewChat(main) {
+  if (!myConvs().some(c => c.id === S.UI.cv)) S.UI.cv = isSR() ? convOf(S.ME.who) : 'all';
+  if (!$('#chat', main)) {
+    main.innerHTML = `<div class="chat" id="chat"><nav class="cvl" id="cvl"></nav>
+     <section class="cm"><div class="ms" id="ms"></div>
+      <div class="cp"><div class="smp" id="smp"></div>
+       <div class="cpr"><button class="plus" data-a="plus" aria-label="Thêm">+</button>
+        <div class="tw"><div class="gh" id="gh" aria-hidden="true"></div><textarea id="msgIn" rows="1" maxlength="2000"></textarea></div>
+        <button class="send" data-a="sendMsg" aria-label="Gửi"><svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg></button></div></div></section></div>`;
+    $('#msgIn').value = S.UI.drafts[S.UI.cv] || '';
+  }
+  paintList(); paintMsgs(); smartUI();
+}
+function paintList() {
+  const cv = S.UI.cv;
+  $('#cvl').innerHTML = `<h4>Nhóm</h4>${myConvs().map(c => { const L = S.ST.msgs.filter(m => m.cv === c.id && !m.th); const m = L[L.length - 1]; const u = unread(c.id);
+    return `<button class="cv ${c.id === cv ? 'on' : ''}" data-a="cv" data-cv="${c.id}"><span class="av g" style="background:${CVC[c.id][0]}">${CVC[c.id][1]}</span><span class="ct"><b>${esc(c.n)}</b><span>${m ? esc(prev(m)) : ''}</span></span>${u ? `<i class="un">${u}</i>` : ''}</button>`; }).join('')}
+   <h4>Vấn đề đang mở</h4>${myIssues().filter(v => v.st !== 'done').map(v => `<button class="cv" data-a="iss" data-id="${v.id}"><span class="av g" style="background:${late(v) ? '#c4122f' : '#a35f00'}">!</span><span class="ct"><b>${esc(v.title)}</b><span>${esc(idName(v.owner))} · ${v.due ? (v.due === today() ? 'hôm nay' : dshort(v.due)) : 'không hạn'}</span></span></button>`).join('') || '<p class="mu pad">Không có</p>'}`;
+  const C = T.CONVS.find(c => c.id === cv);
+  $('#msgIn').placeholder = canOrder() ? 'Nhắn tin · gõ /lên đơn để lên đơn' : 'Nhắn ' + C.n + '…';
+}
+function prev(m) { if (m.t === 'ord') { const o = ord(m.oid); return `${idName(m.by)}: đơn ${m.oid}${o ? ' · ' + (o.out ? outName(o.out) : o.on || '') : ''}`; } if (m.t === 'iss') return 'Vấn đề mới'; return (m.by === 'sys' ? '' : idName(m.by) + ': ') + m.txt; }
+function paintMsgs() {
+  const ms = $('#ms'); const cv = S.UI.cv;
+  const atBottom = ms.scrollHeight - ms.scrollTop - ms.clientHeight < 120 || ms.dataset.cv !== cv; const keep = ms.scrollTop;
+  let d0 = ''; const L = S.ST.msgs.filter(m => m.cv === cv && !m.th);
+  ms.innerHTML = L.map(m => { let h = ''; const d = m.at.slice(0, 10); if (d !== d0) { d0 = d; h = `<div class="day">${d === today() ? 'Hôm nay' : dshort(d)}</div>`; } return h + msg(m); }).join('') || '<div class="empty">Chưa có tin nhắn</div>';
+  ms.dataset.cv = cv; ms.scrollTop = atBottom ? ms.scrollHeight : keep; markSeen(cv);
+}
+const linkify = t => esc(t).replace(/\b(DH-\d{4}-\d{3,})\b/g, '<button class="ref" data-a="open" data-id="$1">$1</button>');
+function msg(m) {
+  if (m.t === 'sys') return `<div class="sys">${linkify(m.txt)}</div>`;
+  const me = m.by === MEID();
+  if (m.t === 'ord') return `<div class="m ${me ? 'me' : ''}">${me ? '' : av(m.by)}${card(ord(m.oid) || { id: m.oid, lines: [], st: 'cancel', at: m.at, who: '', log: [] }, { thread: true })}</div>`;
+  if (m.t === 'iss') return `<div class="m ${me ? 'me' : ''}">${me ? '' : av(m.by)}${issCard(m.iid)}</div>`;
+  return `<div class="m ${me ? 'me' : ''}">${me ? '' : av(m.by)}<div class="bb">${me ? '' : `<span class="nm">${esc(idName(m.by))}</span>`}<p>${linkify(m.txt)}</p><span class="t">${when(m.at)}<button class="lnk sm" data-a="mkIss" data-n="${m.n}" title="Tạo vấn đề cần xử lý">! vấn đề</button></span></div></div>`;
+}
+
+/* ---------- vấn đề ---------- */
+function issCard(id) {
+  const v = S.ST.issues.find(x => x.id === id); if (!v) return '';
+  const can = isNPP() || v.owner === MEID() || v.by === MEID() || !isSR();
+  const n = S.ST.msgs.filter(m => m.th === 'i:' + id).length;
+  return `<article class="ic st-${v.st}"><header data-a="iss" data-id="${v.id}"><div><b>${esc(v.title)}</b><span class="mu">${esc(v.kind)} · ${esc(idName(v.owner))} · ${v.due ? 'hạn ' + (v.due === today() ? 'hôm nay' : dshort(v.due)) : 'không hạn'}</span></div><span class="tag ${v.st === 'done' ? 'green' : late(v) ? 'red' : 'amber'}">${T.IST[v.st]}</span></header>
+   ${v.quote ? `<p class="q">“${esc(v.quote)}”</p>` : ''}${v.oid ? `<p class="q">Đơn <button class="ref" data-a="open" data-id="${esc(v.oid)}">${esc(v.oid)}</button></p>` : ''}<footer>${can && v.st === 'open' ? `<button class="btn s" data-a="setIss" data-id="${v.id}" data-s="doing">Nhận xử lý</button>` : ''}${can && v.st !== 'done' ? `<button class="btn s p" data-a="setIss" data-id="${v.id}" data-s="done">Đã xong</button>` : ''}<button class="lnk" data-a="iss" data-id="${v.id}">${n ? n + ' trao đổi' : 'Chi tiết'} ›</button></footer></article>`;
+}
+function openIss(id) {
+  const v = S.ST.issues.find(x => x.id === id); if (!v) return; S.UI.open = { k: 'i', id };
+  const R = S.ST.msgs.filter(m => m.th === 'i:' + id);
+  sheet(`${esc(v.title)}<small>Vấn đề ${v.id} · ${esc(v.kind)} · tạo bởi ${esc(idName(v.by))}</small>`,
+    `${issCard(id)}<h3>Trao đổi</h3><div class="thr">${R.map(m => `<div class="tm ${m.by === 'sys' ? 'sys' : ''}"><b>${esc(idName(m.by))}</b> <span class="mu sm">${when(m.at)}</span><p>${esc(m.txt)}</p></div>`).join('') || '<p class="mu">Chưa có trao đổi</p>'}</div>
+     <div class="reply"><textarea id="thIn" rows="1" maxlength="2000" placeholder="Nhắn về vấn đề này…"></textarea><button class="btn p" data-a="sendIssTh" data-th="i:${id}">Gửi</button></div>`);
+}
+export function refreshIss() { const o = S.UI.open; if (o && o.k === 'i' && $('#sh').classList.contains('on') && !$('#sh textarea:focus')) openIss(o.id); }
+let ISF = {};
+function issueForm(pre = {}) {
+  ISF = { kind: pre.kind || 'Khác', due: '', quote: pre.quote || '', cv: pre.cv || S.UI.cv, oid: pre.oid || '' };
+  const owners = ['npp', ...Object.keys(S.ST.users || {}), ...SRS().filter(p => ISF.cv === 'all' || convOf(p.k) === ISF.cv).map(p => 'sr:' + p.k)];
+  const t1 = new Date(Date.now() + 7 * 36e5 + 864e5).toISOString().slice(0, 10);
+  sheet('Tạo vấn đề cần xử lý', `<label class="lb">Việc cần xử lý<input id="iT" maxlength="200" value="${esc(pre.title || '')}" placeholder="VD: Outlet Út Ốc phản ánh giao trễ"></label>
+   <div class="lb">Loại</div><div class="chips">${T.KINDS.map(k => `<button class="chip ${k === ISF.kind ? 'on' : ''}" data-a="isf" data-k="kind" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div>
+   <label class="lb">Ai xử lý<select id="iO">${owners.map(o => `<option value="${esc(o)}" ${o === (pre.owner || 'npp') ? 'selected' : ''}>${esc(idName(o))}</option>`).join('')}</select></label>
+   <div class="lb">Hạn</div><div class="chips">${[['', 'Không hạn'], [today(), 'Hôm nay'], [t1, 'Ngày mai']].map(([d, n]) => `<button class="chip ${d === ISF.due ? 'on' : ''}" data-a="isf" data-k="due" data-v="${d}">${n}</button>`).join('')}</div>
+   ${ISF.quote ? `<p class="q">“${esc(ISF.quote)}”</p>` : ''}`,
+    `<button class="btn" data-a="closeSheet">Thôi</button><button class="btn p" data-a="mkIssDo">Tạo vấn đề</button>`);
+  $('#iT').focus();
+}
+on('isf', el => { ISF[el.dataset.k] = el.dataset.v; $$(`[data-a=isf][data-k=${el.dataset.k}]`).forEach(b => b.classList.toggle('on', b === el)); });
+on('mkIssDo', async () => { const title = $('#iT').value.trim(); if (!title) { toast('Ghi việc cần xử lý'); return; } const r = await act('issue', { cv: ISF.cv, title, kind: ISF.kind, owner: $('#iO').value, due: ISF.due, rep: 'once', quote: ISF.quote, oid: ISF.oid }, x => 'Đã tạo vấn đề ' + x.id); if (r) closeSheet(); });
+on('mkIss', el => { const m = S.ST.msgs.find(x => x.n === +el.dataset.n); if (m) issueForm({ title: m.txt.length > 80 ? m.txt.slice(0, 78) + '…' : m.txt, quote: `${idName(m.by)}: ${m.txt}`, owner: m.by === 'npp' ? Object.keys(S.ST.users || {})[0] : 'npp', cv: m.cv }); });
+on('iss', el => openIss(el.dataset.id));
+on('setIss', async el => { await act('setIssue', { id: el.dataset.id, s: el.dataset.s }, el.dataset.s === 'done' ? 'Đã xong' : 'Bạn đang xử lý'); refreshIss(); });
+on('sendIssTh', async el => { const i = $('#thIn'); const x = i.value.trim(); if (!x) return; i.value = ''; await act('reply', { th: el.dataset.th, txt: x }); refreshIss(); });
+on('cv', el => { S.UI.drafts[S.UI.cv] = $('#msgIn').value; S.UI.cv = el.dataset.cv; $('#msgIn').value = S.UI.drafts[S.UI.cv] || ''; $('#chat').classList.add('open'); paintList(); paintMsgs(); smartUI(); });
+on('back', () => $('#chat').classList.remove('open'));
+on('plus', () => { const p = $('#smp'); p.innerHTML = `<div class="chs">${canOrder() ? '<button data-a="cmd">Lên đơn</button>' : ''}<button data-a="newIss">Tạo vấn đề</button></div>`; p.classList.add('on'); });
+on('newIss', () => issueForm({ cv: S.UI.cv }));
+on('issOrd', el => { const o = ord(el.dataset.id); if (!o) return; issueForm({ title: `Đơn ${o.id} · ${o.out ? outName(o.out) : o.on || ''}: `, oid: o.id, cv: convOf(o.who), kind: 'Giao hàng' }); });
+
+/* ---------- gửi tin / lên đơn ---------- */
+const CMD = /^\/\s*(l[eê]n\s*đ[oơ]n|len\s*don|ld)(\s|$)/i, FULL = '/lên đơn ';
+on('sendMsg', sendMsg);
+async function sendMsg() {
+  const i = $('#msgIn'); const x = i.value.trim(); if (!x) return;
+  if (canOrder() && CMD.test(x)) return smartGo(x);
+  const cv = S.UI.cv; S.UI.drafts[cv] = ''; i.value = ''; grow(i); smartUI();
+  const r = await act('msg', { cv, txt: x }); if (!r) { S.UI.drafts[cv] = x; if (S.UI.cv === cv) i.value = x; }
+}
+const grow = i => { i.style.height = 'auto'; i.style.height = Math.min(140, i.scrollHeight) + 'px'; };
+/* outlet khớp nhất; NPP gõ tên SubD / khách sỉ cũng nhận */
+function best(g) {
+  const nm = SM.norm(g.outlet); if (!nm) return { c: [], pick: null, who: null };
+  if (isNPP()) { const p = S.ST.people.find(p => !p.g.startsWith('Team') && SM.norm(p.n) === nm); if (p) return { c: [], pick: null, who: p.k }; }
+  const pk = (S.UI.pick || {})[nm]; const c = SM.outlets(g.outlet, S.OUTS, isSR() ? S.ME.who : null, 6);
+  const pick = pk && S.outById[pk] ? pk : c.length && (SM.norm(c[0][1]) === nm || c.length === 1) ? c[0][0] : null;
+  return { c, pick, who: null };
+}
+function smartUI() {
+  const i = $('#msgIn'), g = $('#gh'), p = $('#smp'); if (!i) return; const v = i.value; let ghost = '', chips = '', pv = '';
+  if (!canOrder() || !v.startsWith('/')) { g.innerHTML = ''; if (!p.querySelector('[data-a=cmd],[data-a=newIss],[data-a=pickWho]')) { p.innerHTML = ''; p.classList.remove('on'); } return; }
+  if (!CMD.test(v)) { const n = SM.norm(v.slice(1)); if ('len don'.startsWith(n) || 'ld'.startsWith(n)) { ghost = v.length < FULL.length ? FULL.slice(v.length).trimEnd() + ' [tên outlet] [số thùng] [SKU]' : ''; chips = `<button data-a="cmd">/lên đơn</button><span class="mu sm">Tab để chọn</span>`; } }
+  else {
+    const body = v.replace(CMD, ''), sp = /\s$/.test(v); const G = SM.parse(body); const L = G[G.length - 1];
+    if (!body.trim()) ghost = (sp ? '' : ' ') + '[tên outlet] [số thùng] [SKU]';
+    else if (!L || !L.lines.length) { ghost = sp ? '[số thùng] [SKU]' : ''; const b = L ? best(L) : { c: [] }; chips = b.c.map(o => `<button data-a="pickOut" data-v="${esc(o[0])}"><b>${esc(o[1])}</b> <small>${esc(o[2])}</small></button>`).join(''); }
+    else { const w = L.lines[L.lines.length - 1].words.trim(); ghost = sp ? (w ? '[số thùng] [SKU] … Enter là gửi' : '') : ''; if (!w && !sp) ghost = ' [SKU] (ken lùn, tiger bạc, lmc…)';
+      chips = SM.skus(w).map(k => `<button data-a="pickSku" data-v="${k}"><b>${k}</b> <small>${esc(SM.LABEL[k])}</small></button>`).join(''); }
+    pv = G.filter(x => x.lines.length).map(x => { const b = best(x); const nm = b.who ? pn(b.who) : b.pick ? outName(b.pick) : x.name || x.outlet;
+      return `<span class="pv"><b>${esc(nm || 'chưa có outlet')}</b>${x.lines.map(l => l.sku ? ` ${fmt(l.q)} ${l.sku}` : ` <s>${fmt(l.q)} ?</s>`).join(',')}</span>`; }).join('');
+  }
+  g.innerHTML = esc(v) + (ghost ? `<i>${esc(ghost)}</i>` : '');
+  p.innerHTML = (pv ? `<div class="pvr">${pv}</div>` : '') + (chips ? `<div class="chs">${chips}</div>` : ''); p.classList.toggle('on', !!(pv || chips));
+}
+function setIn(v) { const i = $('#msgIn'); i.value = v; S.UI.drafts[S.UI.cv] = v; i.focus(); i.setSelectionRange(v.length, v.length); grow(i); smartUI(); }
+on('cmd', () => setIn(FULL));
+on('pickOut', el => { const o = S.outById[el.dataset.v]; if (!o) return; const v = $('#msgIn').value; S.UI.pick = S.UI.pick || {}; S.UI.pick[SM.norm(o[1])] = o[0];
+  const k = v.lastIndexOf('\n'); const head = k >= 0 ? v.slice(0, k + 1) : ''; let line = k >= 0 ? v.slice(k + 1) : v; let pre = '';
+  if (k < 0) { const m = line.match(CMD); pre = line.slice(0, m.index + m[0].length).trimEnd() + ' '; line = line.slice(pre.length); }
+  const num = (line.match(/^\s*\d+\s*[.)]\s*/) || [''])[0]; setIn(head + pre + num + o[1] + ' '); });
+on('pickSku', el => { const code = el.dataset.v, v = $('#msgIn').value; const re = /(^|\s)(\d+)\s*(th|t|thùng|thung)?(?=\s|$)/gi; let m, last = null;
+  while ((m = re.exec(v))) { const after = v.slice(m.index + m[0].length).trimStart(); const before = SM.norm(v.slice(0, m.index)).split(' ').pop() || '';
+    if (/^(ml|cl|k)\b/i.test(after)) continue; if (!m[3] && ['25', '33', '250', '330', '355'].includes(m[2]) && (SM.ALIAS[before] || SM.CODE[before] || before === 'ru')) continue; last = m; }
+  setIn(last ? v.slice(0, last.index + last[0].length) + ' ' + code + ' ' : v.trimEnd() + ' ' + code + ' '); });
+let pending = null;
+async function smartGo(x, whoPick) {
+  const G = SM.parse(x.replace(CMD, '')); const skip = [];
+  const L = G.map(g => { const b = best(g); const o = b.pick ? S.outById[b.pick] : null; const ls = {};
+    for (const l of g.lines) { if (!l.sku) { skip.push(`${fmt(l.q)} ${l.words.trim()}${l.miss && l.miss.includes('không có') ? ' (NPP không có)' : ''}`); continue; } ls[l.sku] = (ls[l.sku] || 0) + l.q; }
+    return { rid: 'sm' + rid(), raw: g.raw.trim(), out: b.pick || '', on: b.pick || b.who ? '' : (g.name || g.outlet), who: b.who || (isSR() ? S.ME.who : (o && o[3]) || whoPick || ''), ph: g.ph || (b.pick ? (S.ST.phones || {})[b.pick] || '' : ''), ls, sub: !!b.who }; })
+    .filter(g => Object.keys(g.ls).length);
+  if (!L.length) { toast('Chưa hiểu SKU nào. Gõ: /lên đơn [outlet] [số thùng] [SKU]'); return; }
+  if (L.some(g => !g.out && !g.on && !g.sub)) { toast('Thiếu tên outlet'); return; }
+  if (L.some(g => !g.who)) { pending = x; const p = $('#smp'); p.innerHTML = `<div class="chs"><span class="mu sm">Đơn của SR nào?</span>${SRS().map(s => `<button data-a="pickWho" data-v="${esc(s.k)}">${esc(s.n)}</button>`).join('')}</div>`; p.classList.add('on'); return; }
+  const cv = S.UI.cv, i = $('#msgIn'); S.UI.drafts[cv] = ''; i.value = ''; grow(i); pending = null; $('#smp').innerHTML = ''; smartUI();
+  const ids = [];
+  for (let k = 0; k < L.length; k++) { const g = L[k]; const r = await act('place', { who: g.who, out: g.out, on: g.on, ph: g.ph, lines: g.ls, note: g.raw, via: 'cmd', rid: g.rid });
+    if (!r) { const t = '/lên đơn ' + L.slice(k).map(z => z.raw).join('\n'); S.UI.drafts[cv] = t; if (S.UI.cv === cv) { i.value = t; smartUI(); } return; } ids.push(r.id); }
+  const bad = ids.map(ord).filter(o => o && o.st === 'blk').length;
+  toast((ids.length > 1 ? `Đã lên ${ids.length} đơn` : 'Đã lên đơn ' + ids[0]) + (bad ? ` · ${bad} đơn bị chặn` : '') + (skip.length ? ` · bỏ qua: ${skip.join(', ')}` : ''), bad ? 'bad' : 'ok');
+}
+on('pickWho', el => { if (pending) smartGo(pending, el.dataset.v); });
+
+document.addEventListener('input', e => { if (e.target.id === 'msgIn') { S.UI.drafts[S.UI.cv] = e.target.value; grow(e.target); smartUI(); } if (e.target.id === 'thIn') grow(e.target); });
+document.addEventListener('keydown', e => {
+  const t = e.target; if (t.id !== 'msgIn' && t.id !== 'thIn') return;
+  if (e.key === 'Tab' && !e.shiftKey && t.id === 'msgIn') { const b = $('#smp .chs button'); if (b) { e.preventDefault(); b.click(); } return; }
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (t.id === 'msgIn') sendMsg(); else $('#sh [data-a=sendTh],#sh [data-a=sendIssTh]')?.click(); }
+});
+export function refreshChat() { if (!$('#chat')) return; paintList(); paintMsgs(); }

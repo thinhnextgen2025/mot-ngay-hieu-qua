@@ -1,0 +1,88 @@
+/* Lõi dùng chung: dữ liệu, quyền, định dạng, gửi thao tác, khung nổi (sheet), thông báo. */
+export const T = window.TG3, SM = window.SMART;
+export const S = { NET: null, ME: null, ST: null, OUTS: [], outById: {}, UI: { tab: null, cv: null, open: null, drafts: {}, f: {} } };
+
+/* ---------- định dạng ---------- */
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const fmt = n => T.fmt(n);
+export const $ = (s, r = document) => r.querySelector(s);
+export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+export const today = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
+export const dshort = d => { const [, m, dd] = d.slice(0, 10).split('-'); return `${+dd}/${+m}`; };
+export const when = at => (at.slice(0, 10) === today() ? '' : dshort(at) + ' ') + at.slice(11, 16);
+export const rid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+
+/* ---------- vai trò ---------- */
+export const role = () => S.ME.role;
+export const isSR = () => role() === 'sr', isNPP = () => role() === 'npp', isSS = () => role() === 'ss', isQL = () => role() === 'ql';
+export const canOrder = () => isSR() || isNPP();          // ai được lên đơn
+export const MEID = () => S.ME.id || (isSR() ? 'sr:' + S.ME.who : isNPP() ? 'npp' : 'ss:' + S.ME.u);
+
+/* ---------- dữ liệu ---------- */
+export const PK = () => T.PK(S.ST);
+export const pn = k => T.pn(S.ST, k);
+export const idName = id => T.idName(S.ST, id);
+export const convOf = w => T.convOf(S.ST, w);
+export const isFree = s => T.isFree(S.ST, s);
+export const agg = () => T.agg(S.ST);
+export const check = (who, lines) => T.check(S.ST, who, lines);
+export const SRS = () => S.ST.people.filter(p => p.g.startsWith('Team'));
+export const myConvs = () => isSR() ? T.CONVS.filter(c => c.id === 'all' || c.id === convOf(S.ME.who)) : T.CONVS;
+export const outName = id => id ? (S.outById[id] ? S.outById[id][1] : id) : '';
+export const outOf = o => o.out ? outName(o.out) : (o.on || (PK()[o.who] && !PK()[o.who].g.startsWith('Team') ? pn(o.who) : ''));
+export const phOf = o => o.ph || (o.out && (S.ST.phones || {})[o.out]) || '';
+export const qty = o => o.lines.reduce((a, l) => a + l.q, 0);
+export const retQ = o => o.lines.reduce((a, l) => a + (l.r || 0), 0);
+export const keyN = o => o.lines.filter(l => l.k).length;
+export const mineOrders = () => S.ST.orders.filter(o => !o.other && (!isSR() || o.who === S.ME.who));
+export const ord = id => S.ST.orders.find(o => o.id === id);
+/* nhóm trạng thái dùng chung cho bảng, lọc, thẻ */
+export function stage(o) {
+  if (o.st === 'pend') return 'pend';
+  if (o.st === 'ok') return o.keyed ? 'keyed' : 'tokey';
+  if (o.st === 'blk' || o.st === 'rej') return 'bad';
+  return 'off';                                          // đã huỷ
+}
+export const STAGE = { pend: 'Chờ duyệt', tokey: 'Chờ key', keyed: 'Đã key', bad: 'Bị chặn · từ chối', off: 'Đã huỷ' };
+export function stTag(o) {
+  const m = { pend: ['Chờ NPP duyệt', 'amber'], ok: ['Đã duyệt', 'green'], blk: ['Bị chặn', 'red'], rej: ['NPP từ chối', 'red'], cancel: ['Đã huỷ', 'grey'] }[o.st];
+  return `<span class="tag ${m[1]}">${m[0]}</span>`;
+}
+
+/* ---------- thông báo + gửi thao tác ---------- */
+export function toast(t, kind) { const e = $('#toast'); e.textContent = t; e.className = 'toast on ' + (kind || ''); clearTimeout(toast.h); toast.h = setTimeout(() => e.className = 'toast', 3200); }
+let busy = false;
+export async function act(type, x = {}, okMsg) {
+  if (busy) return null; busy = true;
+  const wt = setTimeout(() => toast('Đang gửi…'), 400);
+  try {
+    const r = await S.NET.act(Object.assign({ type, rid: rid() }, x));
+    try { await reload(); } catch (e) { console.warn(e); }
+    if (okMsg) toast(typeof okMsg === 'function' ? okMsg(r) : okMsg, 'ok'); else if ($('#toast').textContent === 'Đang gửi…') $('#toast').className = 'toast';
+    return r || {};
+  } catch (e) { toast(e.message, 'bad'); return null; }
+  finally { busy = false; clearTimeout(wt); }
+}
+export const isBusy = () => busy;
+let renderFn = () => {};
+export const onRender = f => renderFn = f;
+export async function reload() { S.ST = await S.NET.state(); renderFn(); }
+export const rerender = () => renderFn();
+
+/* ---------- khung nổi bên phải (chi tiết) + hộp thoại ---------- */
+export function sheet(title, body, foot) {
+  $('#sh').innerHTML = `<header><h2>${title}</h2><button class="x" data-a="closeSheet" aria-label="Đóng">×</button></header><div class="sb">${body}</div>${foot ? `<footer>${foot}</footer>` : ''}`;
+  $('#sh').classList.add('on'); $('#veil').classList.add('on');
+}
+export function closeSheet() { $('#sh').classList.remove('on'); $('#veil').classList.remove('on'); S.UI.open = null; }
+export const sheetOpen = () => $('#sh').classList.contains('on');
+
+/* ---------- CSV (mở bằng Excel) ---------- */
+export function csv(name, rows) {
+  const s = '﻿' + rows.map(r => r.map(v => { v = String(v ?? ''); if (/^[=+\-@\t\r]/.test(v) && !/^-?\d+(\.\d+)?$/.test(v)) v = "'" + v; return /[",\r\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(',')).join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([s], { type: 'text/csv;charset=utf-8' })); a.download = name; document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+/* ---------- bộ phát sự kiện: data-a="ten" ---------- */
+export const A = {};
+export const on = (name, f) => { A[name] = f; };
