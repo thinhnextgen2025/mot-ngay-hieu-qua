@@ -1,5 +1,5 @@
 /* Thẻ đơn (dùng ở chat, bảng đơn, đơn của tôi) + chi tiết đơn + mọi thao tác xử lý đơn (chỉ NPP). */
-import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612090617';
+import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612090625';
 
 const tel = p => p ? `<a class="tel" href="tel:${esc(p)}">☎ ${esc(p)}</a>` : '';
 
@@ -8,10 +8,13 @@ export function finLine(o) {
   const cls = o.st === 'ok' ? 'green-t' : o.st === 'pend' ? 'amber-t' : o.st === 'cancel' ? '' : 'red-t';
   return `<div class="fin">Tình trạng: <b class="${cls}">${f.t}</b>${o.st === 'rej' && o.why ? ' · ' + esc(o.why) : ''}${part(f.ret, 'Trả')}${part(f.short, 'Giao thiếu')}${o.st === 'ok' ? ` · <span class="${o.keyed ? 'green-t' : 'amber-t'}">Key ${keyN(o)}/${o.lines.length}</span>` : ''}</div>`;
 }
+/* 09/12 · Key: NPP bấm "Báo key" → sales chủ đơn mới thấy nút Key → sales bấm → NPP thấy Đã key */
+const canKey = o => !o.other && o.st === 'ok' && (o.kreq || o.keyed) && ((isSR() && o.who === S.ME.who) || isSS());
 function keyCell(o, l) {
-  if (l.k) return isNPP() && !o.other ? `<button class="key on" data-a="key" data-id="${o.id}" data-sku="${esc(l.sku)}" data-v="0" title="Bấm để bỏ key">✓ ${esc(l.k.slice(11, 16))}</button>` : `<span class="key on">✓ ${esc(l.k.slice(11, 16))}</span>`;
-  if (o.st !== 'ok') return '<span class="mu">–</span>';
-  return isNPP() && !o.other ? `<button class="key" data-a="key" data-id="${o.id}" data-sku="${esc(l.sku)}" data-v="1">Key</button>` : '<span class="mu">chưa</span>';
+  if (l.k) return canKey(o) ? `<button class="key on" data-a="key" data-id="${o.id}" data-sku="${esc(l.sku)}" data-v="0" title="Bấm để bỏ key">✓ ${esc(l.k.slice(11, 16))}</button>` : `<span class="key on">✓ ${esc(l.k.slice(11, 16))}</span>`;
+  if (o.st !== 'ok') return '<span class="mu">—</span>';
+  if (!o.kreq) return '<span class="mu">chờ NPP báo</span>';
+  return canKey(o) ? `<button class="key" data-a="key" data-id="${o.id}" data-sku="${esc(l.sku)}" data-v="1">Key</button>` : '<span class="amber-t">sales chưa key</span>';
 }
 /* 09/12 · 4 nút cố định cho NPP: Duyệt · Key · Trả hàng · Note (nút nào chưa tới bước thì mờ, không nhảy chỗ). SS: Note. SR chủ đơn: gửi lại đơn bị chặn. */
 export function actions(o, big) {
@@ -21,24 +24,26 @@ export function actions(o, big) {
   let L = [];
   if (isNPP()) {
     if (o.st === 'pend') L = [B('approve', '✓ Duyệt', 'g'), B('open', '✎ Sửa số', '', 'data-m="edit"'), B('open', '✕ Từ chối', 'r', 'data-m="rej"'), nt];
-    else if (o.st === 'ok') L = [o.keyed ? B('open', '✓ Đã key', 'done') : B('key', '⌨ Key', 'g', 'data-sku="*" data-v="1"'), B('open', '↩ Trả hàng', '', 'data-m="ret"'), nt];
+    else if (o.st === 'ok') L = [o.keyed ? B('open', '✓ Sales đã key', 'done') : o.kreq ? B('open', '⏳ Chờ sales key', 'wait') : B('kreq', '🔑 Báo key', 'g'), B('open', '↩ Trả hàng', '', 'data-m="ret"'), nt];
     else if (o.st === 'blk' || o.st === 'rej') L = [B('resend', '↻ Gửi lại mức còn lại', 'g'), nt];
     else L = [nt];
   } else if (isSS()) L = [nt];
-  else if ((o.st === 'blk' || o.st === 'rej') && isSR() && o.who === S.ME.who) L = [B('resend', '↻ Gửi lại mức còn lại', 'g')];
+  else if ((o.st === 'blk' || o.st === 'rej') && isSR() && o.who === S.ME.who) L = [B('resend', '↻ Gửi lại mức còn lại', 'g'), B('delOrd', '🗑 Xoá đơn', 'r')];
+  else if (o.st === 'ok' && isSR() && o.who === S.ME.who && o.kreq) L = [o.keyed ? B('open', '✓ Đã key', 'done') : B('key', '⌨ Key xong', 'g', 'data-sku="*" data-v="1"')];
   return L.length ? `<div class="act4 n${L.length}">${L.join('')}</div>` : '';
 }
 const noteLine = o => { const n = lastNote(o); return n ? `<div class="nline">📝 <b>${esc(idName(n.by))}</b> <span class="mu sm">${when(n.at)}</span> · ${esc(n.txt)}${o.notes.length > 1 ? ` <span class="mu sm">(+${o.notes.length - 1})</span>` : ''}</div>` : ''; };
 export { noteLine };
+/* 09/12 · thẻ đơn gọn (chat + cột): 1 dòng tên/giờ · 1 dòng SR + SKU · chip bước · nút nhỏ. Chi tiết đầy đủ khi bấm mở. */
 export function card(o, opt = {}) {
   if (!o) return '';
-  const head = `<b>${esc(pn(o.who))} · ${esc(outOf(o) || '—')}</b><span class="mu">${o.id} · ${when(o.at)} · ${fmt(qty(o))} thùng ${tel(phOf(o))}</span>`;
-  const rows = o.lines.map(l => `<tr><td><b>${esc(l.sku)}</b>${l.why && l.why.length && o.st !== 'ok' ? ` <span class="red-t sm">${l.why.map(w => w === 'chia' ? 'vượt chia' : 'kho thiếu').join(', ')}</span>` : ''}</td><td class="n">${l.q0 && l.q0 !== l.q ? `<s class="mu">${fmt(l.q0)}</s> ` : ''}${fmt(l.q)}</td><td class="n">${keyCell(o, l)}</td></tr>`).join('');
   const a = opt.noAct ? '' : actions(o);
-  const rc = opt.thread ? (() => { const n = S.ST.msgs.filter(m => m.th === 'o:' + o.id).length; return `<button class="lnk" data-a="open" data-id="${o.id}">${n ? n + ' trao đổi' : 'Chi tiết'} ›</button>`; })() : '';
-  return `<article class="oc st-${o.st}" data-id="${o.id}"><header data-a="open" data-id="${o.id}"><div>${head}</div>${stTag(o)}</header>
-   ${phases(o)}<table><thead><tr><th>SKU</th><th class="n">SL</th><th class="n">Key</th></tr></thead><tbody>${rows}</tbody></table>${finLine(o)}${noteLine(o)}
-   ${a || rc ? `<footer>${a}${rc}</footer>` : ''}</article>`;
+  const n = opt.thread ? S.ST.msgs.filter(m => m.th === 'o:' + o.id).length : 0;
+  const why = o.st === 'rej' ? 'Từ chối: ' + (o.why || '') : o.st === 'blk' ? 'Vượt ' + o.lines.filter(l => l.why && l.why.length).map(l => l.sku + (l.why.includes('kho') ? ' (kho)' : ' (chia)')).join(', ') : '';
+  return `<article class="oc2 st-${o.st}" data-id="${o.id}"><div class="o2h" data-a="open" data-id="${o.id}"><b>${esc(outOf(o) || '—')}</b>${stTag(o)}<span class="mu sm">${when(o.at)}</span></div>
+   <div class="o2m" data-a="open" data-id="${o.id}"><span class="mu">${esc(pn(o.who))} · ${o.id}</span> · ${o.lines.map(l => `${esc(l.sku)} <b>${fmt(l.q)}</b>${l.k ? '✓' : ''}`).join(' · ')} <span class="mu">= ${fmt(qty(o))} th</span></div>
+   ${why ? `<div class="o2w red-t">${esc(why)}</div>` : ''}${noteLine(o)}
+   ${a || n ? `<div class="o2a">${a}${opt.thread ? `<button class="lnk" data-a="open" data-id="${o.id}">${n ? n + ' trao đổi' : 'Chi tiết'} ›</button>` : ''}</div>` : ''}</article>`;
 }
 
 /* ---------- chi tiết đơn ---------- */
@@ -77,7 +82,9 @@ export function refreshOpen() { const o = S.UI.open; if (!o || !$('#sh').classLi
 const lines = sel => { const r = {}; $$(sel).forEach(i => { const v = Math.floor(+i.value); if (v > 0) r[i.dataset.ret || i.dataset.ed] = v; }); return r; };
 on('open', el => openOrder(el.dataset.id, el.dataset.m));
 on('approve', async el => { const r = await act('approve', { id: el.dataset.id }, 'Đã duyệt ' + el.dataset.id); if (r && S.UI.open) openOrder(el.dataset.id); });
-on('key', async el => { const v = +el.dataset.v, sku = el.dataset.sku; const r = await act('key', { id: el.dataset.id, sku, v }, v ? (sku === '*' ? 'Đã key cả đơn · sales thấy ngay' : 'Đã key ' + sku) : 'Đã bỏ key ' + sku); if (r && S.UI.open) openOrder(el.dataset.id); });
+on('delOrd', async el => { if (!confirm('Xoá đơn ' + el.dataset.id + '? Đơn rác sẽ biến khỏi danh sách.')) return; const r = await act('del', { id: el.dataset.id }, 'Đã xoá đơn'); if (r) closeSheet(); });
+on('kreq', async el => { const r = await act('kreq', { id: el.dataset.id }, 'Đã báo key · sales thấy nút Key ngay'); if (r && S.UI.open) openOrder(el.dataset.id); });
+on('key', async el => { const v = +el.dataset.v, sku = el.dataset.sku; const r = await act('key', { id: el.dataset.id, sku, v }, v ? (sku === '*' ? 'Đã key cả đơn · NPP thấy ngay' : 'Đã key ' + sku) : 'Đã bỏ key ' + sku); if (r && S.UI.open) openOrder(el.dataset.id); });
 on('doEdit', async el => { const nq = {}; let bad = false; $$('[data-ed]').forEach(i => { if (i.value.trim() === '') bad = true; nq[i.dataset.ed] = Math.floor(+i.value); });
   if (bad) { toast('Ô nào cũng cần số (0 là bỏ SKU đó)'); return; }
   if (Object.values(nq).every(v => !v) && !confirm('Tất cả bằng 0 là từ chối đơn. Tiếp tục?')) return;

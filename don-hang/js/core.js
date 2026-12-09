@@ -34,7 +34,7 @@ export const phOf = o => o.ph || (o.out && (S.ST.phones || {})[o.out]) || '';
 export const qty = o => o.lines.reduce((a, l) => a + l.q, 0);
 export const retQ = o => o.lines.reduce((a, l) => a + (l.r || 0), 0);
 export const keyN = o => o.lines.filter(l => l.k).length;
-export const mineOrders = () => S.ST.orders.filter(o => !o.other && (!isSR() || o.who === S.ME.who));
+export const mineOrders = () => S.ST.orders.filter(o => !o.other && o.st !== 'del' && (!isSR() || o.who === S.ME.who));
 export const ord = id => S.ST.orders.find(o => o.id === id);
 /* nhóm trạng thái dùng chung cho bảng, lọc, thẻ */
 export function stage(o) {
@@ -45,7 +45,7 @@ export function stage(o) {
 }
 export const STAGE = { pend: 'Chờ duyệt', tokey: 'Chờ key', keyed: 'Đã key', bad: 'Bị chặn · từ chối', off: 'Đã huỷ' };
 export function stTag(o) {
-  const m = { pend: ['Chờ NPP duyệt', 'amber'], ok: ['Đã duyệt', 'green'], blk: ['Bị chặn', 'red'], rej: ['NPP từ chối', 'red'], cancel: ['Đã huỷ', 'grey'] }[o.st];
+  const m = { pend: ['Chờ NPP duyệt', 'amber'], ok: o.keyed ? ['Đã key', 'green'] : o.kreq ? ['Chờ sales key', 'blue'] : ['Đã duyệt · chờ báo key', 'green'], del: ['Đã xoá', 'grey'], blk: ['Bị chặn', 'red'], rej: ['NPP từ chối', 'red'], cancel: ['Đã huỷ', 'grey'] }[o.st];
   return `<span class="tag ${m[1]}">${m[0]}</span>`;
 }
 
@@ -54,9 +54,10 @@ export function phases(o, mini) {
   const f = o.st === 'ok' ? (o.rets || []).length || o.lines.some(l => l.r) : false;
   const sum = (o.rets || []).reduce((a, r) => a + Object.values(r.l || {}).reduce((x, y) => x + y, 0), 0) || o.lines.reduce((a, l) => a + (l.r || 0), 0);
   const ap = o.st === 'pend' ? ['cur', 'Chờ duyệt', ''] : o.st === 'ok' ? ['done', 'Đã duyệt', o.at2 ? when(o.at2) : ''] : o.st === 'blk' ? ['bad', 'Bị chặn', 'vượt chia/kho'] : o.st === 'rej' ? ['bad', 'Từ chối', ''] : ['off', 'Đã huỷ', ''];
-  const k = keyN(o), ky = o.st !== 'ok' ? ['todo', 'Key', ''] : o.keyed ? ['done', 'Đã key', when(o.keyed)] : ['cur', 'Chờ key', k ? k + '/' + o.lines.length + ' SKU' : ''];
+  const k = keyN(o), kq = o.st !== 'ok' ? ['todo', 'Báo key', ''] : o.kreq || o.keyed ? ['done', 'NPP báo key', o.kreq ? when(o.kreq) : ''] : ['cur', 'Chờ báo key', 'NPP'];
+  const ky = o.st !== 'ok' || !(o.kreq || o.keyed) ? ['todo', 'Sales key', ''] : o.keyed ? ['done', 'Đã key', when(o.keyed)] : ['cur', 'Chờ sales key', k ? k + '/' + o.lines.length + ' SKU' : ''];
   const rt = o.st !== 'ok' ? null : f ? ['ret', 'Có trả', fmt(sum) + ' thùng'] : ['opt', 'Trả hàng', 'nếu có'];
-  const L = [['done', 'Gửi', when(o.at)], ap, ky, ...(rt ? [rt] : [])];
+  const L = [['done', 'Gửi', when(o.at)], ap, kq, ky, ...(rt ? [rt] : [])];
   return `<ol class="ph${mini ? ' mini' : ''}">${L.map(([c, n, t]) => `<li class="${c}"><i></i><b>${n}</b>${t && !mini ? `<small>${esc(t)}</small>` : ''}</li>`).join('')}</ol>`;
 }
 export const lastNote = o => { const n = (o.notes || []).slice(-1)[0]; return n ? n : null; };

@@ -1,6 +1,6 @@
 /* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
-import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090617';
-import { card } from './card.js?v=202612090617';
+import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090625';
+import { card } from './card.js?v=202612090625';
 
 const seenOf = cv => ((S.ST.seen || {})[MEID()] || {})[cv] || 0;
 export const unread = cv => S.ST.msgs.filter(m => m.cv === cv && !m.th && m.n > seenOf(cv) && m.by !== MEID()).length;
@@ -48,6 +48,7 @@ const linkify = t => esc(t).replace(/\b(DH-\d{4}-\d{3,})\b/g, '<button class="re
 function msg(m) {
   if (m.t === 'sys') return `<div class="sys">${linkify(m.txt)}</div>`;
   const me = m.by === MEID();
+  if (m.t === 'ord' && (ord(m.oid) || {}).st === 'del') return `<div class="m sys"><span class="mu sm">🗑 Đơn ${esc(m.oid)} đã được sales xoá</span></div>`;
   if (m.t === 'ord') return `<div class="m ${me ? 'me' : ''}">${me ? '' : av(m.by)}${card(ord(m.oid) || { id: m.oid, lines: [], st: 'cancel', at: m.at, who: '', log: [] }, { thread: true })}</div>`;
   if (m.t === 'iss') return `<div class="m ${me ? 'me' : ''}">${me ? '' : av(m.by)}${issCard(m.iid)}</div>`;
   return `<div class="m ${me ? 'me' : ''}">${me ? '' : av(m.by)}<div class="bb">${me ? '' : `<span class="nm">${esc(idName(m.by))}</span>`}<p>${linkify(m.txt)}</p><span class="t">${when(m.at)}<button class="lnk sm" data-a="mkIss" data-n="${m.n}" title="Tạo vấn đề cần xử lý">! vấn đề</button></span></div></div>`;

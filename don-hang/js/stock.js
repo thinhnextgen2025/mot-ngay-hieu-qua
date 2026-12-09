@@ -1,5 +1,5 @@
 /* Số chia (bảng SR × SKU, SS chỉnh/chuyển) và Kho NPP (tồn, hàng về, kiểm kê). */
-import { S, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender } from './core.js?v=202612090617';
+import { S, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender } from './core.js?v=202612090625';
 
 const GROUPS = ['Team Thịnh', 'Team Điệp', 'SubD'];
 const SK = () => S.ST.skus;
@@ -54,14 +54,36 @@ on('chiaDo', async () => { const mv = !$('#cmMv').hidden; const q = Math.floor(+
 on('csvChia', () => { const A = agg(); csv('so-chia-TG3.csv', [['Người bán', 'Nhóm', 'SKU', 'Số chia', 'Đã xuất', 'Trả', 'Đang giữ', 'Còn'], ...S.ST.people.flatMap(p => SK().map(s => [p.n, p.g, s.k, A.chia[p.k][s.k], A.xuat[p.k][s.k], A.tra[p.k][s.k], A.giu[p.k][s.k], isFree(s.k) ? 'tự do' : A.con(p.k, s.k)]))]); });
 
 /* ---------- kho ---------- */
+/* 09/12 · Kho 1 màn hình (anh Thịnh): sổ kho lên trên · 1 bảng theo SKU = tồn kho NPP + số chia còn từng sales + kho đủ/thiếu so với số chia còn */
+const shortN = (p, all) => { const w = p.n.split(' '); const a = w.slice(-1)[0]; return all.filter(x => x.n.split(' ').slice(-1)[0] === a).length > 1 ? w.slice(-2).join(' ') : a; };
+const stLine = e => `<span class="mu">${dshort(e.at)} ${e.at.slice(11, 16)}</span> <span class="kt ${e.t}">${e.t === 'open' ? 'Tồn đầu' : e.t === 'in' ? 'Hàng về' : 'Kiểm kê'}</span> ${Object.entries(e.lines).map(([k, q]) => `<b>${esc(k)} ${q > 0 && e.t === 'kk' ? '+' : ''}${fmt(q)}</b>`).join(', ')}${e.why ? ' · <span class="mu">' + esc(e.why) + '</span>' : ''}`;
 export function viewKho(main) {
   const A = agg(); const can = isNPP() || isSS(); const hasOpen = S.ST.stock.some(e => e.t === 'open');
-  main.innerHTML = `${can ? `<div class="tools">${hasOpen ? '' : '<button class="btn p s" data-a="khoForm" data-v="open">Nhập tồn đầu</button>'}<button class="btn p s" data-a="khoForm" data-v="in">+ Hàng về</button><button class="btn s" data-a="khoForm" data-v="kk">Kiểm kê</button></div>` : ''}
-   <div class="tbw"><table class="tb"><thead><tr><th>SKU</th><th class="n">Tồn đầu</th><th class="n">+ Hàng về</th><th class="n">± Kiểm kê</th><th class="n">− Xuất</th><th class="n">+ Trả</th><th class="n">− Đang giữ</th><th class="n">Còn đặt được</th></tr></thead><tbody>
-   ${SK().map(s => { const K = A.kho[s.k]; const b = K.open + K.in; const cls = K.con <= 0 ? 'red-t' : b && K.con < b * 0.1 ? 'amber-t' : '';
-     return `<tr><td><b>${esc(s.k)}</b><div class="mu sm">${esc(s.n)}</div></td><td class="n">${fmt(K.open)}</td><td class="n">${fmt(K.in)}</td><td class="n">${K.kk ? (K.kk > 0 ? '+' : '') + fmt(K.kk) : ''}</td><td class="n">${fmt(K.out)}</td><td class="n">${fmt(K.ret)}</td><td class="n">${fmt(K.giu)}</td><td class="n big ${cls}">${fmt(K.con)}</td></tr>`; }).join('')}</tbody></table></div>
-   <h3 class="sec">Sổ kho</h3><div class="log card">${S.ST.stock.slice().reverse().map(e => `<div><span class="mu">${dshort(e.at)} ${e.at.slice(11, 16)}</span> · ${e.t === 'open' ? 'Tồn đầu' : e.t === 'in' ? 'Hàng về' : 'Kiểm kê'} · ${Object.entries(e.lines).map(([k, q]) => `<b>${esc(k)} ${q > 0 && e.t === 'kk' ? '+' : ''}${fmt(q)}</b>`).join(', ')} · ${esc(e.why || '')}</div>`).join('') || '<p class="mu">Chưa có</p>'}</div>`;
+  const team = S.ST.people.filter(p => p.g !== 'SubD'), subs = S.ST.people.filter(p => p.g === 'SubD');
+  const cpos = (w, k) => Math.max(0, A.con(w, k));
+  const R = SK().map(s => { const K = A.kho[s.k]; const fr = isFree(s.k); const need = fr ? null : S.ST.people.reduce((a, p) => a + cpos(p.k, s.k), 0); return { s, K, fr, need, gap: fr ? null : K.con - need }; });
+  const out0 = R.filter(r => r.K.con <= 0).length, low = R.filter(r => { const b = r.K.open + r.K.in; return r.K.con > 0 && b && r.K.con < b * 0.1; }).length, short = R.filter(r => r.gap != null && r.gap < 0).length;
+  const totK = R.reduce((a, r) => a + Math.max(0, r.K.con), 0);
+  const led = S.ST.stock.slice().reverse();
+  const cc = (w, k) => { const v = A.con(w, k); return `<td class="n c ${v < 0 ? 'red' : v === 0 ? 'z' : ''}" data-a="cell" data-w="${esc(w)}" data-s="${esc(k)}">${v === 0 ? '·' : fmt(v)}</td>`; };
+  const subC = k => { const v = subs.reduce((a, p) => a + A.con(p.k, k), 0); return `<td class="n c ${v < 0 ? 'red' : v === 0 ? 'z' : ''}">${v === 0 ? '·' : fmt(v)}</td>`; };
+  main.innerHTML = `<div class="kh-top">
+     <div class="kh-kpi"><div><small>Còn đặt được</small><b>${fmt(totK)}</b><i>thùng</i></div><div class="${out0 ? 'bad' : ''}"><small>SKU hết hàng</small><b>${out0}</b></div><div class="${low ? 'warn' : ''}"><small>SKU dưới 10%</small><b>${low}</b></div><div class="${short ? 'bad' : ''}"><small>Kho thiếu so với chia</small><b>${short}</b><i>SKU</i></div></div>
+     ${can ? `<div class="kh-btn">${hasOpen ? '' : '<button class="btn kb" data-a="khoForm" data-v="open">▣ Nhập tồn đầu</button>'}<button class="btn kb in" data-a="khoForm" data-v="in">＋ Hàng về</button><button class="btn kb kk" data-a="khoForm" data-v="kk">⚖ Kiểm kê</button><button class="btn kb ghost" data-a="csvKho">⬇ Excel</button></div>` : `<div class="kh-btn"><button class="btn kb ghost" data-a="csvKho">⬇ Excel</button></div>`}
+   </div>
+   <div class="kh-led"><b class="kh-h">Sổ kho</b>${led.length ? `<div class="kh-ll">${led.slice(0, 4).map(e => `<div>${stLine(e)}</div>`).join('')}</div>${led.length > 4 ? `<button class="lnk" data-a="ledAll">Xem cả sổ (${led.length})</button>` : ''}` : '<span class="mu sm">Chưa có hàng về / kiểm kê</span>'}</div>
+   <div class="tbw kh-tw"><table class="tb kh"><thead>
+     <tr class="g"><th rowspan="2">SKU</th><th colspan="7" class="gk">KHO NPP (thùng)</th><th colspan="${team.length + 2}" class="gc">SỐ CHIA CÒN LẠI CỦA SALES · bấm ô xem chi tiết</th><th rowspan="2" class="n gd">Kho − chia</th></tr>
+     <tr><th class="n">Tồn đầu</th><th class="n">+ Về</th><th class="n">± KK</th><th class="n">− Xuất</th><th class="n">+ Trả</th><th class="n">− Giữ</th><th class="n kc">Còn</th>${team.map(p => `<th class="n">${esc(shortN(p, team))}</th>`).join('')}<th class="n">SubD</th><th class="n kc">Tổng</th></tr></thead><tbody>
+   ${R.map(({ s, K, fr, need, gap }) => { const b = K.open + K.in; const kcls = K.con <= 0 ? 'red-t' : b && K.con < b * 0.1 ? 'amber-t' : '';
+     return `<tr><td class="nw" title="${esc(s.n)}"><b>${esc(s.k)}</b></td><td class="n">${fmt(K.open)}</td><td class="n">${K.in ? fmt(K.in) : '·'}</td><td class="n">${K.kk ? (K.kk > 0 ? '+' : '') + fmt(K.kk) : '·'}</td><td class="n">${K.out ? fmt(K.out) : '·'}</td><td class="n">${K.ret ? fmt(K.ret) : '·'}</td><td class="n">${K.giu ? fmt(K.giu) : '·'}</td><td class="n kc ${kcls}"><b>${fmt(K.con)}</b></td>
+       ${fr ? `<td class="n mu" colspan="${team.length + 2}">tự do · không giới hạn số chia</td>` : team.map(p => cc(p.k, s.k)).join('') + subC(s.k) + `<td class="n kc"><b>${fmt(need)}</b></td>`}
+       <td class="n gd ${gap == null ? 'mu' : gap < 0 ? 'red-t' : 'green-t'}"><b>${gap == null ? '–' : (gap > 0 ? '+' : '') + fmt(gap)}</b>${gap != null && gap < 0 ? '<div class="sm">thiếu</div>' : ''}</td></tr>`; }).join('')}</tbody></table></div>
+   <p class="mu sm kh-note">Còn = Tồn đầu + Về ± Kiểm kê − Xuất + Trả − Đang giữ (đơn chờ duyệt). Kho − chia: âm (đỏ) = kho không đủ cho phần số chia sales còn được lên → cần hàng về hoặc báo SS. Đỏ ở ô sales = vượt số chia.</p>`;
 }
+on('ledAll', () => sheet('Sổ kho', `<div class="log">${S.ST.stock.slice().reverse().map(e => `<div>${stLine(e)}</div>`).join('')}</div>`, ''));
+on('csvKho', () => { const A = agg(); csv('kho-so-chia-TG3.csv', [['SKU', 'Tồn đầu', 'Hàng về', 'Kiểm kê', 'Xuất', 'Trả', 'Đang giữ', 'Kho còn', ...S.ST.people.map(p => 'Chia còn ' + p.n), 'Tổng chia còn', 'Kho − chia'],
+  ...SK().map(s => { const K = A.kho[s.k]; const fr = isFree(s.k); const need = fr ? '' : S.ST.people.reduce((a, p) => a + Math.max(0, A.con(p.k, s.k)), 0); return [s.k, K.open, K.in, K.kk, K.out, K.ret, K.giu, K.con, ...S.ST.people.map(p => fr ? 'tự do' : A.con(p.k, s.k)), need, fr ? '' : K.con - need]; })]); });
 on('khoForm', el => {
   const k = el.dataset.v; const t = { open: 'Nhập tồn đầu (đếm thực tế)', in: 'Hàng về', kk: 'Kiểm kê: số đếm thực tế' }[k];
   sheet(t, `<p class="mu sm">${k === 'kk' ? 'Đếm cả hàng của đơn đang chờ. Chỉ nhập SKU đã đếm; lệch so với sổ được ghi thành điều chỉnh.' : k === 'in' ? 'Nhập số thùng từng SKU về kho.' : 'Nhập một lần khi bắt đầu dùng app.'}</p>

@@ -259,3 +259,45 @@ html:has(body.embed),body.embed{overflow:hidden}
 .btn.ab.r{border-color:#E8B3BC;color:var(--r)}.btn.ab.r:hover{background:var(--r2)}
 .btn.ab.done{background:var(--g2);border-color:var(--g3);color:var(--g)}
 .tb.ol td.acts{min-width:360px}
+/* 09/12 · Kho 1 màn hình */
+.kh-top{display:flex;align-items:stretch;gap:12px;margin-bottom:10px;flex-wrap:wrap}
+.kh-kpi{display:flex;gap:8px;flex:1;min-width:0}
+.kh-kpi>div{background:var(--w);border:1px solid var(--ln);border-radius:12px;padding:7px 14px;display:flex;flex-direction:column;justify-content:center;min-width:120px}
+.kh-kpi small{font-size:12px;color:var(--mu)}.kh-kpi b{font-size:22px;line-height:1.1}.kh-kpi i{font-style:normal;font-size:11.5px;color:var(--mu)}
+.kh-kpi .bad{border-color:#F0C0C8;background:var(--r2)}.kh-kpi .bad b{color:var(--r)}.kh-kpi .warn{border-color:#F0D9A8;background:var(--a2)}.kh-kpi .warn b{color:var(--a)}
+.kh-btn{display:flex;gap:8px;align-items:center}
+.btn.kb{min-height:48px;padding:0 20px;font-size:16px;font-weight:800;border-radius:12px;border:2px solid var(--ln)}
+.btn.kb.in{background:var(--g);border-color:var(--g);color:#fff}.btn.kb.kk{background:var(--b);border-color:var(--b);color:#fff}.btn.kb.ghost{background:var(--w)}
+.kh-led{display:flex;align-items:flex-start;gap:12px;background:var(--w);border:1px solid var(--ln);border-radius:12px;padding:8px 12px;margin-bottom:10px;font-size:13.5px}
+.kh-h{white-space:nowrap;padding-top:1px}.kh-ll{display:grid;grid-template-columns:1fr 1fr;gap:3px 18px;flex:1}.kh-led .lnk{white-space:nowrap}
+.kt{display:inline-block;border-radius:6px;padding:0 6px;font-size:11.5px;font-weight:700;background:#EEF2EF}.kt.in{background:var(--g2);color:var(--g)}.kt.kk{background:var(--b2);color:var(--b)}
+.tb.kh{font-size:14px}.tb.kh th,.tb.kh td{padding:6px 7px}.tb.kh thead th{font-size:12px}
+.tb.kh tr.g th{text-align:center;font-size:11.5px;letter-spacing:.3px}.tb.kh th.gk{background:#E8F0EA;color:var(--g)}.tb.kh th.gc{background:var(--b2);color:var(--b)}
+.tb.kh .kc{background:#F4F8F5;border-left:1px solid var(--ln);border-right:1px solid var(--ln)}.tb.kh .gd{background:#FBFAF3;min-width:76px}
+.tb.kh td.c{cursor:pointer}.tb.kh td.c:hover{background:#EAF3FB}.tb.kh td.c.red{color:var(--r);font-weight:700}.tb.kh td.c.z{color:#A9B4AD}
+.tb.kh td .sm{font-size:11px;font-weight:600}
+.kh-note{margin:8px 2px 0}
+/* 09/12 · lọc tổng + lọc từng cột + nút chờ */
+.fbar{flex-wrap:wrap;gap:8px;align-items:center}
+.fbar .fb-t{font-size:12px;color:#0b7a3b;text-transform:uppercase;letter-spacing:.04em}
+.fsel{height:36px;border:1px solid #d6ddd8;border-radius:10px;padding:0 10px;background:#fff;font:inherit;font-size:13px;max-width:190px}
+.fsel.on{border-color:#0b7a3b;background:#eef7f1;color:#0b7a3b;font-weight:600}
+input.fsel{width:160px}
+.cdf{display:flex;align-items:center;gap:8px;margin:-2px 0 8px}
+.cdf select{height:30px;border:1px solid #d6ddd8;border-radius:8px;padding:0 6px;background:#fff;font:inherit;font-size:12px}
+.cdf select.on{border-color:#1f5fae;background:#eaf1fb;color:#1f5fae;font-weight:600}
+.btn.ab.wait{background:#fff7e6;border-color:#f0c36b;color:#9a6200;cursor:default}
+.m.sys{justify-content:center;display:flex;padding:2px 0}
+/* 09/12 · thẻ đơn gọn */
+.oc2{background:var(--w);border:1px solid var(--ln);border-left:4px solid var(--ln);border-radius:10px;padding:7px 10px;margin:0 0 6px;font-size:13px;max-width:560px}
+.oc2.st-ok{border-left-color:var(--g)}.oc2.st-pend{border-left-color:var(--a)}.oc2.st-blk,.oc2.st-rej{border-left-color:var(--r)}
+.oc2 .o2h{display:flex;align-items:center;gap:6px;cursor:pointer}.oc2 .o2h b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13.5px}
+.oc2 .o2h .tag{font-size:11px;padding:1px 7px}
+.oc2 .o2m{margin-top:2px;cursor:pointer;line-height:1.35}.oc2 .o2w{font-size:12px;margin-top:2px}
+.oc2 .nline{font-size:12px;margin-top:3px;padding:3px 6px}
+.oc2 .o2a{display:flex;align-items:center;gap:6px;margin-top:6px}.oc2 .o2a .act4{display:flex;flex-wrap:wrap;gap:5px;width:auto;flex:1}
+.oc2 .o2a .btn.ab{min-height:28px;width:auto;padding:0 9px;font-size:12px;border-radius:8px;border-width:1px}
+.oc2 .o2a .lnk{margin-left:auto;font-size:12px;white-space:nowrap}
+.col .cards .oc2{max-width:none}
+.tag.blue{background:#eaf1fb;color:#1f5fae}
+.cdf select{width:auto;max-width:130px;flex:none}.cdf .mu{white-space:nowrap}

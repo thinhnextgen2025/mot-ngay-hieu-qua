@@ -73,9 +73,15 @@
     if (!parts.length) return { err: 'Chưa nhập số thùng trả' };
     (o.rets = o.rets || []).push({ at, why, by, k: /thiếu/i.test(why) ? 'short' : 'ret', l: Object.fromEntries(Object.entries(ret).map(([k, v]) => [k, Math.floor(+v)]).filter(x => x[1] > 0)) });
     o.log.push([at, 'Trả ' + parts.join(', ') + ' · ' + why + ' → cộng lại số chia và tồn kho']); reply(st, 'o:' + id, convOf(st, o.who), by, `Ghi trả ${parts.join(', ')} · ${why}`, at); return {}; }
-  /* NPP bấm Key: đã nhập đơn lên hệ thống bán hàng của công ty. sku = '*' là cả đơn */
+  /* 09/12 · NPP bấm "Báo key" (đơn đã duyệt, sales được phép key lên hệ thống) → sales thấy nút Key */
+  function kreq(st, id, by, at) { const o = st.orders.find(x => x.id === id); if (!o) return { err: 'Không thấy đơn' };
+    if (o.st !== 'ok') return { err: 'Chỉ báo key đơn đã duyệt' }; if (o.kreq) return {};
+    o.kreq = at; const txt = `${idName(st, by)} báo key đơn ${id} · sales key lên hệ thống rồi bấm Đã key`;
+    o.log.push([at, txt]); reply(st, 'o:' + id, convOf(st, o.who), 'sys', txt, at);
+    post(st, convOf(st, o.who), 'sys', 'sys', { txt: `🔑 ${idName(st, by)} báo key đơn ${id} cho ${idName(st, o.who)}`, oid: id }, at); return {}; }
+  /* Sales bấm Key: đã nhập đơn lên hệ thống bán hàng của công ty (chỉ sau khi NPP báo key). sku = '*' là cả đơn */
   function key(st, id, sku, v, by, at) { const o = st.orders.find(x => x.id === id); if (!o) return { err: 'Không thấy đơn' };
-    if (o.st !== 'ok') return { err: 'Chỉ key đơn đã duyệt' };
+    if (o.st !== 'ok') return { err: 'Chỉ key đơn đã duyệt' }; if (!o.kreq && !o.keyed) return { err: 'NPP chưa báo key đơn này' };
     const L = sku === '*' ? o.lines : o.lines.filter(l => l.sku === sku); if (!L.length) return { err: 'Không thấy SKU' };
     const ch = L.filter(l => !!l.k !== !!v); if (!ch.length) return {};
     for (const l of ch) l.k = v ? at : null;
@@ -84,6 +90,10 @@
     o.log.push([at, txt]); reply(st, 'o:' + id, convOf(st, o.who), 'sys', txt, at);
     if (all && !was) post(st, convOf(st, o.who), 'sys', 'sys', { txt: `✓ ${idName(st, by)} đã key đơn ${id} lên hệ thống`, oid: id }, at);
     return {}; }
+  /* 09/12 · Sales xoá đơn rác: chỉ đơn đã bị NPP từ chối hoặc bị chặn (đơn đã trả về sales). Xoá mềm: st = 'del', không ảnh hưởng số chia/kho */
+  function del(st, id, by, at) { const o = st.orders.find(x => x.id === id); if (!o) return { err: 'Không thấy đơn' };
+    if (o.st !== 'rej' && o.st !== 'blk') return { err: 'Chỉ xoá được đơn bị từ chối hoặc bị chặn' };
+    o.st0 = o.st; o.st = 'del'; o.del = at; o.log.push([at, idName(st, by) + ' xoá đơn']); return {}; }
   /* 09/12 · Note của NPP/SS trên đơn: lưu lại (ai, lúc nào), hiện cho mọi người xem đơn */
   function note(st, id, txt, by, at) { const o = st.orders.find(x => x.id === id); if (!o) return { err: 'Không thấy đơn' }; if (!txt) return { err: 'Chưa ghi gì' };
     (o.notes = o.notes || []).push({ at, by, txt }); o.log.push([at, 'Note · ' + idName(st, by) + ': ' + txt]); reply(st, 'o:' + id, convOf(st, o.who), by, '📝 ' + txt, at); return {}; }
@@ -92,10 +102,10 @@
     for (const r of o.rets || []) for (const [k, q] of Object.entries(r.l || {})) { const T = (r.k ? r.k === 'short' : /thiếu/i.test(r.why)) ? short : ret; T[k] = (T[k] || 0) + q; }
     const known = Object.values(ret).concat(Object.values(short)).reduce((a, b) => a + b, 0);
     const all = (o.lines || []).reduce((a, l) => a + (l.r || 0), 0); if (all > known) ret['?'] = all - known;   // trả ghi trước khi có lịch sử
-    const t = o.st === 'ok' ? 'Thành công' : o.st === 'cancel' || o.st === 'rej' ? 'Hủy' : o.st === 'blk' ? 'Bị chặn' : 'Chờ duyệt';
+    const t = o.st === 'ok' ? 'Thành công' : o.st === 'del' ? 'Đã xoá' : o.st === 'cancel' || o.st === 'rej' ? 'Hủy' : o.st === 'blk' ? 'Bị chặn' : 'Chờ duyệt';
     return { t, ret, short }; }
   function newIssue(st, x, at) { const v = Object.assign({ id: 'V' + st.iseq++, st: 'open', at }, x); st.issues.push(v); post(st, x.cv, x.by, 'iss', { iid: v.id }, at); return v; }
   function setIssue(st, id, s, by, at) { const v = st.issues.find(x => x.id === id); if (!v) return { err: 'Không thấy vấn đề' }; v.st = s;
     reply(st, 'i:' + id, v.cv, 'sys', `${idName(st, by)} chuyển sang “${IST[s]}”`, at); if (s === 'done') post(st, v.cv, 'sys', 'sys', { txt: `✓ ${idName(st, by)} đã xử lý xong: ${v.title}`, iid: id }, at); return {}; }
-  return { CONVS, KINDS, IST, fmt, PK, pn, convOf, isFree, idName, agg, check, post, reply, place, reject, approve, cancel, giveBack, key, note, fin, newIssue, setIssue };
+  return { CONVS, KINDS, IST, fmt, PK, pn, convOf, isFree, idName, agg, check, post, reply, place, reject, approve, cancel, giveBack, kreq, key, note, del, fin, newIssue, setIssue };
 });
