@@ -84,6 +84,9 @@
     o.log.push([at, txt]); reply(st, 'o:' + id, convOf(st, o.who), 'sys', txt, at);
     if (all && !was) post(st, convOf(st, o.who), 'sys', 'sys', { txt: `✓ ${idName(st, by)} đã key đơn ${id} lên hệ thống`, oid: id }, at);
     return {}; }
+  /* 09/12 · Note của NPP/SS trên đơn: lưu lại (ai, lúc nào), hiện cho mọi người xem đơn */
+  function note(st, id, txt, by, at) { const o = st.orders.find(x => x.id === id); if (!o) return { err: 'Không thấy đơn' }; if (!txt) return { err: 'Chưa ghi gì' };
+    (o.notes = o.notes || []).push({ at, by, txt }); o.log.push([at, 'Note · ' + idName(st, by) + ': ' + txt]); reply(st, 'o:' + id, convOf(st, o.who), by, '📝 ' + txt, at); return {}; }
   /* tình trạng cuối của đơn: Thành công / Hủy / trả / giao thiếu */
   function fin(o) { const ret = {}, short = {};
     for (const r of o.rets || []) for (const [k, q] of Object.entries(r.l || {})) { const T = (r.k ? r.k === 'short' : /thiếu/i.test(r.why)) ? short : ret; T[k] = (T[k] || 0) + q; }
@@ -94,5 +97,5 @@
   function newIssue(st, x, at) { const v = Object.assign({ id: 'V' + st.iseq++, st: 'open', at }, x); st.issues.push(v); post(st, x.cv, x.by, 'iss', { iid: v.id }, at); return v; }
   function setIssue(st, id, s, by, at) { const v = st.issues.find(x => x.id === id); if (!v) return { err: 'Không thấy vấn đề' }; v.st = s;
     reply(st, 'i:' + id, v.cv, 'sys', `${idName(st, by)} chuyển sang “${IST[s]}”`, at); if (s === 'done') post(st, v.cv, 'sys', 'sys', { txt: `✓ ${idName(st, by)} đã xử lý xong: ${v.title}`, iid: id }, at); return {}; }
-  return { CONVS, KINDS, IST, fmt, PK, pn, convOf, isFree, idName, agg, check, post, reply, place, reject, approve, cancel, giveBack, key, fin, newIssue, setIssue };
+  return { CONVS, KINDS, IST, fmt, PK, pn, convOf, isFree, idName, agg, check, post, reply, place, reject, approve, cancel, giveBack, key, note, fin, newIssue, setIssue };
 });

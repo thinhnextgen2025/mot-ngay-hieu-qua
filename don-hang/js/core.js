@@ -49,6 +49,18 @@ export function stTag(o) {
   return `<span class="tag ${m[1]}">${m[0]}</span>`;
 }
 
+/* 09/12 · thanh các bước của đơn: Gửi → NPP duyệt (trừ số chia + kho) → Key lên hệ thống → Trả hàng (nếu có) */
+export function phases(o, mini) {
+  const f = o.st === 'ok' ? (o.rets || []).length || o.lines.some(l => l.r) : false;
+  const sum = (o.rets || []).reduce((a, r) => a + Object.values(r.l || {}).reduce((x, y) => x + y, 0), 0) || o.lines.reduce((a, l) => a + (l.r || 0), 0);
+  const ap = o.st === 'pend' ? ['cur', 'Chờ duyệt', ''] : o.st === 'ok' ? ['done', 'Đã duyệt', o.at2 ? when(o.at2) : ''] : o.st === 'blk' ? ['bad', 'Bị chặn', 'vượt chia/kho'] : o.st === 'rej' ? ['bad', 'Từ chối', ''] : ['off', 'Đã huỷ', ''];
+  const k = keyN(o), ky = o.st !== 'ok' ? ['todo', 'Key', ''] : o.keyed ? ['done', 'Đã key', when(o.keyed)] : ['cur', 'Chờ key', k ? k + '/' + o.lines.length + ' SKU' : ''];
+  const rt = o.st !== 'ok' ? null : f ? ['ret', 'Có trả', fmt(sum) + ' thùng'] : ['opt', 'Trả hàng', 'nếu có'];
+  const L = [['done', 'Gửi', when(o.at)], ap, ky, ...(rt ? [rt] : [])];
+  return `<ol class="ph${mini ? ' mini' : ''}">${L.map(([c, n, t]) => `<li class="${c}"><i></i><b>${n}</b>${t && !mini ? `<small>${esc(t)}</small>` : ''}</li>`).join('')}</ol>`;
+}
+export const lastNote = o => { const n = (o.notes || []).slice(-1)[0]; return n ? n : null; };
+
 /* ---------- thông báo + gửi thao tác ---------- */
 export function toast(t, kind) { const e = $('#toast'); e.textContent = t; e.className = 'toast on ' + (kind || ''); clearTimeout(toast.h); toast.h = setTimeout(() => e.className = 'toast', 3200); }
 let busy = false;
