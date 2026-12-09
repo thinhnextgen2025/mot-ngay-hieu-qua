@@ -25,7 +25,7 @@ export const idName = id => T.idName(S.ST, id);
 export const convOf = w => T.convOf(S.ST, w);
 export const isFree = s => T.isFree(S.ST, s);
 export const agg = () => T.agg(S.ST);
-export const check = (who, lines) => T.check(S.ST, who, lines);
+export const check = (who, lines, skip) => T.check(S.ST, who, lines, skip);
 export const SRS = () => S.ST.people.filter(p => p.g.startsWith('Team'));
 export const myConvs = () => isSR() ? T.CONVS.filter(c => c.id === 'all' || c.id === convOf(S.ME.who)) : T.CONVS;
 export const outName = id => id ? (S.outById[id] ? S.outById[id][1] : id) : '';
@@ -45,7 +45,7 @@ export function stage(o) {
 }
 export const STAGE = { pend: 'Chờ duyệt', tokey: 'Chờ key', keyed: 'Đã key', bad: 'Bị chặn · từ chối', off: 'Đã huỷ' };
 export function stTag(o) {
-  const m = { pend: ['Chờ NPP duyệt', 'amber'], ok: o.keyed ? ['Đã key', 'green'] : o.kreq ? ['Chờ sales key', 'blue'] : ['Đã duyệt · chờ báo key', 'green'], del: ['Đã xoá', 'grey'], blk: ['Bị chặn', 'red'], rej: ['NPP từ chối', 'red'], cancel: ['Đã huỷ', 'grey'] }[o.st];
+  const m = { pend: ['Chờ NPP duyệt', 'amber'], ok: o.keyed ? ['Đã key', 'green'] : o.kreq ? ['Chờ sales key', 'blue'] : ['Đã duyệt · chờ báo key', 'green'], del: ['Đã xoá', 'grey'], blk: [o.re ? 'Đã gửi lại' : 'Vượt · chờ NPP', 'red'], rej: ['NPP từ chối', 'red'], cancel: ['Đã huỷ', 'grey'] }[o.st];
   return `<span class="tag ${m[1]}">${m[0]}</span>`;
 }
 

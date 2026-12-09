@@ -1,6 +1,6 @@
 /* Đơn hàng theo vai trò: NPP = bảng 4 cột · SS/QL = tổng quan + bảng tra cứu · SR = đơn của tôi + số chia còn. */
-import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612090741';
-import { card, finLine, actions, noteLine } from './card.js?v=202612090741';
+import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612090802';
+import { card, finLine, actions, noteLine } from './card.js?v=202612090802';
 
 const F = () => S.UI.f;                     // bộ lọc: d (today|all), q (tìm), st
 /* 09/12 · lọc thời gian: Hôm nay (kèm đơn còn chờ xử lý) · Hôm qua · Cả tuần · chọn 1 ngày */
@@ -43,7 +43,7 @@ document.addEventListener('input', e => { if (e.target.id === 'fq') { F().q = e.
 /* ---------- NPP: bảng đơn ---------- */
 const COLS = [['pend', '① Chờ duyệt', 'amber'], ['tokey', '② Đã duyệt · chờ key', 'blue'], ['keyed', '③ Đã key', 'green'], ['bad', 'Bị chặn · từ chối', 'red']];
 const mini = o => card(o);
-export function viewBoard(main) {
+export function viewBoard(main) { if (MOB()) return mOrders(main, 'npp');
   const nv = S.UI.nv || 'list'; const A0 = mineOrders().filter(o => o.st !== 'cancel' && hit(o)); const L = A0.filter(o => inDay(o));
   const vt = `<div class="seg">${[['list', '☰ Danh sách'], ['col', '▥ Theo cột']].map(([k, n]) => `<button class="${(S.UI.nv || 'list') === k ? 'on' : ''}" data-a="nv" data-v="${k}">${n}</button>`).join('')}</div>`;
   if ((S.UI.nv || 'list') === 'list' || document.body.classList.contains('mob')) { const cnt = k => L.filter(o => stage(o) === k).length; const M = L.filter(o => !F().st || stage(o) === F().st).sort((a, b) => (stage(a) === 'pend') - (stage(b) === 'pend') ? (stage(b) === 'pend') - (stage(a) === 'pend') : b.at.localeCompare(a.at));
@@ -53,7 +53,7 @@ export function viewBoard(main) {
 }
 
 /* ---------- SS / QL: tổng quan ---------- */
-export function viewOverview(main) {
+export function viewOverview(main) { if (MOB()) return mOrders(main, 'ss');
   const M = mineOrders(); const td = M.filter(o => o.at.startsWith(today()));
   const n = k => M.filter(o => stage(o) === k).length;
   const tile = (k, lab, v, c) => `<button class="kpi ${c} ${F().st === k ? 'on' : ''}" data-a="fst" data-v="${k}"><small>${lab}</small><b>${v}</b></button>`;
@@ -87,7 +87,7 @@ export function viewMine(main) {
     return `<tr class="${cls || ''}" ${one ? `data-a="cell" data-w="${esc(w)}" data-s="${esc(one)}"` : ''}><td class="nw"><b>${esc(lab)}</b></td>
       <td class="n">${fr ? '<span class="mu">tự do</span>' : fmt(ch)}</td><td class="n mu">${dm ? fmt(dm) : '·'}</td><td class="n">${fmt(fr ? A.xuat[w][one] - A.tra[w][one] : da)}</td><td class="n ${gi || (fr && A.giu[w][one]) ? 'amber-t' : ''}">${gi || (fr && A.giu[w][one]) ? '⏳' + fmt(fr ? A.giu[w][one] : gi) : '<span class="mu">·</span>'}</td>
       <td class="n big2 ${fr ? 'mu' : co < 0 ? 'red-t' : ch > 0 && co < ch * 0.1 ? 'amber-t' : 'green-t'}">${fr ? 'tự do' : fmt(co)}</td>
-      <td class="n ${kho != null && kho <= 0 ? 'red-t' : 'mu'}">${kho == null ? '' : fmt(kho)}</td></tr>`; };
+      <td class="n ${kho != null && kho <= 0 && A.kho[one].set !== false ? 'red-t' : 'mu'}">${kho == null ? '' : A.kho[one].set === false ? 'chưa nhập' : fmt(kho)}</td></tr>`; };
   const aa = SK.filter(s => AAK.includes(s.k)).map(s => s.k), bb = SK.filter(s => !AAK.includes(s.k)).map(s => s.k);
   main.innerHTML = `<div class="mhead"><div><h3 class="sec" style="margin:0">Số chia tuần ${S.ST.week ? dshort(S.ST.week.from) + '–' + dshort(S.ST.week.to) : ''} · NPP TG3</h3>
      <p class="mu sm" style="margin:4px 0 0">Còn được lên = Đầu kỳ − Bán trước app (DMS) − Đã duyệt − Đang chờ duyệt. Từ khi dùng app chỉ tính đơn NPP duyệt. Bấm 1 dòng để xem chi tiết.</p></div>
@@ -106,8 +106,8 @@ function mMine(main, A, w) {
   const aa = SK.filter(s => AAK.includes(s.k)).map(s => s.k), bb = SK.filter(s => !AAK.includes(s.k)).map(s => s.k);
   const it = s => { const k = s.k, fr = isFree(k), ch = A.chia[w][k] + (DM[k] || 0), co = A.con(w, k), da = A.xuat[w][k] - A.tra[w][k], gi = A.giu[w][k], kho = A.kho[k].con;
     const cls = fr ? 'mu' : co < 0 ? 'red-t' : ch > 0 && co < ch * 0.1 ? 'amber-t' : 'green-t';
-    return `<button class="mk" data-a="cell" data-w="${esc(w)}" data-s="${esc(k)}"><span class="mk-k"><b>${esc(k)}</b><small>${fr ? 'tự do' : 'chia ' + fmt(ch)}${DM[k] ? ' · DMS ' + fmt(DM[k]) : ''}${da ? ' · duyệt ' + fmt(da) : ''}</small></span>${gi ? `<span class="mk-gi">⏳${fmt(gi)}<small>chờ duyệt</small></span>` : ''}
-      <span class="mk-v ${cls}">${fr ? '—' : fmt(co)}<small>${gi ? 'còn sau duyệt' : 'còn lên'}</small></span><span class="mk-kho ${kho <= 0 ? 'red-t' : ''}">${fmt(kho)}<small>kho</small></span></button>`; };
+    return `<button class="mk" data-a="cell" data-w="${esc(w)}" data-s="${esc(k)}"><span class="mk-k"><b>${esc(k)}</b><small>${fr ? 'tự do' : 'chia ' + fmt(ch)}${DM[k] ? ' · DMS ' + fmt(DM[k]) : ''}${da ? ' · duyệt ' + fmt(da) : ''}</small></span>${gi ? `<span class="mk-gi">⏳${fmt(gi)}<small>chờ duyệt</small></span>` : ''}${A.red[w][k] ? `<span class="mk-gi rd">${fmt(A.red[w][k])}<small>đơn đỏ</small></span>` : ''}
+      <span class="mk-v ${cls}">${fr ? '—' : fmt(co)}<small>${gi ? 'còn sau duyệt' : 'còn lên'}</small></span><span class="mk-kho ${A.kho[k].set === false ? 'mu' : kho <= 0 ? 'red-t' : ''}">${A.kho[k].set === false ? '—' : fmt(kho)}<small>kho</small></span></button>`; };
   main.innerHTML = `<div class="mh2"><b>Số chia tuần ${S.ST.week ? dshort(S.ST.week.from) + '–' + dshort(S.ST.week.to) : ''}</b><span class="mu sm">Bấm SKU xem chi tiết</span></div>
    <div class="mtot"><div><small>AA còn lên</small><b class="${sum(aa) < 0 ? 'red-t' : ''}">${fmt(sum(aa))}</b></div><div><small>BB còn lên</small><b class="${sum(bb) < 0 ? 'red-t' : ''}">${fmt(sum(bb))}</b></div><div><small>Tổng</small><b>${fmt(sum([...aa, ...bb]))}</b></div></div>
    <div class="mkl"><div class="mkh">AA</div>${SK.filter(s => AAK.includes(s.k)).map(it).join('')}<div class="mkh">BB</div>${SK.filter(s => !AAK.includes(s.k)).map(it).join('')}</div>`;
@@ -178,7 +178,7 @@ on('noSend', async () => { const n = NO(); if (!n.out) return; const ck = check(
   if (r) A.noClose(); });
 
 /* 09/12 · SR: tab riêng "Đơn hàng" (anh Thịnh: tách khỏi Số chia · Lên đơn) */
-export function viewMyOrders(main) {
+export function viewMyOrders(main) { if (MOB()) return mOrders(main, 'sr');
   const all = mineOrders().filter(o => inDay(o) && hit(o)); const cnt = k => all.filter(o => stage(o) === k).length;
   const M = all.filter(o => !F().st || stage(o) === F().st).sort((a, b) => b.at.localeCompare(a.at));
   const tot = M.filter(o => o.st === 'ok').reduce((a, o) => a + qty(o), 0);
@@ -195,3 +195,39 @@ function olist(M, who, act) {
      return `<tr data-a="open" data-id="${o.id}" class="st-${o.st}"><td class="nw">${when(o.at)}<div class="mu sm">${o.id}</div></td>${who ? `<td class="nw">${esc(pn(o.who))}</td>` : ''}<td><b>${esc(outOf(o) || '—')}</b></td><td class="sm">${o.lines.map(l => `${esc(l.sku)} <b>${fmt(l.q)}</b>`).join(' · ')}</td><td class="n"><b>${fmt(qty(o))}</b></td><td>${phases(o, true)}</td><td class="sm ${o.st === 'blk' || o.st === 'rej' ? 'red-t' : ''}">${esc(nt)}${(o.st === 'blk' || o.st === 'rej') && isSR() && !act ? ` <button class="lnk" data-a="resend" data-id="${o.id}">Gửi lại</button>` : ''}</td>${act ? `<td class="acts">${actions(o)}</td>` : ''}</tr>`; }).join('') || `<tr><td colspan="8" class="empty">Không có đơn${dSel() === 'today' ? ' hôm nay · bấm Cả tuần để xem thêm' : ''}</td></tr>`}</tbody></table>${M.length > 300 ? `<p class="mu sm pad">Đang hiện 300/${M.length} đơn · lọc thêm để thu hẹp</p>` : ''}</div>`;
 }
 export { finLine };
+
+/* ---------- 09/12 · ĐIỆN THOẠI: tab Đơn hàng gọn, dễ dùng (NPP · SR · SS dùng chung) ----------
+   4 ô trạng thái (bấm để lọc) · 1 hàng tìm + ngày + lọc · danh sách thẻ, việc cần làm lên đầu, chia nhóm theo trạng thái */
+const MST = [['pend', 'Chờ duyệt', 'amber'], ['tokey', 'Chờ key', 'blue'], ['keyed', 'Đã key', 'green'], ['bad', 'Đơn đỏ', 'red']];
+const needMe = (o, role) => role === 'npp' ? (o.st === 'pend' || (o.st === 'blk' && !o.re) || (o.st === 'ok' && !o.kreq))
+  : role === 'sr' ? ((o.st === 'ok' && o.kreq && !o.keyed) || ((o.st === 'blk' || o.st === 'rej') && !o.re)) : false;
+function mOrders(main, role) {
+  const f = F(); const all = mineOrders().filter(o => o.st !== 'cancel' && o.st !== 'del' && inDay(o) && hit(o));
+  const cnt = k => all.filter(o => stage(o) === k), th = L => fmt(L.reduce((a, o) => a + qty(o), 0));
+  const L = all.filter(o => !f.st || stage(o) === f.st).sort((a, b) => (needMe(b, role) - needMe(a, role)) || b.at.localeCompare(a.at));
+  const todo = L.filter(o => needMe(o, role)), rest = L.filter(o => !needMe(o, role));
+  const dsel = `<select id="mday" class="mday">${dOpts(dSel())}</select>`;
+  const filt = role === 'sr' ? '' : `<button class="mflt ${fN() - (dSel() !== 'today' ? 1 : 0) ? 'on' : ''}" data-a="fmore" aria-label="Lọc">⚲${f.ss || f.sr || f.out ? '<i></i>' : ''}</button>`;
+  main.innerHTML = `<div class="mo">
+   <div class="mo-t">${MST.map(([k, n, c]) => { const C = cnt(k); return `<button class="mt ${c} ${f.st === k ? 'on' : ''}" data-a="fst" data-v="${k}"><b>${C.length}</b><span>${n}</span><small>${th(C)} th</small></button>`; }).join('')}</div>
+   <div class="mo-s"><input type="search" id="fq" placeholder="Tìm outlet, mã đơn, SKU…" value="${esc(f.q || '')}">${dsel}${filt}</div>
+   ${S.UI.fopen && role !== 'sr' ? `<div class="mo-f">${fsel()}</div>` : ''}
+   ${f.st ? `<div class="mo-on">Đang xem: <b>${MST.find(x => x[0] === f.st)[1]}</b> <button class="lnk" data-a="fst" data-v="${f.st}">✕ Xem tất cả</button></div>` : ''}
+   ${todo.length ? `<h4 class="mo-h"><i class="dot amber"></i>Cần bạn xử lý <span>${todo.length}</span></h4>${todo.slice(0, 150).map(o => cardM(o, role)).join('')}` : ''}
+   ${rest.length ? `${todo.length ? `<h4 class="mo-h"><i class="dot grey"></i>Các đơn khác <span>${rest.length}</span></h4>` : ''}${rest.slice(0, 150).map(o => cardM(o, role)).join('')}` : ''}
+   ${!L.length ? `<div class="mo-e"><b>Không có đơn</b><span>${dSel() === 'today' ? 'Hôm nay chưa có đơn · chọn ngày khác ở ô ngày' : 'Thử bỏ lọc hoặc chọn ngày khác'}</span></div>` : ''}
+   <div class="mo-pad"></div></div>`;
+}
+document.addEventListener('change', e => { if (e.target.id === 'mday') { F().d = e.target.value; F().cd = {}; rerender(); } });
+const SHORT = n => { const p = String(n || '').trim().split(/\s+/); return p.length > 1 ? p.slice(-1)[0] : n; };
+function cardM(o, role) {
+  const why = o.st === 'rej' ? 'NPP từ chối: ' + (o.why || '') : o.st === 'blk' ? (o.re ? 'Đã gửi lại thành ' + o.re : 'Vượt ' + o.lines.filter(l => l.why && l.why.length).map(l => l.sku + (l.why.includes('kho') ? ' (kho)' : ' (chia)')).join(', ')) : '';
+  const f = T.fin(o); const ex = [...Object.entries(f.ret).map(([k, q]) => 'Trả ' + (k === '?' ? '' : k + ' ') + q), ...Object.entries(f.short).map(([k, q]) => 'Thiếu ' + k + ' ' + q)].join(' · ');
+  const nt = lastNote(o); const n = S.ST.msgs.filter(m => m.th === 'o:' + o.id).length;
+  return `<article class="ocm st-${o.st}" data-a="open" data-id="${o.id}">
+   <div class="m1"><b>${esc(outOf(o) || '—')}</b><span>${when(o.at)}</span></div>
+   <div class="m2">${o.lines.map(l => `<span class="sk">${esc(l.sku)} <b>${fmt(l.q)}</b>${l.k ? ' ✓' : ''}</span>`).join('')}<span class="tt">${fmt(qty(o))} th</span></div>
+   <div class="m3">${stTag(o)}<span class="mu">${esc(SHORT(pn(o.who)))} · ${o.id.slice(-3)}${n ? ' · 💬 ' + n : ''}</span></div>
+   ${why ? `<div class="m4 red-t">${esc(why)}</div>` : ''}${o.neg && o.st === 'ok' ? `<div class="m4 amber-t">Duyệt vượt: ${esc(o.neg.join(', '))}</div>` : ''}${ex ? `<div class="m4 amber-t">${esc(ex)}</div>` : ''}${nt ? `<div class="m4 mu">📝 ${esc(nt.txt)}</div>` : ''}
+   ${role === 'ss' ? '' : actions(o)}</article>`;
+}

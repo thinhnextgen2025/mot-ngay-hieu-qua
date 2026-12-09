@@ -12,33 +12,37 @@
   const isFree = (st, s) => (st.free || []).includes(s);
   function idName(st, id) { if (id === 'npp') return 'NPP TG3'; if (id === 'sys') return 'Hệ thống'; if (id && id.startsWith('ss:')) return (st.users && st.users[id]) || ('SS ' + id.slice(3)); if (id && id.startsWith('sr:')) return pn(st, id.slice(3)); return id; }
 
+  /* 09/12 · đơn còn chờ NPP quyết: chờ duyệt (GIỮ số) hoặc đỏ chưa gửi lại (KHÔNG giữ, chỉ hiện riêng "đỏ" để ae canh; NPP vẫn duyệt/từ chối được) */
+  const held = o => o.st === 'pend' || (o.st === 'blk' && !o.re);
+  const isRed = o => o.st === 'blk' && !o.re;
   function agg(st) {
-    const chia = {}, xuat = {}, tra = {}, giu = {}, kho = {};
-    for (const p of st.people) { chia[p.k] = {}; xuat[p.k] = {}; tra[p.k] = {}; giu[p.k] = {}; const b = (st.base || {})[p.k] || {}; for (const s of st.skus) { chia[p.k][s.k] = b[s.k] || 0; xuat[p.k][s.k] = 0; tra[p.k][s.k] = 0; giu[p.k][s.k] = 0; } }
+    const chia = {}, xuat = {}, tra = {}, giu = {}, red = {}, kho = {};
+    for (const p of st.people) { chia[p.k] = {}; xuat[p.k] = {}; tra[p.k] = {}; giu[p.k] = {}; red[p.k] = {}; const b = (st.base || {})[p.k] || {}; for (const s of st.skus) { chia[p.k][s.k] = b[s.k] || 0; xuat[p.k][s.k] = 0; tra[p.k][s.k] = 0; giu[p.k][s.k] = 0; red[p.k][s.k] = 0; } }
     for (const a of st.adj) { if (a.from && chia[a.from] && a.sku in chia[a.from]) chia[a.from][a.sku] -= a.q; if (a.to && chia[a.to] && a.sku in chia[a.to]) chia[a.to][a.sku] += a.q; }
-    for (const s of st.skus) kho[s.k] = { open: 0, in: 0, kk: 0, out: 0, ret: 0, giu: 0 };
-    for (const e of st.stock || []) for (const [k, q] of Object.entries(e.lines)) { const K = kho[k]; if (!K) continue; if (e.t === 'open') K.open += q; else if (e.t === 'in') K.in += q; else K.kk += q; }
+    for (const s of st.skus) kho[s.k] = { open: 0, in: 0, kk: 0, out: 0, ret: 0, giu: 0, red: 0, set: false };
+    for (const e of st.stock || []) for (const [k, q] of Object.entries(e.lines)) { const K = kho[k]; if (!K) continue; K.set = true; if (e.t === 'open') K.open += q; else if (e.t === 'in') K.in += q; else K.kk += q; }
     for (const o of st.orders) { for (const l of o.lines) { if (!kho[l.sku]) continue; const has = !!xuat[o.who];
       if (o.st === 'ok') { if (has) { xuat[o.who][l.sku] += l.q; tra[o.who][l.sku] += l.r || 0; } kho[l.sku].out += l.q; kho[l.sku].ret += l.r || 0; }
-      else if (o.st === 'pend') { if (has) giu[o.who][l.sku] += l.q; kho[l.sku].giu += l.q; } } }
+      else if (o.st === 'pend') { if (has) giu[o.who][l.sku] += l.q; kho[l.sku].giu += l.q; }
+      else if (isRed(o)) { if (has) red[o.who][l.sku] += l.q; kho[l.sku].red += l.q; } } }
     for (const s of st.skus) { const K = kho[s.k]; K.ton = K.open + K.in + K.kk - K.out + K.ret; K.con = K.ton - K.giu; }
     if (st.khoFix) for (const k in st.khoFix) kho[k] = st.khoFix[k];   // SR: máy chủ gửi sẵn số kho tổng
     const con = (w, s) => (chia[w]?.[s] || 0) - (xuat[w]?.[s] || 0) + (tra[w]?.[s] || 0) - (giu[w]?.[s] || 0);
-    return { chia, xuat, tra, giu, kho, con };
+    return { chia, xuat, tra, giu, red, kho, con };
   }
   function check(st, who, lines, skipId) {
     const A = agg(st); const res = []; const hold = {};
     if (skipId) { const o = st.orders.find(x => x.id === skipId); if (o && o.st === 'pend') for (const l of o.lines) hold[l.sku] = (hold[l.sku] || 0) + l.q; }
     for (const [sku, q0] of Object.entries(lines || {})) { const q = Math.floor(+q0); if (!(q > 0) || !A.kho[sku]) continue;
       const free = isFree(st, sku); const cc = A.con(who, sku) + (hold[sku] || 0); const kc = A.kho[sku].con + (hold[sku] || 0); const why = [];
-      if (!free && q > cc) why.push('chia'); if (q > kc) why.push('kho');
-      res.push({ sku, q, cc, kc, free, why, max: Math.max(0, Math.min(free ? Infinity : cc, kc)) }); }
+      const kset = A.kho[sku].set !== false; if (!free && q > cc) why.push('chia'); if (kset && q > kc) why.push('kho');
+      res.push({ sku, q, cc, kc: kset ? kc : null, free, why, max: Math.max(0, Math.min(free ? Infinity : cc, kset ? kc : Infinity)) }); }
     return { lines: res, ok: res.length > 0 && res.every(r => !r.why.length) };
   }
   function post(st, cv, by, t, x, at) { const m = Object.assign({ n: st.mseq++, cv, at, by, t }, x || {}); st.msgs.push(m); return m; }
   function reply(st, th, cv, by, txt, at) { return post(st, cv, by, by === 'sys' ? 'sys' : 'txt', { txt, th }, at); }
   function place(st, who, out, lines, at, by, note, extra) {
-    const c = check(st, who, lines); if (!c.lines.length) return { err: 'Đơn chưa có SKU nào' };
+    const c = check(st, who, lines, extra && extra.skip); if (!c.lines.length) return { err: 'Đơn chưa có SKU nào' };
     const id = 'DH-' + at.slice(5, 10).replace('-', '') + '-' + String(st.seq++).padStart(3, '0');
     const o = { id, at, who, out: out || null, by, lines: c.lines.map(l => ({ sku: l.sku, q: l.q, q0: l.q, r: 0, cc: l.cc, kc: l.kc, why: l.why })), st: c.ok ? 'pend' : 'blk', src: 'app', log: [[at, 'Gửi đơn · ' + idName(st, by)]] };
     if (extra) for (const k of ['on', 'ph', 'via']) if (extra[k]) o[k] = extra[k];
@@ -47,9 +51,9 @@
     if (note) reply(st, 'o:' + id, convOf(st, who), by, note, at);
     return { order: o };
   }
-  function reject(st, id, by, why, at) { const o = st.orders.find(x => x.id === id); if (!o || o.st !== 'pend') return { err: 'Đơn không còn chờ duyệt' };
+  function reject(st, id, by, why, at) { const o = st.orders.find(x => x.id === id); if (!o || !held(o)) return { err: 'Đơn không còn chờ duyệt' };
     o.st = 'rej'; o.why = why; o.log.push([at, 'NPP từ chối · ' + why]); post(st, convOf(st, o.who), 'sys', 'sys', { txt: `${idName(st, by)} từ chối đơn ${id}: ${why}`, oid: id }, at); return {}; }
-  function approve(st, id, newQ, by, at, why) {
+  function approve(st, id, newQ, by, at, why, force) {
     const o = st.orders.find(x => x.id === id); if (!o || (o.st !== 'pend' && o.st !== 'blk')) return { err: 'Đơn không còn ở trạng thái chờ duyệt' };
     if (o.re) return { err: 'Đơn này đã gửi lại thành ' + o.re }; const wasBlk = o.st === 'blk';
     const want = Object.fromEntries(o.lines.map(l => [l.sku, newQ && newQ[l.sku] != null ? Math.floor(+newQ[l.sku]) : l.q]));
@@ -57,7 +61,8 @@
     if (Object.values(want).every(v => !v)) return reject(st, id, by, why || 'NPP giảm hết số', at);
     const ck = check(st, o.who, want, id); const bad = ck.lines.filter(l => l.why.length);
     /* 09/12 · anh Thịnh: vượt chia/kho vẫn duyệt được, cộng vào số âm (linh hoạt) · chỉ ghi lại để ae biết */
-    const neg = bad.map(l => l.sku + ' ' + l.why.map(w => w === 'kho' ? 'kho ' + fmt(l.kc - l.q) : 'chia ' + fmt(l.cc - l.q)).join(', '));
+    const neg = bad.map(l => l.sku + ' ' + l.why.map(w => w === 'kho' ? 'kho còn ' + fmt(l.kc - l.q) : 'chia còn ' + fmt(l.cc - l.q)).join(', '));
+    if (neg.length && !force) return { err: 'Duyệt sẽ làm âm: ' + neg.join(' · ') + '. Bấm duyệt lại và xác nhận nếu vẫn duyệt.', over: neg };
     const ch = []; for (const l of o.lines) if (want[l.sku] !== l.q) { ch.push(`${l.sku} ${l.q}→${want[l.sku]}`); l.q = want[l.sku]; }
     o.lines = o.lines.filter(l => l.q > 0); o.st = 'ok'; o.ab = by; o.at2 = at; if (neg.length) o.neg = neg; if (wasBlk) o.log.push([at, 'NPP duyệt đơn đang bị chặn']);
     if (neg.length) o.log.push([at, 'Duyệt vượt · ' + neg.join(', ')]);
@@ -68,7 +73,7 @@
     for (const l of o.lines) { const K = A.kho[l.sku]; const b = K.open + K.in; if (b > 0 && K.con < b * 0.1 && !st.low[l.sku]) { st.low[l.sku] = 1; post(st, 'all', 'sys', 'sys', { txt: `Kho ${l.sku} còn ${fmt(K.con)} thùng, dưới 10% tồn đầu tuần. Lên ${l.sku} vừa đủ.` }, at); } }
     return {};
   }
-  function cancel(st, id, by, at) { const o = st.orders.find(x => x.id === id); if (!o || o.st !== 'pend') return { err: 'Đơn không còn chờ duyệt' };
+  function cancel(st, id, by, at) { const o = st.orders.find(x => x.id === id); if (!o || !held(o)) return { err: 'Đơn không còn chờ duyệt' };
     o.st = 'cancel'; o.log.push([at, 'Huỷ đơn · trả lại số đang giữ']); post(st, convOf(st, o.who), 'sys', 'sys', { txt: `${idName(st, by)} huỷ đơn ${id}`, oid: id }, at); return {}; }
   function giveBack(st, id, ret, why, by, at) { const o = st.orders.find(x => x.id === id); if (!o || o.st !== 'ok') return { err: 'Chỉ trả hàng cho đơn đã duyệt' };
     const parts = []; for (const [sku, v0] of Object.entries(ret || {})) { const v = Math.floor(+v0); const l = o.lines.find(x => x.sku === sku); if (!l || !(v >= 0) || v > l.q - (l.r || 0)) return { err: `${sku} chỉ trả được tối đa ${fmt(l ? l.q - (l.r || 0) : 0)} thùng` }; }
@@ -95,10 +100,10 @@
     return {}; }
   /* 09/12 · Sales sửa đơn đỏ (bị chặn / NPP trả ra) rồi gửi lại chính đơn đó. NPP đã gửi lại đơn này (o.re) thì khoá. */
   function srEdit(st, id, lines, by, at) { const o = st.orders.find(x => x.id === id); if (!o) return { err: 'Không thấy đơn' };
-    if (o.st !== 'blk' && o.st !== 'rej') return { err: 'Chỉ sửa được đơn đỏ (bị chặn hoặc NPP trả lại)' }; if (o.re) return { err: 'NPP đã gửi lại đơn này thành ' + o.re };
-    const c = check(st, o.who, lines); if (!c.lines.length) return { err: 'Đơn chưa có SKU nào' };
+    if (o.st !== 'blk' && o.st !== 'rej' && o.st !== 'pend') return { err: 'Đơn đã được NPP xử lý, không sửa được' }; if (o.re) return { err: 'NPP đã gửi lại đơn này thành ' + o.re };
+    const c = check(st, o.who, lines, o.id); if (!c.lines.length) return { err: 'Đơn chưa có SKU nào' };
     const old = o.lines.map(l => l.sku + ' ' + l.q).join(', '); const was = o.st;
-    o.lines = c.lines.map(l => ({ sku: l.sku, q: l.q, q0: l.q, r: 0, cc: l.cc, kc: l.kc, why: l.why })); o.st = c.ok ? 'pend' : 'blk'; o.at3 = at; if (was === 'rej') { o.why0 = o.why; o.why = null; }
+    o.lines = c.lines.map(l => ({ sku: l.sku, q: l.q, q0: l.q, r: 0, cc: l.cc, kc: l.kc, why: l.why })); o.st = c.ok ? 'pend' : 'blk'; o.at3 = at; o.v = (o.v || 0) + 1; if (was === 'rej') { o.why0 = o.why; o.why = null; }
     const nw = o.lines.map(l => l.sku + ' ' + l.q).join(', ');
     const txt = `${idName(st, by)} sửa đơn: ${old} → ${nw} · ${c.ok ? 'gửi lại, chờ NPP duyệt' : 'vẫn vượt số chia/kho, còn chặn'}`;
     o.log.push([at, txt]); reply(st, 'o:' + id, convOf(st, o.who), by, txt, at); return { st: o.st }; }
@@ -116,8 +121,19 @@
     const all = (o.lines || []).reduce((a, l) => a + (l.r || 0), 0); if (all > known) ret['?'] = all - known;   // trả ghi trước khi có lịch sử
     const t = o.st === 'ok' ? 'Thành công' : o.st === 'del' ? 'Đã xoá' : o.st === 'cancel' || o.st === 'rej' ? 'Hủy' : o.st === 'blk' ? 'Bị chặn' : 'Chờ duyệt';
     return { t, ret, short }; }
+  /* 09/12 · đối chiếu DMS ↔ app cho 1 người bán, theo SKU, tính đến ngày DMS có số (asOf).
+     dms = DMS cả tuần đến asOf · pre = phần DMS đã trừ trước khi dùng app · app = đơn NPP duyệt trong app đến asOf (trừ phần trả)
+     gap = (dms − pre) − app: > 0 bán ngoài app (DMS có, app không) · < 0 app duyệt nhưng DMS chưa có (chưa key / DMS chưa cập nhật)
+     done = phần "bán ngoài app" SS đã trừ vào số chia (adj src dmsgap) */
+  function dmsCmp(st, who) { const D = st.dms; if (!D || !D.sold || !D.sold[who]) return null; const asOf = (D.asOf || {})[who] || ''; const R = {};
+    const row = k => R[k] = R[k] || { dms: 0, pre: 0, app: 0, done: 0, outs: {} };
+    for (const [k, o] of Object.entries(D.sold[who])) { const r = row(k); for (const [c, q] of Object.entries(o)) { r.dms += q; r.outs[c] = (r.outs[c] || 0) + q; } }
+    for (const a of st.adj) { if (a.src === 'dms' && a.from === who) row(a.sku).pre += a.q; if (a.src === 'dmsgap') { if (a.from === who) row(a.sku).done += a.q; if (a.to === who) row(a.sku).done -= a.q; } }
+    for (const o of st.orders) if (o.st === 'ok' && o.who === who && (o.at2 || o.at).slice(0, 10) <= asOf) for (const l of o.lines) { const r = row(l.sku); r.app += l.q - (l.r || 0); if (o.out) r.outs[o.out] = (r.outs[o.out] || 0) - (l.q - (l.r || 0)); }
+    for (const r of Object.values(R)) { r.dms = Math.round(r.dms); r.gap = Math.round(r.dms - r.pre - r.app); r.need = Math.max(0, r.gap) - r.done; }
+    return { asOf, at: D.at, rows: R }; }
   function newIssue(st, x, at) { const v = Object.assign({ id: 'V' + st.iseq++, st: 'open', at }, x); st.issues.push(v); post(st, x.cv, x.by, 'iss', { iid: v.id }, at); return v; }
   function setIssue(st, id, s, by, at) { const v = st.issues.find(x => x.id === id); if (!v) return { err: 'Không thấy vấn đề' }; v.st = s;
     reply(st, 'i:' + id, v.cv, 'sys', `${idName(st, by)} chuyển sang “${IST[s]}”`, at); if (s === 'done') post(st, v.cv, 'sys', 'sys', { txt: `✓ ${idName(st, by)} đã xử lý xong: ${v.title}`, iid: id }, at); return {}; }
-  return { CONVS, KINDS, IST, fmt, PK, pn, convOf, isFree, idName, agg, check, post, reply, place, reject, approve, cancel, giveBack, kreq, key, note, del, srEdit, fin, newIssue, setIssue };
+  return { CONVS, KINDS, IST, fmt, PK, pn, convOf, isFree, idName, held, isRed, agg, check, post, reply, place, reject, approve, cancel, giveBack, kreq, key, note, del, srEdit, fin, dmsCmp, newIssue, setIssue };
 });

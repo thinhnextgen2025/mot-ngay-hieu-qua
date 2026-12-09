@@ -1,5 +1,5 @@
 /* Thẻ đơn (dùng ở chat, bảng đơn, đơn của tôi) + chi tiết đơn + mọi thao tác xử lý đơn (chỉ NPP). */
-import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612090741';
+import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612090802';
 
 const tel = p => p ? `<a class="tel" href="tel:${esc(p)}">☎ ${esc(p)}</a>` : '';
 
@@ -26,11 +26,12 @@ export function actions(o, big) {
   if (isNPP()) {
     if (o.st === 'pend') L = [B('approve', '✓ Duyệt', 'g'), B('open', '✎ Sửa số', '', 'data-m="edit"'), B('open', '✕ Từ chối', 'r', 'data-m="rej"'), nt];
     else if (o.st === 'ok') L = [o.keyed ? B('open', '✓ Sales đã key', 'done') : o.kreq ? B('open', '⏳ Chờ sales key', 'wait') : B('kreq', '🔑 Báo key', 'g'), B('open', '↩ Trả hàng', '', 'data-m="ret"'), nt];
-    else if (o.st === 'blk' && !o.re) L = [B('approve', '✓ Duyệt (âm)', 'g'), B('open', '✎ Sửa số', '', 'data-m="edit"'), B('resend', '↻ Gửi mức còn lại', ''), nt];
+    else if (o.st === 'blk' && !o.re) L = [B('approve', '✓ Duyệt (âm)', 'g'), B('open', '✎ Sửa số', '', 'data-m="edit"'), B('open', '✕ Từ chối', 'r', 'data-m="rej"'), B('resend', '↻ Gửi lại', '', 'title="Gửi lại mức còn lại"'), nt];
     else if (o.st === 'blk' || o.st === 'rej') L = [o.re ? B('open', '↻ Đã gửi lại · ' + o.re, 'done') : B('resend', '↻ Gửi lại mức còn lại', 'g'), nt];
     else L = [nt];
   } else if (isSS()) L = [nt];
-  else if ((o.st === 'blk' || o.st === 'rej') && isSR() && o.who === S.ME.who) L = o.re ? [B('open', '↻ NPP đã gửi lại · ' + o.re, 'done'), B('delOrd', '🗑 Xoá đơn', 'r')] : [B('open', '✎ Sửa đơn', 'g', 'data-m="sredit"'), B('resend', '↻ Gửi mức còn lại', ''), B('delOrd', '🗑 Xoá', 'r')];
+  else if ((o.st === 'blk' || o.st === 'rej') && isSR() && o.who === S.ME.who) L = o.re ? [B('open', '↻ NPP đã gửi lại · ' + o.re, 'done'), B('delOrd', '🗑 Xoá đơn', 'r')] : [B('open', '✎ Sửa đơn', 'g', 'data-m="sredit"'), B('resend', '↻ Gửi lại', '', 'title="Gửi lại mức còn lại"'), B('delOrd', '🗑 Xoá', 'r')];
+  else if (o.st === 'pend' && isSR() && o.who === S.ME.who) L = [B('open', '✎ Sửa đơn', '', 'data-m="sredit"'), B('cancelOrd', '✕ Huỷ đơn', 'r')];
   else if (o.st === 'ok' && isSR() && o.who === S.ME.who && o.kreq) L = [o.keyed ? B('open', '✓ Đã key', 'done') : B('key', '⌨ Key xong', 'g', 'data-sku="*" data-v="1"')];
   return L.length ? `<div class="act4 n${L.length}">${L.join('')}</div>` : '';
 }
@@ -54,15 +55,16 @@ export function openOrder(id, mode) {
   S.UI.open = { k: 'o', id, mode };
   const P = S.ST.people.find(p => p.k === o.who) || { n: o.who };
   const R = S.ST.msgs.filter(m => m.th === 'o:' + id);
-  const edit = mode === 'edit', ret = mode === 'ret', rej = mode === 'rej', nte = mode === 'note', se = mode === 'sredit' && (o.st === 'blk' || o.st === 'rej') && !o.re;
+  const edit = mode === 'edit', ret = mode === 'ret', rej = mode === 'rej', nte = mode === 'note', se = mode === 'sredit' && (o.st === 'blk' || o.st === 'rej' || o.st === 'pend') && !o.re;
   const head = `${esc(P.n)} · ${esc(outOf(o) || '—')}<small>${o.id} · ${dshort(o.at)} ${o.at.slice(11, 16)}${phOf(o) ? ' · ' + tel(phOf(o)) : ''}</small>`;
   const lines = `<table class="tb"><thead><tr><th>SKU</th><th class="n">SL</th>${o.st === 'ok' ? '<th class="n">Đã trả</th><th class="n">Key</th>' : '<th class="n">Chia còn lúc gửi</th><th class="n">Kho còn lúc gửi</th>'}${edit ? '<th class="n">Duyệt</th>' : ''}${ret ? '<th class="n">Trả / thiếu</th>' : ''}</tr></thead><tbody>
    ${o.lines.map(l => `<tr><td><b>${esc(l.sku)}</b>${l.why && l.why.length && o.st !== 'ok' ? ` <span class="tag red">${l.why.map(w => w === 'chia' ? 'vượt chia' : 'kho thiếu').join(' + ')}</span>` : ''}</td><td class="n">${l.q0 && l.q0 !== l.q ? `<s class="mu">${fmt(l.q0)}</s> ` : ''}${fmt(l.q)}</td>
-   ${o.st === 'ok' ? `<td class="n">${fmt(l.r || 0)}</td><td class="n">${keyCell(o, l)}</td>` : `<td class="n">${isFree(l.sku) ? 'tự do' : fmt(l.cc)}</td><td class="n">${fmt(l.kc)}</td>`}
+   ${o.st === 'ok' ? `<td class="n">${fmt(l.r || 0)}</td><td class="n">${keyCell(o, l)}</td>` : `<td class="n">${isFree(l.sku) ? 'tự do' : fmt(l.cc)}</td><td class="n">${l.kc == null ? '<span class="mu">chưa có sổ</span>' : fmt(l.kc)}</td>`}
    ${edit ? `<td class="n"><input class="num" type="number" min="0" max="${l.q}" data-ed="${esc(l.sku)}" value="${l.q}"></td>` : ''}${ret ? `<td class="n"><input class="num" type="number" min="0" max="${l.q - (l.r || 0)}" data-ret="${esc(l.sku)}" placeholder="0"></td>` : ''}</tr>`).join('')}</tbody></table>`;
   let form = '', foot = actions(o, true);
   if (se) { const have = new Set(o.lines.map(l => l.sku)); const A = T.agg(S.ST);
-    const row = (k, q) => `<tr><td><b>${esc(k)}</b></td><td class="n">${isFree(k) ? 'tự do' : fmt(A.con(o.who, k))}</td><td class="n">${fmt(A.kho[k] ? A.kho[k].con : 0)}</td><td class="n"><input class="num" type="number" min="0" data-se="${esc(k)}" value="${q}"></td></tr>`;
+    const own = k => o.st === 'pend' ? o.lines.filter(l => l.sku === k).reduce((a, l) => a + l.q, 0) : 0;   /* số đơn này đang giữ: cộng lại cho đúng mức sửa được */
+    const row = (k, q) => `<tr><td><b>${esc(k)}</b></td><td class="n">${isFree(k) ? 'tự do' : fmt(A.con(o.who, k) + own(k))}</td><td class="n">${!A.kho[k] || A.kho[k].set === false ? '<span class="mu">chưa nhập</span>' : fmt(A.kho[k].con + own(k))}</td><td class="n"><input class="num" type="number" min="0" data-se="${esc(k)}" value="${q}"></td></tr>`;
     form = `<h3>Sửa đơn rồi gửi lại</h3><p class="mu sm">Chia còn / kho còn là số hiện tại. Đặt 0 để bỏ SKU.</p><table class="tb" id="seT"><thead><tr><th>SKU</th><th class="n">Chia còn</th><th class="n">Kho còn</th><th class="n">Sửa thành</th></tr></thead><tbody>${o.lines.map(l => row(l.sku, l.q0 || l.q)).join('')}</tbody></table>
       <label class="lb">Thêm SKU<select id="seAdd"><option value="">— chọn —</option>${S.ST.skus.filter(s => !have.has(s.k)).map(s => `<option value="${esc(s.k)}">${esc(s.k)} · ${esc(s.n)}</option>`).join('')}</select></label>`;
     foot = `<button class="btn" data-a="open" data-id="${id}">Thôi</button><button class="btn p" data-a="doSrEdit" data-id="${id}">Gửi lại đơn đã sửa</button>`; }
@@ -93,21 +95,26 @@ document.addEventListener('change', e => { if (e.target.id !== 'seAdd' || !e.tar
   $('#seT tbody').appendChild(tr); const op = e.target.querySelector(`option[value="${k}"]`); if (op) op.disabled = true; e.target.value = ''; tr.querySelector('input').focus(); });
 on('doSrEdit', async el => { const L = {}; $$('[data-se]').forEach(i => { const v = Math.floor(+i.value || 0); if (v > 0) L[i.dataset.se] = v; }); if (!Object.keys(L).length) { toast('Nhập ít nhất 1 SKU'); return; }
   const r = await act('srEdit', { id: el.dataset.id, lines: L }, x => x.st === 'pend' ? 'Đã gửi lại · chờ NPP duyệt' : 'Vẫn vượt số chia/kho · đơn còn chặn'); if (r) openOrder(el.dataset.id); });
-on('approve', async el => { const o0 = ord(el.dataset.id); if (o0 && o0.st === 'blk' && !confirm('Đơn ' + o0.id + ' vượt số chia/kho. Duyệt thì số chia/kho sẽ âm. Vẫn duyệt?')) return; const r = await act('approve', { id: el.dataset.id }, 'Đã duyệt ' + el.dataset.id); if (r && S.UI.open) openOrder(el.dataset.id); });
+/* 09/12 · duyệt: tính trước trên máy; làm âm chia/kho thì hỏi 1 lần (kể cả đơn vàng), gửi kèm phiên bản đơn đang xem */
+const overMsg = (o, q) => { const ck = check(o.who, q || Object.fromEntries(o.lines.map(l => [l.sku, l.q])), o.id); const b = ck.lines.filter(l => l.why.length);
+  return b.map(l => l.sku + ': ' + l.why.map(w => w === 'kho' ? 'kho còn ' + fmt(l.kc - l.q) : 'chia còn ' + fmt(l.cc - l.q)).join(', ')).join('\n'); };
+on('approve', async el => { const o0 = ord(el.dataset.id); if (!o0) return; const ov = overMsg(o0); if (ov && !confirm('Duyệt đơn ' + o0.id + ' sẽ làm âm:\n' + ov + '\n\nVẫn duyệt?')) return; const r = await act('approve', { id: el.dataset.id, v: o0.v || 0, force: ov ? 1 : 0 }, 'Đã duyệt ' + el.dataset.id); if (r && S.UI.open) openOrder(el.dataset.id); });
 on('delOrd', async el => { if (!confirm('Xoá đơn ' + el.dataset.id + '? Đơn rác sẽ biến khỏi danh sách.')) return; const r = await act('del', { id: el.dataset.id }, 'Đã xoá đơn'); if (r) closeSheet(); });
 on('kreq', async el => { const r = await act('kreq', { id: el.dataset.id }, 'Đã báo key · sales thấy nút Key ngay'); if (r && S.UI.open) openOrder(el.dataset.id); });
 on('key', async el => { const v = +el.dataset.v, sku = el.dataset.sku; const r = await act('key', { id: el.dataset.id, sku, v }, v ? (sku === '*' ? 'Đã key cả đơn · NPP thấy ngay' : 'Đã key ' + sku) : 'Đã bỏ key ' + sku); if (r && S.UI.open) openOrder(el.dataset.id); });
 on('doEdit', async el => { const nq = {}; let bad = false; $$('[data-ed]').forEach(i => { if (i.value.trim() === '') bad = true; nq[i.dataset.ed] = Math.floor(+i.value); });
   if (bad) { toast('Ô nào cũng cần số (0 là bỏ SKU đó)'); return; }
   if (Object.values(nq).every(v => !v) && !confirm('Tất cả bằng 0 là từ chối đơn. Tiếp tục?')) return;
-  const r = await act('approve', { id: el.dataset.id, newQ: nq, why: $('#edWhy').value.trim() }); if (r) { toast('Đã xử lý ' + el.dataset.id, 'ok'); openOrder(el.dataset.id); } });
+  const o0 = ord(el.dataset.id); const ov = o0 && Object.values(nq).some(v => v) ? overMsg(o0, Object.fromEntries(Object.entries(nq).filter(([, v]) => v > 0))) : '';
+  if (ov && !confirm('Duyệt với số này sẽ làm âm:\n' + ov + '\n\nVẫn duyệt?')) return;
+  const r = await act('approve', { id: el.dataset.id, newQ: nq, why: $('#edWhy').value.trim(), v: (o0 && o0.v) || 0, force: ov ? 1 : 0 }); if (r) { toast('Đã xử lý ' + el.dataset.id, 'ok'); openOrder(el.dataset.id); } });
 on('rw', el => { $('#rjW').value = el.dataset.v; $$('[data-a=rw]').forEach(b => b.classList.toggle('on', b === el)); });
-on('doRej', async el => { const w = $('#rjW').value.trim(); if (!w) { toast('Chọn hoặc ghi lý do'); return; } const r = await act('reject', { id: el.dataset.id, why: w }, 'Đã từ chối, số đang giữ được trả lại'); if (r) closeSheet(); });
+on('doRej', async el => { const w = $('#rjW').value.trim(); if (!w) { toast('Chọn hoặc ghi lý do'); return; } const r = await act('reject', { id: el.dataset.id, why: w, v: (ord(el.dataset.id) || {}).v || 0 }, 'Đã từ chối, số đang giữ được trả lại'); if (r) closeSheet(); });
 on('cancelOrd', async el => { if (!confirm('Huỷ đơn ' + el.dataset.id + '?')) return; const r = await act('cancel', { id: el.dataset.id }, 'Đã huỷ đơn'); if (r) closeSheet(); });
 on('doRet', async el => { const l = lines('[data-ret]'); if (!Object.keys(l).length) { toast('Nhập số thùng'); return; } const r = await act('ret', { id: el.dataset.id, ret: l, why: $('#retWhy').value }, 'Đã ghi · cộng lại số chia và tồn kho'); if (r) openOrder(el.dataset.id); });
 on('nq', el => { const t = $('#ntIn'); if (t) { t.value = (t.value.trim() ? t.value.trim() + ' · ' : '') + el.dataset.v; t.focus(); } });
 on('doNote', async el => { const t = $('#ntIn'); const x = t ? t.value.trim() : ''; if (!x) { toast('Ghi nội dung note'); return; } const r = await act('note', { id: el.dataset.id, txt: x }, 'Đã lưu note · mọi người thấy ngay'); if (r) openOrder(el.dataset.id); });
-on('resend', async el => { const o = ord(el.dataset.id); if (!o) return; const ck = check(o.who, Object.fromEntries(o.lines.map(l => [l.sku, l.q0 || l.q])));
+on('resend', async el => { const o = ord(el.dataset.id); if (!o) return; const ck = check(o.who, Object.fromEntries(o.lines.map(l => [l.sku, l.q0 || l.q])), o.id);
   const q = {}; for (const l of ck.lines) { const m = Math.min(l.q, l.max); if (m > 0) q[l.sku] = m; }
   if (!Object.keys(q).length) { toast('Không còn số chia hoặc tồn kho cho các SKU này'); return; }
   const r = await act('place', { who: o.who, out: o.out || '', on: o.on || '', ph: o.ph || '', lines: q, note: 'Gửi lại mức còn lại của ' + o.id, via: o.via || '', from: o.id }, x => 'Đã gửi lại thành đơn ' + x.id); if (r) closeSheet(); });
