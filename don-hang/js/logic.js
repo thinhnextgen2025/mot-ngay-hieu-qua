@@ -78,7 +78,7 @@
     if (o.st !== 'ok') return { err: 'Chỉ báo key đơn đã duyệt' }; if (o.kreq) return {};
     o.kreq = at; const txt = `${idName(st, by)} báo key đơn ${id} · sales key lên hệ thống rồi bấm Đã key`;
     o.log.push([at, txt]); reply(st, 'o:' + id, convOf(st, o.who), 'sys', txt, at);
-    post(st, convOf(st, o.who), 'sys', 'sys', { txt: `🔑 ${idName(st, by)} báo key đơn ${id} cho ${idName(st, o.who)}`, oid: id }, at); return {}; }
+    post(st, convOf(st, o.who), 'sys', 'sys', { txt: `🔑 ${idName(st, by)} báo key đơn ${id} cho ${(PK(st)[o.who] || {}).n || o.who}`, oid: id }, at); return {}; }
   /* Sales bấm Key: đã nhập đơn lên hệ thống bán hàng của công ty (chỉ sau khi NPP báo key). sku = '*' là cả đơn */
   function key(st, id, sku, v, by, at) { const o = st.orders.find(x => x.id === id); if (!o) return { err: 'Không thấy đơn' };
     if (o.st !== 'ok') return { err: 'Chỉ key đơn đã duyệt' }; if (!o.kreq && !o.keyed) return { err: 'NPP chưa báo key đơn này' };

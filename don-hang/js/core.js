@@ -58,7 +58,8 @@ export function phases(o, mini) {
   const ky = o.st !== 'ok' || !(o.kreq || o.keyed) ? ['todo', 'Sales key', ''] : o.keyed ? ['done', 'Đã key', when(o.keyed)] : ['cur', 'Chờ sales key', k ? k + '/' + o.lines.length + ' SKU' : ''];
   const rt = o.st !== 'ok' ? null : f ? ['ret', 'Có trả', fmt(sum) + ' thùng'] : ['opt', 'Trả hàng', 'nếu có'];
   const L = [['done', 'Gửi', when(o.at)], ap, kq, ky, ...(rt ? [rt] : [])];
-  return `<ol class="ph${mini ? ' mini' : ''}">${L.map(([c, n, t]) => `<li class="${c}"><i></i><b>${n}</b>${t && !mini ? `<small>${esc(t)}</small>` : ''}</li>`).join('')}</ol>`;
+  const SH = { 'Chờ duyệt': 'Duyệt', 'Đã duyệt': 'Duyệt', 'Bị chặn': 'Chặn', 'Từ chối': 'Từ chối', 'Đã huỷ': 'Huỷ', 'Báo key': 'Báo key', 'NPP báo key': 'Báo key', 'Chờ báo key': 'Báo key', 'Sales key': 'Key', 'Đã key': 'Key', 'Chờ sales key': 'Key', 'Có trả': 'Trả', 'Trả hàng': 'Trả' };
+  return `<ol class="ph${mini ? ' mini' : ''}">${L.map(([c, n, t]) => `<li class="${c}" title="${n}"><i></i><b>${mini ? SH[n] || n : n}</b>${t && !mini ? `<small>${esc(t)}</small>` : ''}</li>`).join('')}</ol>`;
 }
 export const lastNote = o => { const n = (o.notes || []).slice(-1)[0]; return n ? n : null; };
 

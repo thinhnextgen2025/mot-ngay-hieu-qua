@@ -1,10 +1,10 @@
 /* Khởi động + khung app: thanh điều hướng theo vai trò, tài khoản. */
-import { connect } from './net.js?v=202612090625';
-import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612090625';
-import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612090625';
-import { refreshOpen } from './card.js?v=202612090625';
-import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612090625';
-import { viewChia, viewKho } from './stock.js?v=202612090625';
+import { connect } from './net.js?v=202612090637';
+import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612090637';
+import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612090637';
+import { refreshOpen } from './card.js?v=202612090637';
+import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612090637';
+import { viewChia, viewKho } from './stock.js?v=202612090637';
 
 const IC = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
@@ -39,6 +39,9 @@ function render() {
   try { localStorage.setItem('tg3v2-' + S.ME.u, JSON.stringify({ tab: S.UI.tab, cv: S.UI.cv, drafts: S.UI.drafts })); } catch (_) {}
 }
 onRender(render);
+/* 09/12 · điện thoại dọc: body.mob → thẻ thay bảng, chat kiểu Zalo (danh sách → vào nhóm, có nút quay lại) */
+const MQ = matchMedia('(max-width:760px)'); const setMob = () => { document.body.classList.toggle('mob', MQ.matches); }; setMob();
+MQ.addEventListener('change', () => { setMob(); const m = $('#main'); if (m) m.dataset.built = ''; render(); });
 
 /* ---------- sự kiện chung ---------- */
 document.addEventListener('click', e => {
@@ -48,7 +51,7 @@ document.addEventListener('click', e => {
   if (t.closest('button') && t.closest('[data-a=open]') && t !== t.closest('[data-a=open]') && t.dataset.a !== 'open') e.stopPropagation();
   f(t, e);
 });
-on('tab', el => { S.UI.tab = el.dataset.v; S.UI.f = {}; closeSheet(); render(); $('#main').scrollTop = 0; });
+on('tab', el => { if (el.dataset.v !== 'chat') document.body.classList.remove('cvopen'); else if (S.UI.tab === 'chat') { S.UI.cvOpen = 0; } S.UI.tab = el.dataset.v; S.UI.f = {}; closeSheet(); render(); $('#main').scrollTop = 0; });
 on('closeSheet', closeSheet);
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
 $('#veil').addEventListener('click', closeSheet);
