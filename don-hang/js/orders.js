@@ -1,6 +1,6 @@
 /* Đơn hàng theo vai trò: NPP = bảng 4 cột · SS/QL = tổng quan + bảng tra cứu · SR = đơn của tôi + số chia còn. */
-import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, csv, rerender, check, act, sheet } from './core.js?v=202612090347';
-import { card, finLine } from './card.js?v=202612090347';
+import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet } from './core.js?v=202612090400';
+import { card, finLine } from './card.js?v=202612090400';
 
 const F = () => S.UI.f;                     // bộ lọc: d (today|all), q (tìm), st
 const inDay = o => F().d !== 'today' || o.at.startsWith(today()) || o.st === 'pend' || stage(o) === 'tokey';
@@ -73,41 +73,67 @@ export function viewMine(main) {
    <div class="grid">${M.slice(0, 120).map(o => card(o, { thread: true })).join('') || '<p class="empty">Chưa có đơn tuần này. Bấm ＋ Lên đơn.</p>'}</div>`;
 }
 
-/* ---------- form Lên đơn (SR) ---------- */
-const newRid = () => { if (S.UI.no) S.UI.no.rid = Date.now().toString(36) + Math.random().toString(36).slice(2, 7); };   /* đổi nội dung đơn → mã gửi mới; bấm gửi lại y nguyên (sau mất mạng) → giữ mã, không ra 2 đơn */
-const NO = () => S.UI.no || (S.UI.no = { out: '', q: '', ph: '', L: {}, rid: Date.now().toString(36) + Math.random().toString(36).slice(2, 7) });
-const nd = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/gi, 'd').toLowerCase();   /* tìm không dấu */
+/* ---------- form Lên đơn (SR) · 09/12: 1 màn hình, không cuộn (tablet ngang): trái = outlet, phải = số thùng AA | BB, chân = tổng + Gửi ---------- */
+const nd = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();   /* tìm không dấu */
+const mkRid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const newRid = () => { if (S.UI.no) S.UI.no.rid = mkRid(); };   /* đổi nội dung đơn → mã gửi mới; bấm gửi lại y nguyên (sau mất mạng) → giữ mã, không ra 2 đơn */
+const NO = () => S.UI.no || (S.UI.no = { out: '', q: '', ph: '', L: {}, rid: mkRid() });
+const PAN = () => document.getElementById('noPan');
 function noOuts() { const q = nd(NO().q.trim()), w = S.ME.who;
   const L = S.OUTS.filter(o => (!o[3] || o[3] === w)).filter(o => !q || q.split(/\s+/).every(t => nd(o[0] + ' ' + o[1] + ' ' + (o[2] || '')).includes(t)));
-  return L.sort((a, b) => (b[3] === w) - (a[3] === w) || a[1].localeCompare(b[1])).slice(0, 8); }
-function noBody() { const n = NO(), A = agg(), w = S.ME.who; const o = n.out && S.outById[n.out];
-  const ck = check(w, n.L); const by = Object.fromEntries(ck.lines.map(l => [l.sku, l]));
-  const SK = S.ST.skus;
-  return `<label class="lb">Outlet</label>${o ? `<div class="pick"><b>${esc(o[1])}</b> <span class="mu">${esc(o[0])} · ${esc(o[2] || '')}</span><button class="lnk" data-a="noOutX">Đổi</button></div>`
-      : `<input id="noQ" placeholder="Gõ tên hoặc mã outlet" value="${esc(n.q)}" autocomplete="off"><div class="olist">${noOuts().map(x => `<button data-a="noOut" data-v="${esc(x[0])}"><b>${esc(x[1])}</b><span class="mu sm">${esc(x[0])} · ${esc(x[2] || '')}${x[3] === w ? ' · tuyến bạn' : ''}</span></button>`).join('') || '<p class="mu sm">Không thấy outlet</p>'}</div>`}
-    <label class="lb">SĐT outlet (không bắt buộc)<input id="noPh" inputmode="tel" value="${esc(n.ph || (n.out && (S.ST.phones || {})[n.out]) || '')}"></label>
-    <table class="tb noq"><thead><tr><th>SKU</th><th class="n">Còn được lên</th><th class="n">Kho NPP</th><th class="n">Số thùng</th></tr></thead><tbody>
-    ${SK.map(s => { const fr = isFree(s.k), c = A.con(w, s.k), l = by[s.k], bad = l && l.why.length;
-      return `<tr class="${bad ? 'badr' : ''}"><td><b>${esc(s.k)}</b><div class="mu sm">${esc(s.n || '')}</div></td><td class="n ${!fr && c <= 0 ? 'red-t' : ''}">${fr ? 'tự do' : fmt(c)}</td><td class="n mu">${fmt(A.kho[s.k].con)}</td>
-        <td class="n"><input class="qin" data-no="${esc(s.k)}" type="number" inputmode="numeric" min="0" value="${n.L[s.k] || ''}">${bad ? `<div class="red-t sm">${l.why.includes('chia') ? 'vượt số chia' : ''}${l.why.length > 1 ? ' · ' : ''}${l.why.includes('kho') ? 'kho không đủ' : ''}</div>` : ''}</td></tr>`; }).join('')}
-    </tbody></table>`; }
-function noFoot() { const n = NO(); const ck = check(S.ME.who, n.L); const tot = ck.lines.reduce((t, l) => t + l.q, 0);
-  const msg = !tot ? 'Nhập số thùng' : !n.out ? 'Chọn outlet' : ck.ok ? `${fmt(tot)} thùng · đủ số chia và kho` : 'Có SKU vượt số chia hoặc kho: gửi vẫn được nhưng đơn sẽ bị chặn';
-  return `<span class="sm ${ck.ok ? 'green-t' : tot ? 'red-t' : 'mu'}" id="noMsg">${msg}</span><button class="btn p" data-a="noSend" ${!tot || !n.out ? 'disabled' : ''}>Gửi đơn cho NPP</button>`; }
-function noPaint(keep) { const sb = document.querySelector('#sh .sb'), ft = document.querySelector('#sh footer'); if (!sb) return;
-  const a = document.activeElement, id = a && (a.id || (a.dataset && a.dataset.no)), pos = a && a.selectionStart;
-  if (!keep) sb.innerHTML = noBody(); else { const b = document.createElement('div'); b.innerHTML = noBody(); b.querySelectorAll('tr').forEach((tr, i) => { const t2 = sb.querySelectorAll('tr')[i]; if (t2 && !t2.contains(a)) t2.replaceWith(tr); }); const ol = sb.querySelector('.olist'), ol2 = b.querySelector('.olist'); if (ol && ol2) ol.replaceWith(ol2); }
-  if (ft) ft.innerHTML = noFoot();
-  if (!keep && id) { const e = document.getElementById(id) || sb.querySelector(`[data-no="${id}"]`); if (e) { e.focus(); try { e.setSelectionRange(pos, pos); } catch (_) {} } } }
-on('newOrd', async () => { S.UI.no = null; if (!S.OUTS.length) { try { S.OUTS = await S.NET.outlets(); S.outById = Object.fromEntries(S.OUTS.map(x => [x[0], x])); } catch (_) {} } sheet('Lên đơn mới<small>NPP TG3 duyệt rồi mới trừ kho</small>', noBody(), noFoot()); setTimeout(() => document.getElementById('noQ')?.focus(), 60); });
-on('noOut', el => { NO().out = el.dataset.v; NO().ph = ''; newRid(); noPaint(); });
-on('noOutX', () => { NO().out = ''; NO().ph = ''; noPaint(); setTimeout(() => document.getElementById('noQ')?.focus(), 30); });
-document.addEventListener('input', e => { if (!S.UI.no || !document.querySelector('#sh.on')) return; const t = e.target;
-  if (t.id === 'noQ') { NO().q = t.value; noPaint(true); }
+  return { n: L.length, L: L.sort((a, b) => (b[3] === w) - (a[3] === w) || a[1].localeCompare(b[1])).slice(0, 7) }; }
+function noLeft() { const n = NO(), w = S.ME.who, o = n.out && S.outById[n.out];
+  if (o) return `<div class="nop-h">1 · Outlet</div><div class="pick"><div><b>${esc(o[1])}</b><div class="mu sm">${esc(o[0])} · ${esc(o[2] || '')}</div></div><button class="lnk" data-a="noOutX">Đổi</button></div>
+    <label class="lb">SĐT outlet <span class="mu sm">(không bắt buộc)</span><input id="noPh" inputmode="tel" value="${esc(n.ph || (S.ST.phones || {})[n.out] || '')}"></label>
+    <div id="noSumL">${noSumL()}</div>
+    <p class="mu sm nop-tip">Gõ số thùng bên phải · Enter để xuống ô sau · ô đỏ = vượt số chia hoặc kho.</p>`;
+  const r = noOuts();
+  return `<div class="nop-h">1 · Chọn outlet</div><input id="noQ" placeholder="Gõ tên hoặc mã outlet (không cần dấu)" value="${esc(n.q)}" autocomplete="off">
+    <div class="olist">${r.L.map((x, i) => `<button data-a="noOut" data-v="${esc(x[0])}" class="${i === 0 && n.q ? 'first' : ''}"><b>${esc(x[1])}</b><span class="mu sm">${esc(x[0])} · ${esc(x[2] || '')}${x[3] === w ? ' · tuyến bạn' : ''}</span></button>`).join('') || '<p class="mu sm">Không thấy outlet. Outlet tuyến khác: nhờ SS hoặc NPP lên đơn.</p>'}</div>
+    ${r.n > r.L.length ? `<p class="mu sm">+${r.n - r.L.length} outlet khác · gõ thêm để lọc · Enter chọn outlet đầu</p>` : ''}`; }
+/* cột trái khi đã chọn outlet: tóm tắt đơn đang nhập + đơn gần nhất của outlet (lấy lại số) */
+function noSumL() { const n = NO(); const L = Object.entries(n.L);
+  const last = S.ST.orders.filter(o => o.out === n.out && !o.other && (o.st === 'ok' || o.st === 'pend')).sort((a, b) => b.at.localeCompare(a.at))[0];
+  return `<div class="nop-h">Đơn này</div>${L.length ? `<div class="nop-ln">${L.map(([k, q]) => `<span><b>${esc(k)}</b> ${fmt(q)}</span>`).join('')}</div>` : '<p class="mu sm" style="margin:2px 0">Chưa nhập SKU nào</p>'}
+    ${last ? `<div class="nop-h" style="margin-top:8px">Đơn gần nhất · ${when(last.at)}</div><div class="nop-ln mu">${last.lines.map(l => `<span>${esc(l.sku)} ${fmt(l.q)}</span>`).join('')}</div><button class="btn s" data-a="noRepeat" data-id="${esc(last.id)}">Lấy lại số đơn này</button>` : ''}`; }
+on('noRepeat', el => { const o = S.ST.orders.find(x => x.id === el.dataset.id); if (!o) return; NO().L = Object.fromEntries(o.lines.map(l => [l.sku, l.q])); newRid(); noPaint(); });
+function noCell(k) { const n = NO(), A = agg(), w = S.ME.who, fr = isFree(k), c = A.con(w, k), kh = A.kho[k].con, q = n.L[k] || 0;
+  const bad = q > 0 && ((!fr && q > c) || q > kh);
+  return { bad, html: `<td class="k" title="${esc((S.ST.skus.find(s => s.k === k) || {}).n || '')}"><b>${esc(k)}</b></td><td class="n ${!fr && c <= 0 ? 'red-t' : ''}">${fr ? 'tự do' : fmt(c)}</td><td class="n ${kh <= 0 ? 'red-t' : 'mu'}">${fmt(kh)}</td>` }; }
+function noGrid(ks, lab) { return `<table class="tb noq2"><thead><tr><th>${lab}</th><th class="n">Còn chia</th><th class="n">Kho</th><th class="n">Thùng</th></tr></thead><tbody>${ks.map(k => { const c = noCell(k);
+  return `<tr id="nor-${esc(k)}" class="${c.bad ? 'badr' : ''}">${c.html}<td class="n"><input class="qin" data-no="${esc(k)}" type="number" inputmode="numeric" min="0" value="${NO().L[k] || ''}"></td></tr>`; }).join('')}</tbody></table>`; }
+function noFoot() { const n = NO(); const ck = check(S.ME.who, n.L); const sum = f => ck.lines.filter(f).reduce((t, l) => t + l.q, 0);
+  const aa = sum(l => AAK.includes(l.sku)), bb = sum(l => !AAK.includes(l.sku)), tot = aa + bb, bad = ck.lines.filter(l => l.why.length).map(l => l.sku);
+  const msg = !n.out ? 'Chọn outlet bên trái' : !tot ? 'Nhập số thùng' : ck.ok ? 'Đủ số chia và kho · NPP duyệt rồi mới trừ' : `Vượt số chia/kho: ${bad.join(', ')} · gửi vẫn được nhưng đơn bị chặn`;
+  return `<div class="nop-sum"><span>AA <b>${fmt(aa)}</b></span><span>BB <b>${fmt(bb)}</b></span><span>Tổng <b>${fmt(tot)}</b> thùng</span></div><span class="sm ${ck.ok && n.out ? 'green-t' : tot && n.out ? 'red-t' : 'mu'}">${esc(msg)}</span>
+    <button class="btn" data-a="noClose">Huỷ</button><button class="btn p" data-a="noSend" ${!tot || !n.out ? 'disabled' : ''}>Gửi đơn cho NPP</button>`; }
+function noPaint() { const el = PAN(); if (!el) return; const ks = S.ST.skus.map(s => s.k).filter(k => !isFree(k) || NO().L[k]);
+  const aa = ks.filter(k => AAK.includes(k)), bb = ks.filter(k => !AAK.includes(k)), fr = S.ST.skus.map(s => s.k).filter(k => isFree(k) && !NO().L[k]);
+  el.innerHTML = `<div class="nop-in"><header><b>Lên đơn mới</b><span class="mu sm">NPP TG3 · tuần ${dshort(S.ST.week.from)}–${dshort(S.ST.week.to)}</span><button class="x" data-a="noClose" aria-label="Đóng">×</button></header>
+    <div class="nop-b"><section class="nop-l" id="noL">${noLeft()}</section>
+      <section class="nop-r"><div class="nop-h">2 · Số thùng</div><div class="nop-g">${noGrid(aa, 'AA')}${noGrid(bb.concat(fr), 'BB')}</div></section></div>
+    <footer id="noFt">${noFoot()}</footer></div>`; }
+function noLeftPaint(focusQ) { const l = document.getElementById('noL'); if (!l) return; const a = document.activeElement, pos = a && a.id === 'noQ' ? a.selectionStart : null;
+  l.innerHTML = noLeft(); if (focusQ || pos != null) { const q = document.getElementById('noQ'); if (q) { q.focus(); if (pos != null) q.setSelectionRange(pos, pos); } } }
+function noRow(k) { const tr = document.getElementById('nor-' + k); if (!tr) return; const c = noCell(k); tr.classList.toggle('badr', c.bad); const inp = tr.querySelector('input'); const tds = tr.querySelectorAll('td'); const t = document.createElement('tr'); t.innerHTML = c.html; [...t.children].forEach((td, i) => tds[i].replaceWith(td)); void inp; }
+const noFt = () => { const f = document.getElementById('noFt'); if (f) f.innerHTML = noFoot(); const l = document.getElementById('noSumL'); if (l) l.innerHTML = noSumL(); };
+on('newOrd', async () => { S.UI.no = null; if (!S.OUTS.length) { try { S.OUTS = await S.NET.outlets(); S.outById = Object.fromEntries(S.OUTS.map(x => [x[0], x])); } catch (_) {} }
+  let el = PAN(); if (!el) { el = document.createElement('div'); el.id = 'noPan'; el.className = 'nop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.append(el); }
+  el.hidden = false; noPaint(); setTimeout(() => document.getElementById('noQ')?.focus(), 40); });
+on('noClose', () => { const el = PAN(); if (el) el.hidden = true; S.UI.no = null; });
+on('noOut', el => { NO().out = el.dataset.v; NO().ph = ''; newRid(); noLeftPaint(); noFt(); setTimeout(() => document.querySelector('#noPan .qin')?.focus(), 30); });
+on('noOutX', () => { NO().out = ''; NO().ph = ''; newRid(); noLeftPaint(true); noFt(); });
+document.addEventListener('input', e => { if (!S.UI.no || !PAN() || PAN().hidden) return; const t = e.target;
+  if (t.id === 'noQ') { NO().q = t.value; noLeftPaint(); }
   else if (t.id === 'noPh') { NO().ph = t.value; newRid(); }
-  else if (t.dataset && t.dataset.no) { const v = Math.floor(+t.value || 0); if (v > 0) NO().L[t.dataset.no] = v; else delete NO().L[t.dataset.no]; newRid(); noPaint(true); } });
+  else if (t.dataset && t.dataset.no) { const v = Math.floor(+t.value || 0); if (v > 0) NO().L[t.dataset.no] = v; else delete NO().L[t.dataset.no]; newRid(); noRow(t.dataset.no); noFt(); } });
+document.addEventListener('keydown', e => { const p = PAN(); if (!p || p.hidden) return;
+  if (e.key === 'Escape') { A.noClose(); return; }
+  if (e.key !== 'Enter') return; const t = e.target;
+  if (t.id === 'noQ') { e.preventDefault(); const b = p.querySelector('.olist button'); if (b) A.noOut(b); }
+  else if (t.dataset && t.dataset.no) { e.preventDefault(); const L = [...p.querySelectorAll('.qin')]; const i = L.indexOf(t); if (L[i + 1]) L[i + 1].focus(); else p.querySelector('[data-a=noSend]')?.focus(); } });
 on('noSend', async () => { const n = NO(); if (!n.out) return; const ck = check(S.ME.who, n.L);
   if (!ck.ok && !confirm('Có SKU vượt số chia hoặc kho. Đơn sẽ bị chặn và báo trong nhóm. Vẫn gửi?')) return;
   const r = await act('place', { out: n.out, ph: n.ph || '', lines: n.L, rid: n.rid }, x => x && x.st === 'pend' ? 'Đã gửi đơn ' + x.id + ' · chờ NPP duyệt' : 'Đơn ' + (x && x.id) + ' bị chặn');
-  if (r) { S.UI.no = null; document.querySelector('[data-a=closeSheet]')?.click(); } });
+  if (r) A.noClose(); });
 export { finLine };
