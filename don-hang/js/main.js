@@ -1,19 +1,20 @@
 /* Khởi động + khung app: thanh điều hướng theo vai trò, tài khoản. */
-import { connect } from './net.js?v=202612090637';
-import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612090637';
-import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612090637';
-import { refreshOpen } from './card.js?v=202612090637';
-import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612090637';
-import { viewChia, viewKho } from './stock.js?v=202612090637';
+import { connect } from './net.js?v=202612090644';
+import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612090644';
+import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612090644';
+import { refreshOpen } from './card.js?v=202612090644';
+import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612090644';
+import { viewChia, viewKho } from './stock.js?v=202612090644';
 
 const IC = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
   list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/>', chia: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/>',
-  kho: '<path d="M3 10l9-6 9 6v10H3z"/><path d="M8 20v-6h8v6"/>', me: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'
+  kho: '<path d="M3 10l9-6 9 6v10H3z"/><path d="M8 20v-6h8v6"/>',
+  bottle: '<path d="M10 2h4v4l1.6 3.1c.3.6.4 1.2.4 1.8V21a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10.9c0-.6.1-1.2.4-1.8L10 6z"/><path d="M8 13h8M8 18h8M10 4h4"/>', me: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'
 };
 function tabs() {
-  if (isSR()) return [['mine', 'Số chia · Lên đơn', 'me'], ['myord', 'Đơn hàng', 'board'], ['chat', 'Chat', 'chat']];
-  if (isNPP()) return [['board', 'Đơn hàng', 'board'], ['chat', 'Chat', 'chat'], ['kho', 'Kho', 'kho']];
+  if (isSR()) return [['mine', 'Số chia · Lên đơn', 'me'], ['myord', 'Đơn hàng', 'bottle'], ['chat', 'Chat', 'chat']];
+  if (isNPP()) return [['board', 'Đơn hàng', 'bottle'], ['chat', 'Chat', 'chat'], ['kho', 'Kho', 'kho']];
   if (isSS()) return [['overview', 'Tổng quan', 'list'], ['chat', 'Chat', 'chat'], ['chia', 'Số chia', 'chia'], ['kho', 'Kho', 'kho']];
   return [['overview', 'Tổng quan', 'list'], ['chat', 'Chat', 'chat'], ['chia', 'Số chia', 'chia']];
 }
@@ -24,9 +25,13 @@ const ROLE = { sr: 'SR', npp: 'NPP', ss: 'SS', ql: 'RCM · ASM' };
 function nav() {
   const u = unreadAll(), pend = isNPP() ? S.ST.orders.filter(o => o.st === 'pend').length : 0;
   $('#nav').innerHTML = tabs().map(([id, n, ic]) => { const b = id === 'chat' ? u : id === 'board' ? pend : 0;
-    return `<button class="tab ${S.UI.tab === id ? 'on' : ''}" data-a="tab" data-v="${id}"><svg viewBox="0 0 24 24">${IC[ic]}</svg><span>${n}</span>${b ? `<i>${b > 99 ? '99+' : b}</i>` : ''}</button>`; }).join('');
+    return `<button class="tab ${S.UI.tab === id ? 'on' : ''}" data-a="tab" data-v="${id}"><svg viewBox="0 0 24 24">${IC[ic]}</svg><span>${document.body.classList.contains('mob') ? n.split(' · ')[0] : n}</span>${b ? `<i>${b > 99 ? '99+' : b}</i>` : ''}</button>`; }).join('');
   $('#who').innerHTML = `<b>${esc(S.ME.name)}</b><span>${ROLE[S.ME.role]} · tuần ${S.ST.week ? S.ST.week.from.slice(8) + '/' + S.ST.week.from.slice(5, 7) + '–' + S.ST.week.to.slice(8) + '/' + S.ST.week.to.slice(5, 7) : ''}</span>`;
   document.title = (u ? `(${u}) ` : '') + 'TG3 Connect';
+  /* 09/12 · điện thoại: thanh tiêu đề trên + nút nổi Lên đơn (SR) */
+  const T0 = tabs().find(t => t[0] === S.UI.tab); const wk = S.ST.week ? S.ST.week.from.slice(8) + '/' + S.ST.week.from.slice(5, 7) + '–' + S.ST.week.to.slice(8) + '/' + S.ST.week.to.slice(5, 7) : '';
+  $('#mbar').innerHTML = `<b>${T0 ? esc(T0[1].split(' · ')[0]) : ''}</b><span>${esc(S.ME.name)} · ${ROLE[S.ME.role]} · tuần ${wk}</span>`;
+  $('#mfab').hidden = !(isSR() && S.UI.tab !== 'chat');
 }
 function render() {
   if (!S.ST) return;

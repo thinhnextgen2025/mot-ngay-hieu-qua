@@ -1,6 +1,6 @@
 /* Đơn hàng theo vai trò: NPP = bảng 4 cột · SS/QL = tổng quan + bảng tra cứu · SR = đơn của tôi + số chia còn. */
-import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612090637';
-import { card, finLine, actions, noteLine } from './card.js?v=202612090637';
+import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612090644';
+import { card, finLine, actions, noteLine } from './card.js?v=202612090644';
 
 const F = () => S.UI.f;                     // bộ lọc: d (today|all), q (tìm), st
 /* 09/12 · lọc thời gian: Hôm nay (kèm đơn còn chờ xử lý) · Hôm qua · Cả tuần · chọn 1 ngày */
@@ -61,7 +61,7 @@ export function viewOverview(main) {
   main.innerHTML = `<div class="kpis">${tile('pend', 'Chờ NPP duyệt', n('pend'), 'amber')}${tile('tokey', 'Đã duyệt, chờ key', n('tokey'), 'blue')}${tile('keyed', 'Đã key', n('keyed'), 'green')}${tile('bad', 'Bị chặn · từ chối', n('bad'), 'red')}${tile('ret', 'Có trả · giao thiếu', M.filter(o => o.st === 'ok' && (Object.keys(T.fin(o).ret).length || Object.keys(T.fin(o).short).length)).length, 'amber')}
     <div class="kpi"><small>Thùng đã duyệt hôm nay</small><b>${fmt(M.filter(o => o.st === 'ok' && (o.at2 || o.at).startsWith(today())).reduce((a, o) => a + qty(o), 0))}</b></div></div>
    ${bar(`<button class="btn s" data-a="csvOrders">Tải Excel</button>`)}${F().st ? `<p class="mu sm">Đang lọc: <b>${F().st === 'ret' ? 'Có trả · giao thiếu' : STAGE[F().st]}</b> · <button class="lnk" data-a="fst" data-v="${F().st}">bỏ lọc</button></p>` : ''}
-   <div class="tbw"><table class="tb list"><thead><tr><th>Lúc</th><th>SR</th><th>Outlet</th><th>SĐT</th><th>SKU</th><th class="n">Thùng</th><th>Tiến trình đơn</th><th>Note · trả hàng</th></tr></thead><tbody>
+   ${MOB() ? olist(L, true) : ''}<div class="tbw ${MOB() ? 'hide' : ''}"><table class="tb list"><thead><tr><th>Lúc</th><th>SR</th><th>Outlet</th><th>SĐT</th><th>SKU</th><th class="n">Thùng</th><th>Tiến trình đơn</th><th>Note · trả hàng</th></tr></thead><tbody>
    ${L.slice(0, 400).map(o => { const f = T.fin(o); const ex = [...Object.entries(f.ret).map(([k, q]) => 'Trả ' + (k === '?' ? '' : k + ' ') + q), ...Object.entries(f.short).map(([k, q]) => 'Thiếu ' + k + ' ' + q)].join(', ');
      return `<tr data-a="open" data-id="${o.id}"><td class="nw">${when(o.at)}<div class="mu sm">${o.id}</div></td><td>${esc(pn(o.who))}</td><td>${esc(outOf(o) || '—')}</td><td class="nw">${esc(phOf(o))}</td><td>${o.lines.map(l => esc(l.sku) + ' ' + fmt(l.q)).join(', ')}</td><td class="n">${fmt(qty(o))}</td><td>${phases(o, true)}</td><td class="sm">${[o.st === 'rej' ? esc(o.why || '') : esc(ex), lastNote(o) ? '📝 ' + esc(lastNote(o).txt) : ''].filter(Boolean).join('<br>')}</td></tr>`; }).join('') || `<tr><td colspan="8" class="empty">Không có đơn${F().d === 'today' ? ' hôm nay · bấm Cả tuần để xem thêm' : ''}</td></tr>`}</tbody></table></div>`;
 }
@@ -72,8 +72,10 @@ on('csvOrders', () => { const st = { ok: 'Đã duyệt', pend: 'Chờ duyệt', 
 /* ---------- SR: đơn của tôi ---------- */
 /* 09/12 · SR: một bảng theo SKU (Số chia → Đã duyệt → Đang chờ → Còn được lên · Kho NPP) + nút Lên đơn dạng form, rồi danh sách đơn. */
 const AAK = ['HS25', 'HSC', 'HSB', 'LMC', 'TS25', 'TSS', 'TS'];
+const MOB = () => document.body.classList.contains('mob');
 export function viewMine(main) {
   const A = agg(), w = S.ME.who;
+  if (MOB()) return mMine(main, A, w);
   const M = mineOrders().filter(o => hit(o) && (!F().st || stage(o) === F().st)).sort((a, b) => b.at.localeCompare(a.at));
   const all = mineOrders(); const cnt = k => all.filter(o => stage(o) === k).length;
   const SK = S.ST.skus.filter(s => !isFree(s.k) || (A.xuat[w][s.k] || A.giu[w][s.k]));
@@ -96,6 +98,21 @@ export function viewMine(main) {
 }
 
 
+/* 09/12 · điện thoại: số chia dạng thẻ theo SKU · số to = còn được lên, dòng nhỏ = chia · DMS · đã duyệt · chờ · kho */
+function mMine(main, A, w) {
+  const DM = {}; for (const a of S.ST.adj) if (a.src === 'dms' && a.from === w) DM[a.sku] = (DM[a.sku] || 0) + a.q;
+  const SK = S.ST.skus.filter(s => !isFree(s.k) || (A.xuat[w][s.k] || A.giu[w][s.k]));
+  const sum = ks => ks.reduce((t, k) => t + (isFree(k) ? 0 : A.con(w, k)), 0);
+  const aa = SK.filter(s => AAK.includes(s.k)).map(s => s.k), bb = SK.filter(s => !AAK.includes(s.k)).map(s => s.k);
+  const it = s => { const k = s.k, fr = isFree(k), ch = A.chia[w][k] + (DM[k] || 0), co = A.con(w, k), da = A.xuat[w][k] - A.tra[w][k], gi = A.giu[w][k], kho = A.kho[k].con;
+    const cls = fr ? 'mu' : co < 0 ? 'red-t' : ch > 0 && co < ch * 0.1 ? 'amber-t' : 'green-t';
+    return `<button class="mk" data-a="cell" data-w="${esc(w)}" data-s="${esc(k)}"><span class="mk-k"><b>${esc(k)}</b><small>${fr ? 'tự do' : 'chia ' + fmt(ch)}${DM[k] ? ' · DMS ' + fmt(DM[k]) : ''}${da ? ' · duyệt ' + fmt(da) : ''}${gi ? ' · chờ ' + fmt(gi) : ''}</small></span>
+      <span class="mk-v ${cls}">${fr ? '—' : fmt(co)}<small>còn lên</small></span><span class="mk-kho ${kho <= 0 ? 'red-t' : ''}">${fmt(kho)}<small>kho</small></span></button>`; };
+  main.innerHTML = `<div class="mh2"><b>Số chia tuần ${S.ST.week ? dshort(S.ST.week.from) + '–' + dshort(S.ST.week.to) : ''}</b><span class="mu sm">Bấm SKU xem chi tiết</span></div>
+   <div class="mtot"><div><small>AA còn lên</small><b class="${sum(aa) < 0 ? 'red-t' : ''}">${fmt(sum(aa))}</b></div><div><small>BB còn lên</small><b class="${sum(bb) < 0 ? 'red-t' : ''}">${fmt(sum(bb))}</b></div><div><small>Tổng</small><b>${fmt(sum([...aa, ...bb]))}</b></div></div>
+   <div class="mkl"><div class="mkh">AA</div>${SK.filter(s => AAK.includes(s.k)).map(it).join('')}<div class="mkh">BB</div>${SK.filter(s => !AAK.includes(s.k)).map(it).join('')}</div>`;
+}
+
 /* ---------- form Lên đơn (SR) · 09/12: 1 màn hình, không cuộn (tablet ngang): trái = outlet, phải = số thùng AA | BB, chân = tổng + Gửi ---------- */
 const nd = x => String(x || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/gi, 'd').toLowerCase();   /* tìm không dấu */
 const mkRid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -104,7 +121,7 @@ const NO = () => S.UI.no || (S.UI.no = { out: '', q: '', ph: '', L: {}, rid: mkR
 const PAN = () => document.getElementById('noPan');
 function noOuts() { const q = nd(NO().q.trim()), w = S.ME.who;
   const L = S.OUTS.filter(o => o[3] === w).filter(o => !q || q.split(/\s+/).every(t => nd(o[0] + ' ' + o[1] + ' ' + (o[2] || '')).includes(t)));
-  return { n: L.length, L: L.sort((a, b) => (b[3] === w) - (a[3] === w) || a[1].localeCompare(b[1])).slice(0, 7) }; }
+  return { n: L.length, L: L.sort((a, b) => (!!a[4]) - (!!b[4]) || (b[3] === w) - (a[3] === w) || a[1].localeCompare(b[1])).slice(0, 7) }; }
 function noLeft() { const n = NO(), w = S.ME.who, o = n.out && S.outById[n.out];
   if (o) return `<div class="nop-h">1 · Outlet</div><div class="pick"><div><b>${esc(o[1])}</b><div class="mu sm">${esc(o[0])} · ${esc(o[2] || '')}</div></div><button class="lnk" data-a="noOutX">Đổi</button></div>
     <label class="lb">SĐT outlet <span class="mu sm">(không bắt buộc)</span><input id="noPh" inputmode="tel" value="${esc(n.ph || (S.ST.phones || {})[n.out] || '')}"></label>
@@ -132,11 +149,11 @@ function noFoot() { const n = NO(); const ck = check(S.ME.who, n.L); const sum =
     <button class="btn" data-a="noClose">Huỷ</button><button class="btn p" data-a="noSend" ${!tot || !n.out ? 'disabled' : ''}>Gửi đơn cho NPP</button>`; }
 function noPaint() { const el = PAN(); if (!el) return; const ks = S.ST.skus.map(s => s.k).filter(k => !isFree(k) || NO().L[k]);
   const aa = ks.filter(k => AAK.includes(k)), bb = ks.filter(k => !AAK.includes(k)), fr = S.ST.skus.map(s => s.k).filter(k => isFree(k) && !NO().L[k]);
-  el.innerHTML = `<div class="nop-in"><header><b>Lên đơn mới</b><span class="mu sm">NPP TG3 · tuần ${dshort(S.ST.week.from)}–${dshort(S.ST.week.to)}</span><button class="x" data-a="noClose" aria-label="Đóng">×</button></header>
+  el.innerHTML = `<div class="nop-in ${NO().out ? 'has-out' : ''}"><header><b>Lên đơn mới</b><span class="mu sm">NPP TG3 · tuần ${dshort(S.ST.week.from)}–${dshort(S.ST.week.to)}</span><button class="x" data-a="noClose" aria-label="Đóng">×</button></header>
     <div class="nop-b"><section class="nop-l" id="noL">${noLeft()}</section>
       <section class="nop-r"><div class="nop-h">2 · Số thùng</div><div class="nop-g">${noGrid(aa, 'AA')}${noGrid(bb.concat(fr), 'BB')}</div></section></div>
     <footer id="noFt">${noFoot()}</footer></div>`; }
-function noLeftPaint(focusQ) { const l = document.getElementById('noL'); if (!l) return; const a = document.activeElement, pos = a && a.id === 'noQ' ? a.selectionStart : null;
+function noLeftPaint(focusQ) { const l = document.getElementById('noL'); if (!l) return; l.closest('.nop-in')?.classList.toggle('has-out', !!NO().out); const a = document.activeElement, pos = a && a.id === 'noQ' ? a.selectionStart : null;
   l.innerHTML = noLeft(); if (focusQ || pos != null) { const q = document.getElementById('noQ'); if (q) { q.focus(); if (pos != null) q.setSelectionRange(pos, pos); } } }
 function noRow(k) { const tr = document.getElementById('nor-' + k); if (!tr) return; const c = noCell(k); tr.classList.toggle('badr', c.bad); const inp = tr.querySelector('input'); const tds = tr.querySelectorAll('td'); const t = document.createElement('tr'); t.innerHTML = c.html; [...t.children].forEach((td, i) => tds[i].replaceWith(td)); void inp; }
 const noFt = () => { const f = document.getElementById('noFt'); if (f) f.innerHTML = noFoot(); const l = document.getElementById('noSumL'); if (l) l.innerHTML = noSumL(); };
