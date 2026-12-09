@@ -1,7 +1,7 @@
 /* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
-import { reload } from './core.js?v=202612090644';
-import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090644';
-import { card } from './card.js?v=202612090644';
+import { reload } from './core.js?v=202612090704';
+import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090704';
+import { card } from './card.js?v=202612090704';
 
 /* 09/12 · ẩn thông báo hệ thống về đơn (duyệt/báo key/đã key…) và đơn đã xoá: thẻ đơn đã hiện trạng thái */
 const vis = m => !(m.t === 'sys' && m.oid) && !(m.t === 'ord' && (ord(m.oid) || {}).st === 'del');
@@ -59,7 +59,32 @@ function msg(m) {
   if (m.t === 'ord' && (ord(m.oid) || {}).st === 'del') return `<div class="m sys"><span class="mu sm">🗑 Đơn ${esc(m.oid)} đã được sales xoá</span></div>`;
   if (m.t === 'ord') return `<div class="m ${me ? 'me' : ''}">${me ? '' : av(m.by)}${card(ord(m.oid) || { id: m.oid, lines: [], st: 'cancel', at: m.at, who: '', log: [] }, { thread: true })}</div>`;
   if (m.t === 'iss') return `<div class="m ${me ? 'me' : ''}">${me ? '' : av(m.by)}${issCard(m.iid)}</div>`;
-  return `<div class="m ${me ? 'me' : ''}">${me ? '' : av(m.by)}<div class="bb">${me ? '' : `<span class="nm">${esc(idName(m.by))}</span>`}<p>${linkify(m.txt)}</p><span class="t">${when(m.at)}${m.tmp ? ' · <i class="snd">đang gửi…</i>' : `<button class="lnk sm" data-a="mkIss" data-n="${m.n}" title="Tạo vấn đề cần xử lý">! vấn đề</button>`}</span></div></div>`;
+  return `<div class="m ${me ? 'me' : ''}">${me ? '' : av(m.by)}<div class="bb">${me ? '' : `<span class="nm">${esc(idName(m.by))}</span>`}<p>${linkify(m.txt)}</p>${m.ai ? aiBox(m) : ''}<span class="t">${when(m.at)}${m.tmp ? ' · <i class="snd">đang gửi…</i>' : `<button class="lnk sm" data-a="mkIss" data-n="${m.n}" title="Tạo vấn đề cần xử lý">! vấn đề</button>`}</span></div></div>`;
+}
+
+/* ---------- 09/12 · AI mini: đơn nhận diện từ tin chat thường ---------- */
+const lsTxt = L => Object.entries(L || {}).map(([k, q]) => `${esc(k)} <b>${fmt(q)}</b>`).join(' · ');
+function aiBox(m) {
+  const can = m.by === MEID() || isNPP() || !isSR();
+  const rows = m.ai.map((d, i) => {
+    if (d.no) return '';
+    if (d.oid) { const o = ord(d.oid); const gone = d.undo || (o && (o.st === 'cancel' || o.st === 'del'));
+      return `<div class="aii ${gone ? 'off' : 'ok'}"><span class="aic">🤖</span><div><b>${gone ? 'Đã huỷ' : 'Đã lên đơn'} <button class="ref" data-a="open" data-id="${esc(d.oid)}">${esc(d.oid)}</button></b> · ${esc(o ? (o.out ? outName(o.out) : o.on || d.name) : d.name)}<div class="sm">${lsTxt(d.L)}${d.skip && d.skip.length ? ` <span class="red-t">· bỏ qua ${esc(d.skip.join(', '))}</span>` : ''}</div></div>
+        ${!gone && o && o.via === 'ai' && (o.st === 'pend' || o.st === 'blk') && (o.by === MEID()) ? `<button class="lnk sm" data-a="aiUndo" data-id="${esc(d.oid)}">Nhận sai? Huỷ</button>` : ''}</div>`; }
+    return `<div class="aii lo"><span class="aic">🤖</span><div><b>Có phải đơn?</b> ${esc(d.name || 'chưa rõ outlet')}<div class="sm">${lsTxt(d.L)}${d.skip && d.skip.length ? ` <span class="red-t">· chưa hiểu ${esc(d.skip.join(', '))}</span>` : ''}</div>
+      ${can ? `<div class="aiq">${(d.cands || []).map(c => `<button data-a="aiPick" data-n="${m.n}" data-i="${i}" data-out="${esc(c[0])}">${esc(c[1])}<small>${esc(c[2] || c[0])}</small></button>`).join('')}${d.name ? `<button data-a="aiPick" data-n="${m.n}" data-i="${i}" data-out="" class="new">＋ Outlet mới “${esc(d.name)}”</button>` : ''}<button data-a="aiNo" data-n="${m.n}" data-i="${i}" class="no">Không phải đơn</button></div>` : '<div class="sm mu">chờ người gửi xác nhận</div>'}</div></div>`; }).join('');
+  return rows ? `<div class="aib">${rows}</div>` : '';
+}
+on('aiPick', async el => { const r = await act('aiPick', { n: +el.dataset.n, i: +el.dataset.i, out: el.dataset.out }, x => 'Đã lên đơn ' + x.id); if (r) paintMsgs(); });
+on('aiNo', async el => { const r = await act('aiNo', { n: +el.dataset.n, i: +el.dataset.i }); if (r) paintMsgs(); });
+on('aiUndo', async el => { if (!confirm('Huỷ đơn ' + el.dataset.id + ' do AI nhận sai?')) return; const r = await act('aiUndo', { id: el.dataset.id }, 'Đã huỷ đơn'); if (r) paintMsgs(); });
+/* xem trước khi gửi: gõ tin như bình thường, app cho biết sẽ thành đơn nào */
+function aiPreview(v) {
+  if (!canOrder() || !v.trim() || v.startsWith('/')) return '';
+  const pool = isSR() ? S.OUTS.filter(o => o[3] === S.ME.who && !o[4]) : S.OUTS.filter(o => !o[4]);
+  let D = []; try { D = SM.detect(v, pool, isSR() ? S.ME.who : null); } catch (_) { return ''; }
+  if (!D.length) return '';
+  return `<div class="aip"><span class="aic">🤖</span>${D.map(d => `<span class="pv ${d.conf === 'hi' && isSR() ? 'hi' : ''}"><b>${esc(d.conf === 'hi' && d.out ? (S.outById[d.out] || [])[1] || d.name : (d.name || '?'))}</b> ${Object.entries(d.L).map(([k, q]) => `${fmt(q)} ${k}`).join(', ')}${d.conf === 'hi' && isSR() ? ' ✓' : ' ?'}</span>`).join('')}<span class="mu sm">${D.some(d => d.conf === 'hi') && isSR() ? 'Gửi là tự lên đơn' : 'Gửi xong bấm xác nhận'}</span></div>`;
 }
 
 /* ---------- vấn đề ---------- */
@@ -128,7 +153,7 @@ function best(g) {
 }
 function smartUI() {
   const i = $('#msgIn'), g = $('#gh'), p = $('#smp'); if (!i) return; const v = i.value; let ghost = '', chips = '', pv = '';
-  if (!canOrder() || !v.startsWith('/')) { g.innerHTML = ''; if (!p.querySelector('[data-a=cmd],[data-a=newIss],[data-a=pickWho]')) { p.innerHTML = ''; p.classList.remove('on'); } return; }
+  if (!canOrder() || !v.startsWith('/')) { g.innerHTML = ''; const ap = aiPreview(v); if (ap) { p.innerHTML = ap; p.classList.add('on'); } else if (!p.querySelector('[data-a=cmd],[data-a=newIss],[data-a=pickWho]')) { p.innerHTML = ''; p.classList.remove('on'); } return; }
   if (!CMD.test(v)) { const n = SM.norm(v.slice(1)); if ('len don'.startsWith(n) || 'ld'.startsWith(n)) { ghost = v.length < FULL.length ? FULL.slice(v.length).trimEnd() + ' [tên outlet] [số thùng] [SKU]' : ''; chips = `<button data-a="cmd">/lên đơn</button><span class="mu sm">Tab để chọn</span>`; } }
   else {
     const body = v.replace(CMD, ''), sp = /\s$/.test(v); const G = SM.parse(body); const L = G[G.length - 1];
@@ -177,6 +202,8 @@ document.addEventListener('input', e => { if (e.target.id === 'msgIn') { S.UI.dr
 document.addEventListener('keydown', e => {
   const t = e.target; if (t.id !== 'msgIn' && t.id !== 'thIn') return;
   if (e.key === 'Tab' && !e.shiftKey && t.id === 'msgIn') { const b = $('#smp .chs button'); if (b) { e.preventDefault(); b.click(); } return; }
+  /* 09/12 · điện thoại (màn cảm ứng): Enter = xuống dòng, bấm nút Gửi mới gửi. Máy tính: Enter gửi, Shift+Enter xuống dòng */
+  if (e.key === 'Enter' && (document.body.classList.contains('mob') || matchMedia('(pointer:coarse)').matches)) return;
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (t.id === 'msgIn') sendMsg(); else $('#sh [data-a=sendTh],#sh [data-a=sendIssTh]')?.click(); }
 });
 export function refreshChat() { if (!$('#chat')) return; paintList(); paintMsgs(); }

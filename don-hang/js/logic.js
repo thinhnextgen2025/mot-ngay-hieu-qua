@@ -90,6 +90,15 @@
     o.log.push([at, txt]); reply(st, 'o:' + id, convOf(st, o.who), 'sys', txt, at);
     if (all && !was) post(st, convOf(st, o.who), 'sys', 'sys', { txt: `✓ ${idName(st, by)} đã key đơn ${id} lên hệ thống`, oid: id }, at);
     return {}; }
+  /* 09/12 · Sales sửa đơn đỏ (bị chặn / NPP trả ra) rồi gửi lại chính đơn đó. NPP đã gửi lại đơn này (o.re) thì khoá. */
+  function srEdit(st, id, lines, by, at) { const o = st.orders.find(x => x.id === id); if (!o) return { err: 'Không thấy đơn' };
+    if (o.st !== 'blk' && o.st !== 'rej') return { err: 'Chỉ sửa được đơn đỏ (bị chặn hoặc NPP trả lại)' }; if (o.re) return { err: 'NPP đã gửi lại đơn này thành ' + o.re };
+    const c = check(st, o.who, lines); if (!c.lines.length) return { err: 'Đơn chưa có SKU nào' };
+    const old = o.lines.map(l => l.sku + ' ' + l.q).join(', '); const was = o.st;
+    o.lines = c.lines.map(l => ({ sku: l.sku, q: l.q, q0: l.q, r: 0, cc: l.cc, kc: l.kc, why: l.why })); o.st = c.ok ? 'pend' : 'blk'; o.at3 = at; if (was === 'rej') { o.why0 = o.why; o.why = null; }
+    const nw = o.lines.map(l => l.sku + ' ' + l.q).join(', ');
+    const txt = `${idName(st, by)} sửa đơn: ${old} → ${nw} · ${c.ok ? 'gửi lại, chờ NPP duyệt' : 'vẫn vượt số chia/kho, còn chặn'}`;
+    o.log.push([at, txt]); reply(st, 'o:' + id, convOf(st, o.who), by, txt, at); return { st: o.st }; }
   /* 09/12 · Sales xoá đơn rác: chỉ đơn đã bị NPP từ chối hoặc bị chặn (đơn đã trả về sales). Xoá mềm: st = 'del', không ảnh hưởng số chia/kho */
   function del(st, id, by, at) { const o = st.orders.find(x => x.id === id); if (!o) return { err: 'Không thấy đơn' };
     if (o.st !== 'rej' && o.st !== 'blk') return { err: 'Chỉ xoá được đơn bị từ chối hoặc bị chặn' };
@@ -107,5 +116,5 @@
   function newIssue(st, x, at) { const v = Object.assign({ id: 'V' + st.iseq++, st: 'open', at }, x); st.issues.push(v); post(st, x.cv, x.by, 'iss', { iid: v.id }, at); return v; }
   function setIssue(st, id, s, by, at) { const v = st.issues.find(x => x.id === id); if (!v) return { err: 'Không thấy vấn đề' }; v.st = s;
     reply(st, 'i:' + id, v.cv, 'sys', `${idName(st, by)} chuyển sang “${IST[s]}”`, at); if (s === 'done') post(st, v.cv, 'sys', 'sys', { txt: `✓ ${idName(st, by)} đã xử lý xong: ${v.title}`, iid: id }, at); return {}; }
-  return { CONVS, KINDS, IST, fmt, PK, pn, convOf, isFree, idName, agg, check, post, reply, place, reject, approve, cancel, giveBack, kreq, key, note, del, fin, newIssue, setIssue };
+  return { CONVS, KINDS, IST, fmt, PK, pn, convOf, isFree, idName, agg, check, post, reply, place, reject, approve, cancel, giveBack, kreq, key, note, del, srEdit, fin, newIssue, setIssue };
 });

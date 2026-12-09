@@ -5,11 +5,11 @@
     .replace(/(\d)([a-z])/g, '$1 $2').replace(/([a-z])(\d)/g, '$1$2').replace(/[^a-z0-9.\n]+/g, ' ').replace(/[ ]+/g, ' ').trim();
 
   /* mã SKU gõ thẳng */
-  const CODE = { hs25: 'HS25', hs2: 'HS25', hs: 'HS25', hsc: 'HSC', lmc: 'LMC', ts25: 'TS25', ts2: 'TS25', tss: 'TSS', tc25: 'TC25', tc2: 'TC25', tcs: 'TCS', bix: 'BIX', bvc: 'BVC', l35: 'L35', lb3: 'L35', lb355: 'L35', lsc: 'LSC' };
+  const CODE = { hs25: 'HS25', hs2: 'HS25', hs: 'HS25', hsc: 'HSC', lmc: 'LMC', ts25: 'TS25', ts2: 'TS25', tss: 'TSS', tc25: 'TC25', tc2: 'TC25', tcs: 'TCS', bix: 'BIX', bvc: 'BVC', l35: 'L35', lb3: 'L35', lb355: 'L35', lb: 'L35', lsc: 'LSC' };
   /* từ → nghĩa. b = nhãn, c = màu, s = cỡ (25 | 33 | chai) */
   const ALIAS = {
     heineken: { b: 'ken' }, ken: { b: 'ken' }, hnk: { b: 'ken' }, heniken: { b: 'ken' }, keng: { b: 'ken' },
-    tiger: { b: 'tiger' }, ti: { b: 'tiger' }, go: { b: 'tiger' }, tigo: { b: 'tiger' }, tai: { b: 'tiger' }, tg: { b: 'tiger' },
+    tiger: { b: 'tiger' }, tieger: { b: 'tiger' }, tiegr: { b: 'tiger' }, tigr: { b: 'tiger' }, tigre: { b: 'tiger' }, tigher: { b: 'tiger' }, ti: { b: 'tiger' }, go: { b: 'tiger' }, tigo: { b: 'tiger' }, tai: { b: 'tiger' }, tg: { b: 'tiger' },
     bivina: { b: 'bix' }, biavina: { b: 'bix' }, bivi: { b: 'bix' },
     larue: { b: 'larue' }, laru: { b: 'larue' }, lru: { b: 'larue' }, ru: { b: 'larue' },
     bac: { c: 'bac' }, silver: { c: 'bac' }, crystal: { c: 'bac' }, smooth: { c: 'bac' }, trang: { c: 'bac' },
@@ -37,6 +37,8 @@
     if (!s && lonBig) s = '33';
     if (!b) { if (c === 'nau') b = 'tiger'; else if (ctx.b) { b = ctx.b; } else if (c === 'bac' && s === 'chai') b = 'larue'; }
     if (!b && s === 'chai') b = 'larue';
+    if (b === 'larue' && s === '25' && !words.some(w => ALIAS[w] && ALIAS[w].b)) { b = 'tiger'; guess.push('Tiger?'); }   /* 09/12 · 'bạc nhí' sau dòng Larue = Tiger bạc lùn */
+    if (!b && c === 'bac') { b = 'tiger'; guess.push('Tiger?'); }
     if (!b) return { sku: null, miss: 'Chưa rõ nhãn (Ken, Tiger, Larue, Bivina…)' };
     if (b === 'bix') return { sku: 'BIX', guess, b };
     if (b === 'larue') {
@@ -65,6 +67,7 @@
     const w = words[i]; if (!/^\d{1,5}$/.test(w)) return false;
     const nx = words[i + 1] || '', pv = words[i - 1] || '';
     if (['t', 'th', 'thung'].includes(nx)) return +w > 0;
+    if (nx === 'k' && (CODE[words[i + 2]] || ALIAS[words[i + 2]])) return +w > 0;   /* 09/12 · "30k LB" = 30 két */
     if (['ml', 'cl', 'k', 'ngan', 'nghin', 'd', 'dong', 'tr', 'trieu', '%'].includes(nx)) return false;
     if (['25', '33', '250', '330', '355'].includes(w) && (ALIAS[pv] || (CODE[pv] && !/\d/.test(pv)) || pv === 'ru' || pv === 'lon') && !(CODE[nx] || ALIAS[nx])) return false;
     return +w > 0;
@@ -72,6 +75,7 @@
 
   /* 1 đoạn "tên outlet + các dòng hàng" */
   const FILL = ['ban', 'cho', 'giao', 'tiec', 'don', 'len', 'bo', 'sung', 'them', 'gui', 'lay', 'dat', 'khach', 'hang', 'a', 'e', 'nhe'];
+  const TAIL = ['them', 'bo', 'sung', 'nua', 'nha', 'nhe', 'a', 'e'];
   const isSkuW = w => !!(CODE[w] || ALIAS[w]) || w === 'la' || w === 'ru';
   function one(text, ctx) {
     let ph = ''; text = String(text).replace(/(?<!\d)(?:\+?84|0)\d(?:[ .]?\d){8}(?!\d)/, m => { ph = m.replace(/\D/g, ''); return ' '; });
@@ -81,6 +85,19 @@
     let pre = []; while (outWords.length && isSkuW(outWords[outWords.length - 1]) && !(outWords.length === 1 && false)) pre.unshift(outWords.pop());
     if (pre.length && !pre.some(w => CODE[w] || (ALIAS[w] && ALIAS[w].b))) { outWords = outWords.concat(pre); pre = []; }   // "Út Nhỏ" không phải SKU
     while (outWords.length && FILL.includes(outWords[0])) outWords.shift();
+    while (outWords.length && TAIL.includes(outWords[outWords.length - 1])) outWords.pop();
+    /* 09/12 · kiểu "Minh Tâm: ken bạc cao 10t, nâu nhí 10t" (tên SKU trước, số sau) */
+    if (pre.some(w => CODE[w] || (ALIAS[w] && ALIAS[w].b))) {
+      const W = pre.concat(words.slice(k)), lines = []; let acc = [], lb = ctx && ctx.b;
+      for (let x = 0; x < W.length; x++) {
+        if (isQty(W, x)) { const q = +W[x]; if (['t', 'th', 'thung', 'k'].includes(W[x + 1])) x++;
+          const ws = acc.filter(w => !STOP.has(w) || w === 'lon'); if (!ws.length) { acc = []; continue; }
+          const r = sku(ws, { b: lb }); if (r.b) lb = r.b; lines.push({ q, words: acc.join(' '), sku: r.sku, guess: r.guess || [], miss: r.miss || null }); acc = []; }
+        else acc.push(W[x]);
+      }
+      const outlet = outWords.join(' ').trim();
+      return { outlet, name: outlet, ph, lines, b: lb };
+    }
     const lines = []; let i = k, lastB = ctx && ctx.b, extra = [];
     while (i < words.length) {
       const q = +words[i]; let j = i + 1; const seg = [];
@@ -104,25 +121,37 @@
   /* cả tin: nhiều outlet (dòng "17. Diễm 30 lmc", hoặc dòng tên rồi các dòng hàng) */
   function parse(text) {
     const raw = String(text || '').replace(/^\s*\/\s*(l[eê]n\s*đ[oơ]n|len\s*don|ld|don)\b/i, '').trim();
-    const L = raw.split(/\n+/).map(s => s.trim()).filter(Boolean);
+    /* 09/12 · mỗi dòng / mỗi đoạn sau dấu phẩy bắt đầu bằng TÊN (không phải số, không phải SKU) và có số thùng = 1 đơn mới */
+    const L = [];
+    for (const ln of raw.split(/\n+/).map(s => s.trim()).filter(Boolean)) {
+      const P = ln.split(/\s*[,;]\s*|(?<!(?:^|\s)\d{1,3})\.\s+(?=[^\d\s])|\s+[-–]\s+(?=[^\d\s])/).filter(Boolean);
+      let cur = P[0] || '';
+      for (const p of P.slice(1)) { const ws = norm(p).split(' ').filter(Boolean); const name = ws[0] && !/^\d/.test(ws[0]) && !isSkuW(ws[0]) && !STOP.has(ws[0]);
+        if (name && ws.some((w, i) => isQty(ws, i)) && !ws.slice(0, ws.findIndex((w, i) => isQty(ws, i))).every(w => isSkuW(w) || STOP.has(w))) { L.push(cur); cur = p; } else cur += ', ' + p; }
+      L.push(cur);
+    }
     const groups = []; let cur = null;
+    const PH = /(?<!\d)(?:\+?84|0)\d(?:[ .]?\d){8}(?!\d)/;
     for (let line of L) {
-      const n = norm(line), ws = n.split(' ');
+      const n = norm(line.replace(PH, ' ')), ws = n.split(' ');
       let numbered = /^\d+\s*[.)]/.test(line);
       if (!numbered && /^\d+\s+\S/.test(line) && ws[1] && !isSkuW(ws[1]) && !STOP.has(ws[1]) && ws.slice(2).some((w, i) => isQty(ws, i + 2))) { numbered = true; line = line.replace(/^\d+\s+/, '1. '); }
       const hasQty = ws.some((w, i) => isQty(ws, i));
       const startsQty = isQty(ws, 0);
+      if (cur && !hasQty && !numbered && !cur.hasQ) { (cur.notes = cur.notes || []).push(line); continue; }   /* 09/12 · dòng thông tin sau tên (CCCD, SĐT, tên người nhận) */
       if (!cur || numbered || (!startsQty)) { cur = { text: line }; groups.push(cur); }
       else cur.text += '\n' + line;
+      if (hasQty) cur.hasQ = true;
       if (!hasQty && !numbered) cur.header = true;
     }
     const out = []; let ctx = {};
-    for (const g of groups) { const raw = g.text.replace(/^\d+\s*[.)]\s*/, ''); const r = one(raw, ctx); r.raw = raw; ctx = { b: r.b }; if (r.outlet || r.lines.length) out.push(r); }
+    for (const g of groups) { const raw = g.text.replace(/^\d+\s*[.)]\s*/, ''); const r = one(raw, ctx); r.raw = raw + (g.notes ? '\n' + g.notes.join('\n') : ''); ctx = { b: r.b };
+      if (g.notes) { r.note = g.notes.join(' · '); if (!r.ph) { const m = r.note.match(/(?<!\d)(?:\+?84|0)\d(?:[ .]?\d){8}(?!\d)/); if (m) r.ph = m[0].replace(/\D/g, ''); } } if (r.outlet || r.lines.length) out.push(r); }
     return out;
   }
 
   /* gợi ý outlet: OUTS = [[code, name, ward, sr]] ; who = SR đang lên (ưu tiên tuyến mình) */
-  function outlets(q, OUTS, who, n) {
+  function outlets(q, OUTS, who, n, raw) {
     const t = norm(q).split(' ').filter(Boolean); if (!t.length) return [];
     const res = [];
     for (const o of OUTS) {
@@ -139,7 +168,29 @@
       sc -= Math.min(10, Math.abs(name.length - t.join(' ').length) / 3);
       res.push([sc, o]);
     }
-    return res.sort((a, b) => b[0] - a[0]).slice(0, n || 6).map(x => x[1]);
+    res.sort((a, b) => b[0] - a[0]); return raw ? res.slice(0, n || 6) : res.slice(0, n || 6).map(x => x[1]);
+  }
+
+  /* 09/12 · AI mini: tin chat thường (không cần /lên đơn) → các đơn nhận diện được.
+     conf 'hi' = outlet khớp chắc (trùng tên / cả cụm) và mọi dòng có SKU → tự lên đơn; 'lo' = cần sales bấm xác nhận. */
+  const ASK = /\?|\b(khong|ko|k|chua|sao|nao|bao nhieu|may|mấy|ai)\s*$/;
+  function detect(text, OUTS, who) {
+    const t = String(text || '').trim(); if (!t || t.startsWith('/')) return [];
+    if (ASK.test(norm(t).split('\n').pop()) && !/\n/.test(t)) return [];      // câu hỏi 1 dòng: không phải đơn
+    const G = parse(t), res = [];
+    for (const g of G) {
+      const ok = g.lines.filter(l => l.sku), bad = g.lines.filter(l => !l.sku);
+      if (!ok.length) continue;
+      const L = {}; for (const l of ok) L[l.sku] = (L[l.sku] || 0) + l.q;
+      const C = g.outlet ? outlets(g.outlet, OUTS, who, 3, true) : [];
+      const top = C[0], sec = C[1];
+      const sure = top && ((norm(top[1][1]) === norm(g.outlet) && (!sec || norm(sec[1][1]) !== norm(g.outlet))) || (top[0] >= 80 && (!sec || sec[0] < top[0] - 8)));
+      const unk = bad.filter(l => !/không có trong danh sách/.test(l.miss || ''));
+      res.push({ raw: g.raw, name: g.name || g.outlet, ph: g.ph || '', note: g.note || '', L, skip: bad.map(l => `${l.q} ${l.words.trim()}${l.miss ? ' (' + l.miss + ')' : ''}`),
+        guess: ok.filter(l => l.guess && l.guess.length).map(l => l.sku), out: sure ? top[1][0] : '', cands: C.map(x => [x[1][0], x[1][1], x[1][2] || '']),
+        conf: sure && !unk.length ? 'hi' : 'lo' });
+    }
+    return res;
   }
 
   /* gợi ý SKU theo chữ đang gõ (từ cuối có thể gõ dở) */
@@ -163,5 +214,5 @@
     if (done.length === ws.length && ex.sku && L.includes(ex.sku)) L = [ex.sku].concat(L.filter(k => k !== ex.sku));
     return L.slice(0, 6);
   }
-  return { norm, parse, one, sku, outlets, skus, isQty, LABEL, ALIAS, CODE };
+  return { norm, parse, one, sku, outlets, skus, isQty, detect, LABEL, ALIAS, CODE };
 });
