@@ -1,7 +1,7 @@
 /* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
-import { reload } from './core.js?v=202612090723';
-import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090723';
-import { card } from './card.js?v=202612090723';
+import { reload } from './core.js?v=202612090726';
+import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090726';
+import { card } from './card.js?v=202612090726';
 
 /* 09/12 · ẩn thông báo hệ thống về đơn (duyệt/báo key/đã key…) và đơn đã xoá: thẻ đơn đã hiện trạng thái */
 /* 09/12 · đơn AI tự lên: thẻ đơn nằm luôn trong tin nhắn gốc, ẩn thẻ đơn rời cho đỡ rối */
@@ -114,7 +114,7 @@ function msg(m) {
   if (m.t === 'iss') return `<div class="m ${me ? 'me' : ''}">${me ? '' : av(m.by)}${issCard(m.iid)}</div>`;
   const atMe = !me && m.txt && atMine(m.txt);
   return `<div class="m ${me ? 'me' : ''}${m.pin ? ' pinned' : ''}" data-n="${m.n}">${me ? '' : av(m.by)}<div class="bw"><div class="bb${atMe ? ' atme' : ''}" ${m.tmp ? '' : `data-lp="${m.n}"`}>${me ? '' : `<span class="nm">${esc(idName(m.by))}</span>`}${m.pin ? '<span class="pn">📌</span>' : ''}<p>${linkify(m.txt)}</p>${m.ai ? aiBox(m) : ''}<span class="t">${when(m.at)}${m.tmp ? ' · <i class="snd">đang gửi…</i>' : ''}</span></div>
-   ${m.tmp ? '' : rxRow(m) + thChip(m)}</div>${m.tmp ? '' : mtb(m)}</div>`;
+   ${m.tmp ? '' : rxRow(m) + thChip(m) + mtb(m)}</div></div>`;
 }
 
 /* ---------- 09/12 · AI mini: đơn nhận diện từ tin chat thường ---------- */
@@ -267,3 +267,6 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (t.id === 'msgIn') sendMsg(); else $('#sh [data-a=sendTh],#sh [data-a=sendIssTh],#sh [data-a=sendMTh]')?.click(); }
 });
 export function refreshChat() { if (!$('#chat')) return; paintList(); paintMsgs(); }
+/* thanh cảm xúc: nếu bên cạnh không đủ chỗ thì nổi lên góc trên tin nhắn */
+document.addEventListener('mouseover', e => { const w = e.target.closest && e.target.closest('#ms .bw'); if (!w || w.dataset.mq) return; w.dataset.mq = 1; const ms = document.getElementById('ms'); if (!ms) return;
+  const r = w.getBoundingClientRect(), R = ms.getBoundingClientRect(), me = !!w.closest('.m.me'); const room = me ? r.left - R.left : R.right - r.right; w.classList.toggle('mtop', room < 175); });

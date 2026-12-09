@@ -487,3 +487,10 @@ b.at{color:#1F6FD1;font-weight:600}
 .thr .tm{display:flex;gap:9px;padding:8px 2px;border-bottom:1px solid #F0F2F0}.thr .tm>div{min-width:0;flex:1}
 @media (max-width:760px){.bb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.mtb{display:none!important}}
 .thc .av+b,.thc .av+.av+b,.thc b{margin-left:10px}.thc .av:first-child{margin-left:0}
+
+/* 09/12 · thanh cảm xúc nằm sát bên tin nhắn (phải tin người khác, trái tin của mình) */
+.bw{position:relative}
+.mtb{top:2px;right:auto;left:calc(100% + 6px);white-space:nowrap}.m.me .mtb{left:auto;right:calc(100% + 6px)}
+.mtb::before{content:'';position:absolute;top:0;bottom:0;left:-10px;width:10px}.m.me .mtb::before{left:auto;right:-10px}
+@media (hover:hover){.m:hover>.mtb{display:none}.bw:hover>.mtb{display:flex}}
+.bw.mtop>.mtb{top:-16px;left:auto;right:6px}.m.me .bw.mtop>.mtb{right:auto;left:6px}
