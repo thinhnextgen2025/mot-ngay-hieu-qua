@@ -1,7 +1,7 @@
 /* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
-import { reload } from './core.js?v=202612090737';
-import { A, S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090737';
-import { card } from './card.js?v=202612090737';
+import { reload } from './core.js?v=202612090741';
+import { A, S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090741';
+import { card } from './card.js?v=202612090741';
 
 /* 09/12 · ẩn thông báo hệ thống về đơn (duyệt/báo key/đã key…) và đơn đã xoá: thẻ đơn đã hiện trạng thái */
 /* 09/12 · đơn AI tự lên: thẻ đơn nằm luôn trong tin nhắn gốc, ẩn thẻ đơn rời cho đỡ rối */
@@ -284,21 +284,24 @@ document.addEventListener('click', e => { const t = e.target; if (!t.closest) re
 
 /* 09/12 · kiểu Telegram (điện thoại): nhấn giữ tin → nền tối, tin nổi lên, hàng cảm xúc phía trên, danh sách thao tác phía dưới */
 const isTouch = () => document.body.classList.contains('mob') || matchMedia('(pointer:coarse)').matches;
-const SV = p => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
+const SV = p => `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
 const ICX = { reply: SV('<path d="M10 9V5l-7 7 7 7v-4.1c5 0 8.5 1.6 11 5.1-1-5-4-10-11-11z"/>'), copy: SV('<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/>'),
   pin: SV('<path d="M9 3h6l-1 6 4 4H6l4-4z"/><path d="M12 13v8"/>'), iss: SV('<circle cx="12" cy="12" r="9"/><path d="M12 7v6M12 16.5v.5"/>'), at: SV('<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>'),
   del: SV('<path d="M3 6h18M8 6V4h8v2M6 6l1 15h10l1-15M10 11v6M14 11v6"/>') };
 function ctxMenu(bb) { const n = +bb.dataset.lp; const m = S.ST.msgs.find(x => x.n === n); if (!m) return; closeCtx(true);
   const me = m.by === MEID(), canRec = (me || (!isSR() && !isNPP())) && !(m.ai || []).some(d => d.oid);
-  const items = [['mth', 'reply', 'Trả lời theo chủ đề'], ['mcopy', 'copy', 'Sao chép'], ['pin', 'pin', m.pin ? 'Bỏ ghim' : 'Ghim'], ['mkIss', 'iss', 'Tạo vấn đề cần xử lý'], ...(!me && m.by !== 'sys' ? [['matReply', 'at', 'Nhắc ' + idName(m.by)]] : []), ...(canRec ? [['recall', 'del', 'Thu hồi', 'r']] : [])];
-  const r = bb.getBoundingClientRect(), W = innerWidth, Hh = innerHeight, RH = 58, MH = items.length * 50 + 12, G = 8;
-  let top = r.top, h = r.height; const maxH = Hh - RH - MH - G * 4; if (h > maxH) h = Math.max(80, maxH);
-  if (top - RH - G < 12) top = 12 + RH + G; if (top + h + G + MH > Hh - 12) top = Math.max(12 + RH + G, Hh - 12 - MH - G - h);
+  const items = [['mth', 'reply', 'Trả lời'], ['mcopy', 'copy', 'Sao chép'], ['pin', 'pin', m.pin ? 'Bỏ ghim' : 'Ghim'], ['mkIss', 'iss', 'Tạo vấn đề'], ...(!me && m.by !== 'sys' ? [['matReply', 'at', 'Nhắc ' + idName(m.by)]] : []), ...(canRec ? [['recall', 'del', 'Thu hồi', 'r']] : [])];
+  const r = bb.getBoundingClientRect(), W = innerWidth, Hh = innerHeight, RH = 46, MH = items.length * 41 + 10, G = 6;
+  /* tin nằm yên tại chỗ: cảm xúc trên + menu dưới; thiếu chỗ dưới thì menu lên trên, cảm xúc xuống dưới; chỉ dời tin khi cả hai đều không đủ */
+  let top = r.top, h = r.height, flip = false; const up = r.top - 12, dn = Hh - 12 - r.bottom;
+  if (up >= RH + G && dn >= MH + G) flip = false; else if (up >= MH + G && dn >= RH + G) flip = true;
+  else { const maxH = Hh - RH - MH - G * 4; if (h > maxH) h = Math.max(80, maxH); if (top - RH - G < 12) top = 12 + RH + G; if (top + h + G + MH > Hh - 12) top = Math.max(12 + RH + G, Hh - 12 - MH - G - h); }
+  const rTop = flip ? top + h + G : top - RH - G, mTop = flip ? top - G - MH : top + h + G;
   const right = me, x = right ? W - r.right : r.left;
   const el = document.createElement('div'); el.id = 'mctx'; el.innerHTML = `<div class="mcv" data-x="1"></div>
-   <div class="mcr" style="top:${top - RH - G}px;${right ? 'right' : 'left'}:${Math.max(8, Math.min(x, W - 320))}px">${RX.map(e => `<button data-cx="react" data-e="${e}" class="${((m.rx || {})[e] || []).includes(MEID()) ? 'on' : ''}">${e}</button>`).join('')}</div>
+   <div class="mcr" style="top:${rTop}px;${right ? 'right' : 'left'}:${Math.max(8, Math.min(x, W - 270))}px">${RX.map(e => `<button data-cx="react" data-e="${e}" class="${((m.rx || {})[e] || []).includes(MEID()) ? 'on' : ''}">${e}</button>`).join('')}</div>
    <div class="mcb ${me ? 'me' : ''}" style="top:${top}px;${right ? 'right' : 'left'}:${x}px;width:${r.width}px;max-height:${h}px">${bb.outerHTML.replace(/data-lp="\d+"/, '')}</div>
-   <div class="mcm" style="top:${top + h + G}px;${right ? 'right' : 'left'}:${Math.max(8, Math.min(x, W - 250))}px">${items.map(([a, ic, t, c]) => `<button data-cx="${a}" class="${c || ''}">${ICX[ic]}<span>${esc(t)}</span></button>`).join('')}</div>`;
+   <div class="mcm ${flip ? 'up' : ''}" style="top:${mTop}px;${right ? 'right' : 'left'}:${Math.max(8, Math.min(x, W - 210))}px">${items.map(([a, ic, t, c]) => `<button data-cx="${a}" class="${c || ''}">${ICX[ic]}<span>${esc(t)}</span></button>`).join('')}</div>`;
   el.dataset.n = n; document.body.append(el); requestAnimationFrame(() => el.classList.add('on'));
 }
 function closeCtx(now) { const el = document.getElementById('mctx'); if (!el) return; if (now) { el.remove(); return; } el.classList.remove('on'); setTimeout(() => el.remove(), 140); }
