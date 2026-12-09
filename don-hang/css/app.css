@@ -521,3 +521,4 @@ b.at{color:#1F6FD1;font-weight:600}
 #mctx .mcm button.r{border-top:1px solid #EDF0EE;margin-top:4px}
 .bb.rec{background:#F4F6F5!important;border-style:dashed}.bb.rec p{color:var(--mu)}
 #mctx .mcb.me .bb{background:#DDF0E3;border-color:#C9E5D2;border-radius:16px 16px 4px 16px}
+#mctx,#mctx *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}

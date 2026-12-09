@@ -1,7 +1,7 @@
 /* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
-import { reload } from './core.js?v=202612090734';
-import { A, S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090734';
-import { card } from './card.js?v=202612090734';
+import { reload } from './core.js?v=202612090737';
+import { A, S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090737';
+import { card } from './card.js?v=202612090737';
 
 /* 09/12 · ẩn thông báo hệ thống về đơn (duyệt/báo key/đã key…) và đơn đã xoá: thẻ đơn đã hiện trạng thái */
 /* 09/12 · đơn AI tự lên: thẻ đơn nằm luôn trong tin nhắn gốc, ẩn thẻ đơn rời cho đỡ rối */
@@ -90,7 +90,7 @@ on('react', async el => { const n = +el.dataset.n, e = el.dataset.e; const m = S
   m.rx = m.rx || {}; const a = m.rx[e] = m.rx[e] || []; const i = a.indexOf(MEID()); if (i >= 0) a.splice(i, 1); else a.push(MEID()); if (!a.length) delete m.rx[e];   /* hiện ngay, máy chủ ghi sau */
   if (el.dataset.close) closeSheet(); paintMsgs(); if (S.UI.open && S.UI.open.k === 'm') openTh(S.UI.open.n); await act('react', { n, e }); });
 on('mth', el => openTh(+el.dataset.n));
-on('mmore', el => msgMenu(+el.dataset.n));
+on('mmore', el => { const b = document.querySelector(`#ms [data-lp="${el.dataset.n}"]`); if (b) ctxMenu(b); });
 on('pin', async el => { closeSheet(); await act('pin', { n: +el.dataset.n }, 'Đã cập nhật ghim'); });
 on('mcopy', el => { const m = S.ST.msgs.find(x => x.n === +el.dataset.n); closeSheet(); if (m && navigator.clipboard) navigator.clipboard.writeText(m.txt || '').then(() => toast('Đã sao chép')); });
 on('matReply', el => { const m = S.ST.msgs.find(x => x.n === +el.dataset.n); closeSheet(); if (m) { const i = $('#msgIn'); setIn((i.value ? i.value.replace(/\s*$/, ' ') : '') + '@' + idName(m.by) + ' '); } });
