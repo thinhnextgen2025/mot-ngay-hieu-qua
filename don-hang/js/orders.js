@@ -1,6 +1,6 @@
 /* Đơn hàng theo vai trò: NPP = bảng 4 cột · SS/QL = tổng quan + bảng tra cứu · SR = đơn của tôi + số chia còn. */
-import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612090704';
-import { card, finLine, actions, noteLine } from './card.js?v=202612090704';
+import { S, T, esc, fmt, when, today, dshort, $, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612090710';
+import { card, finLine, actions, noteLine } from './card.js?v=202612090710';
 
 const F = () => S.UI.f;                     // bộ lọc: d (today|all), q (tìm), st
 /* 09/12 · lọc thời gian: Hôm nay (kèm đơn còn chờ xử lý) · Hôm qua · Cả tuần · chọn 1 ngày */
@@ -85,14 +85,14 @@ export function viewMine(main) {
     const one = ks.length === 1 ? ks[0] : null, fr = one && isFree(one);
     const kho = one ? A.kho[one].con : null;
     return `<tr class="${cls || ''}" ${one ? `data-a="cell" data-w="${esc(w)}" data-s="${esc(one)}"` : ''}><td class="nw"><b>${esc(lab)}</b></td>
-      <td class="n">${fr ? '<span class="mu">tự do</span>' : fmt(ch)}</td><td class="n mu">${dm ? fmt(dm) : '·'}</td><td class="n">${fmt(fr ? A.xuat[w][one] - A.tra[w][one] : da)}</td><td class="n">${gi || (fr && A.giu[w][one]) ? fmt(fr ? A.giu[w][one] : gi) : '<span class="mu">·</span>'}</td>
+      <td class="n">${fr ? '<span class="mu">tự do</span>' : fmt(ch)}</td><td class="n mu">${dm ? fmt(dm) : '·'}</td><td class="n">${fmt(fr ? A.xuat[w][one] - A.tra[w][one] : da)}</td><td class="n ${gi || (fr && A.giu[w][one]) ? 'amber-t' : ''}">${gi || (fr && A.giu[w][one]) ? '⏳' + fmt(fr ? A.giu[w][one] : gi) : '<span class="mu">·</span>'}</td>
       <td class="n big2 ${fr ? 'mu' : co < 0 ? 'red-t' : ch > 0 && co < ch * 0.1 ? 'amber-t' : 'green-t'}">${fr ? 'tự do' : fmt(co)}</td>
       <td class="n ${kho != null && kho <= 0 ? 'red-t' : 'mu'}">${kho == null ? '' : fmt(kho)}</td></tr>`; };
   const aa = SK.filter(s => AAK.includes(s.k)).map(s => s.k), bb = SK.filter(s => !AAK.includes(s.k)).map(s => s.k);
   main.innerHTML = `<div class="mhead"><div><h3 class="sec" style="margin:0">Số chia tuần ${S.ST.week ? dshort(S.ST.week.from) + '–' + dshort(S.ST.week.to) : ''} · NPP TG3</h3>
      <p class="mu sm" style="margin:4px 0 0">Còn được lên = Đầu kỳ − Bán trước app (DMS) − Đã duyệt − Đang chờ duyệt. Từ khi dùng app chỉ tính đơn NPP duyệt. Bấm 1 dòng để xem chi tiết.</p></div>
      <button class="btn p big-btn" data-a="newOrd">＋ Lên đơn</button></div>
-   <div class="tbw"><table class="tb sk"><thead><tr><th>SKU</th><th class="n">Đầu kỳ</th><th class="n">Bán trước app<br><span class="mu sm">DMS ${(() => { const d = S.ST.adj.filter(a => a.src === 'dms').map(a => a.at.slice(0, 10)).sort().pop(); return d ? 'đến ' + dshort(d) : ''; })()}</span></th><th class="n">Đã duyệt<br><span class="mu sm">trong app</span></th><th class="n">Đang chờ</th><th class="n">Còn được lên</th><th class="n">Kho NPP</th></tr></thead><tbody>
+   <div class="tbw fitw"><table class="tb sk fit"><thead><tr><th>SKU</th><th class="n">Đầu kỳ</th><th class="n">Bán trước app<br><span class="mu sm">DMS ${(() => { const d = S.ST.adj.filter(a => a.src === 'dms').map(a => a.at.slice(0, 10)).sort().pop(); return d ? 'đến ' + dshort(d) : ''; })()}</span></th><th class="n">Đã duyệt<br><span class="mu sm">trong app</span></th><th class="n">Chờ NPP duyệt</th><th class="n">Còn lên<br><span class="mu sm">sau khi duyệt hết</span></th><th class="n">Kho NPP</th></tr></thead><tbody>
    ${SK.map(s => row(s.k, [s.k])).join('')}${row('AA', aa, 'tot')}${row('BB', bb, 'tot')}${row('TỔNG', [...aa, ...bb], 'tot')}</tbody></table></div>
 `;
 }
@@ -106,8 +106,8 @@ function mMine(main, A, w) {
   const aa = SK.filter(s => AAK.includes(s.k)).map(s => s.k), bb = SK.filter(s => !AAK.includes(s.k)).map(s => s.k);
   const it = s => { const k = s.k, fr = isFree(k), ch = A.chia[w][k] + (DM[k] || 0), co = A.con(w, k), da = A.xuat[w][k] - A.tra[w][k], gi = A.giu[w][k], kho = A.kho[k].con;
     const cls = fr ? 'mu' : co < 0 ? 'red-t' : ch > 0 && co < ch * 0.1 ? 'amber-t' : 'green-t';
-    return `<button class="mk" data-a="cell" data-w="${esc(w)}" data-s="${esc(k)}"><span class="mk-k"><b>${esc(k)}</b><small>${fr ? 'tự do' : 'chia ' + fmt(ch)}${DM[k] ? ' · DMS ' + fmt(DM[k]) : ''}${da ? ' · duyệt ' + fmt(da) : ''}${gi ? ' · chờ ' + fmt(gi) : ''}</small></span>
-      <span class="mk-v ${cls}">${fr ? '—' : fmt(co)}<small>còn lên</small></span><span class="mk-kho ${kho <= 0 ? 'red-t' : ''}">${fmt(kho)}<small>kho</small></span></button>`; };
+    return `<button class="mk" data-a="cell" data-w="${esc(w)}" data-s="${esc(k)}"><span class="mk-k"><b>${esc(k)}</b><small>${fr ? 'tự do' : 'chia ' + fmt(ch)}${DM[k] ? ' · DMS ' + fmt(DM[k]) : ''}${da ? ' · duyệt ' + fmt(da) : ''}</small></span>${gi ? `<span class="mk-gi">⏳${fmt(gi)}<small>chờ duyệt</small></span>` : ''}
+      <span class="mk-v ${cls}">${fr ? '—' : fmt(co)}<small>${gi ? 'còn sau duyệt' : 'còn lên'}</small></span><span class="mk-kho ${kho <= 0 ? 'red-t' : ''}">${fmt(kho)}<small>kho</small></span></button>`; };
   main.innerHTML = `<div class="mh2"><b>Số chia tuần ${S.ST.week ? dshort(S.ST.week.from) + '–' + dshort(S.ST.week.to) : ''}</b><span class="mu sm">Bấm SKU xem chi tiết</span></div>
    <div class="mtot"><div><small>AA còn lên</small><b class="${sum(aa) < 0 ? 'red-t' : ''}">${fmt(sum(aa))}</b></div><div><small>BB còn lên</small><b class="${sum(bb) < 0 ? 'red-t' : ''}">${fmt(sum(bb))}</b></div><div><small>Tổng</small><b>${fmt(sum([...aa, ...bb]))}</b></div></div>
    <div class="mkl"><div class="mkh">AA</div>${SK.filter(s => AAK.includes(s.k)).map(it).join('')}<div class="mkh">BB</div>${SK.filter(s => !AAK.includes(s.k)).map(it).join('')}</div>`;
@@ -144,7 +144,7 @@ function noGrid(ks, lab) { return `<table class="tb noq2"><thead><tr><th>${lab}<
   return `<tr id="nor-${esc(k)}" class="${c.bad ? 'badr' : ''}">${c.html}<td class="n"><input class="qin" data-no="${esc(k)}" type="number" inputmode="numeric" min="0" value="${NO().L[k] || ''}"></td></tr>`; }).join('')}</tbody></table>`; }
 function noFoot() { const n = NO(); const ck = check(S.ME.who, n.L); const sum = f => ck.lines.filter(f).reduce((t, l) => t + l.q, 0);
   const aa = sum(l => AAK.includes(l.sku)), bb = sum(l => !AAK.includes(l.sku)), tot = aa + bb, bad = ck.lines.filter(l => l.why.length).map(l => l.sku);
-  const msg = !n.out ? 'Chọn outlet bên trái' : !tot ? 'Nhập số thùng' : ck.ok ? 'Đủ số chia và kho · NPP duyệt rồi mới trừ' : `Vượt số chia/kho: ${bad.join(', ')} · gửi vẫn được nhưng đơn bị chặn`;
+  const msg = !n.out ? 'Chọn outlet bên trái' : !tot ? 'Nhập số thùng' : ck.ok ? 'Đủ số chia và kho · NPP duyệt rồi mới trừ' : `Vượt số chia/kho: ${bad.join(', ')} · gửi vẫn được, đơn đỏ chờ NPP quyết (duyệt thì số âm)`;
   return `<div class="nop-sum"><span>AA <b>${fmt(aa)}</b></span><span>BB <b>${fmt(bb)}</b></span><span>Tổng <b>${fmt(tot)}</b> thùng</span></div><span class="sm ${ck.ok && n.out ? 'green-t' : tot && n.out ? 'red-t' : 'mu'}">${esc(msg)}</span>
     <button class="btn" data-a="noClose">Huỷ</button><button class="btn p" data-a="noSend" ${!tot || !n.out ? 'disabled' : ''}>Gửi đơn cho NPP</button>`; }
 function noPaint() { const el = PAN(); if (!el) return; const ks = S.ST.skus.map(s => s.k).filter(k => !isFree(k) || NO().L[k]);
@@ -173,7 +173,7 @@ document.addEventListener('keydown', e => { const p = PAN(); if (!p || p.hidden)
   if (t.id === 'noQ') { e.preventDefault(); const b = p.querySelector('.olist button[data-a=noOut]'); if (b) A.noOut(b); }
   else if (t.dataset && t.dataset.no) { e.preventDefault(); const L = [...p.querySelectorAll('.qin')]; const i = L.indexOf(t); if (L[i + 1]) L[i + 1].focus(); else p.querySelector('[data-a=noSend]')?.focus(); } });
 on('noSend', async () => { const n = NO(); if (!n.out) return; const ck = check(S.ME.who, n.L);
-  if (!ck.ok && !confirm('Có SKU vượt số chia hoặc kho. Đơn sẽ bị chặn và báo trong nhóm. Vẫn gửi?')) return;
+  if (!ck.ok && !confirm('Có SKU vượt số chia hoặc kho. Đơn sẽ đỏ, NPP vẫn duyệt được (số chia/kho sẽ âm). Vẫn gửi?')) return;
   const r = await act('place', { out: n.out, ph: n.ph || '', lines: n.L, rid: n.rid }, x => x && x.st === 'pend' ? 'Đã gửi đơn ' + x.id + ' · chờ NPP duyệt' : 'Đơn ' + (x && x.id) + ' bị chặn');
   if (r) A.noClose(); });
 

@@ -1,5 +1,5 @@
 /* Thẻ đơn (dùng ở chat, bảng đơn, đơn của tôi) + chi tiết đơn + mọi thao tác xử lý đơn (chỉ NPP). */
-import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612090704';
+import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612090710';
 
 const tel = p => p ? `<a class="tel" href="tel:${esc(p)}">☎ ${esc(p)}</a>` : '';
 
@@ -25,6 +25,7 @@ export function actions(o, big) {
   if (isNPP()) {
     if (o.st === 'pend') L = [B('approve', '✓ Duyệt', 'g'), B('open', '✎ Sửa số', '', 'data-m="edit"'), B('open', '✕ Từ chối', 'r', 'data-m="rej"'), nt];
     else if (o.st === 'ok') L = [o.keyed ? B('open', '✓ Sales đã key', 'done') : o.kreq ? B('open', '⏳ Chờ sales key', 'wait') : B('kreq', '🔑 Báo key', 'g'), B('open', '↩ Trả hàng', '', 'data-m="ret"'), nt];
+    else if (o.st === 'blk' && !o.re) L = [B('approve', '✓ Duyệt (âm)', 'g'), B('open', '✎ Sửa số', '', 'data-m="edit"'), B('resend', '↻ Gửi mức còn lại', ''), nt];
     else if (o.st === 'blk' || o.st === 'rej') L = [o.re ? B('open', '↻ Đã gửi lại · ' + o.re, 'done') : B('resend', '↻ Gửi lại mức còn lại', 'g'), nt];
     else L = [nt];
   } else if (isSS()) L = [nt];
@@ -42,7 +43,7 @@ export function card(o, opt = {}) {
   const why = o.st === 'rej' ? 'Từ chối: ' + (o.why || '') : o.st === 'blk' ? 'Vượt ' + o.lines.filter(l => l.why && l.why.length).map(l => l.sku + (l.why.includes('kho') ? ' (kho)' : ' (chia)')).join(', ') : '';
   return `<article class="oc2 st-${o.st}" data-id="${o.id}"><div class="o2h" data-a="open" data-id="${o.id}"><b>${esc(outOf(o) || '—')}</b>${stTag(o)}<span class="mu sm">${when(o.at)}</span></div>
    <div class="o2m" data-a="open" data-id="${o.id}"><span class="mu">${esc(pn(o.who))} · ${o.id}</span> · ${o.lines.map(l => `${esc(l.sku)} <b>${fmt(l.q)}</b>${l.k ? '✓' : ''}`).join(' · ')} <span class="mu">= ${fmt(qty(o))} th</span></div>
-   ${why ? `<div class="o2w red-t">${esc(why)}</div>` : ''}${noteLine(o)}
+   ${why ? `<div class="o2w red-t">${esc(why)}</div>` : ''}${o.neg && o.st === 'ok' ? `<div class="o2w amber-t">Duyệt vượt: ${esc(o.neg.join(', '))}</div>` : ''}${noteLine(o)}
    ${a || n ? `<div class="o2a">${a}${opt.thread ? `<button class="lnk" data-a="open" data-id="${o.id}">${n ? n + ' trao đổi' : 'Chi tiết'} ›</button>` : ''}</div>` : ''}</article>`;
 }
 
@@ -91,7 +92,7 @@ document.addEventListener('change', e => { if (e.target.id !== 'seAdd' || !e.tar
   $('#seT tbody').appendChild(tr); const op = e.target.querySelector(`option[value="${k}"]`); if (op) op.disabled = true; e.target.value = ''; tr.querySelector('input').focus(); });
 on('doSrEdit', async el => { const L = {}; $$('[data-se]').forEach(i => { const v = Math.floor(+i.value || 0); if (v > 0) L[i.dataset.se] = v; }); if (!Object.keys(L).length) { toast('Nhập ít nhất 1 SKU'); return; }
   const r = await act('srEdit', { id: el.dataset.id, lines: L }, x => x.st === 'pend' ? 'Đã gửi lại · chờ NPP duyệt' : 'Vẫn vượt số chia/kho · đơn còn chặn'); if (r) openOrder(el.dataset.id); });
-on('approve', async el => { const r = await act('approve', { id: el.dataset.id }, 'Đã duyệt ' + el.dataset.id); if (r && S.UI.open) openOrder(el.dataset.id); });
+on('approve', async el => { const o0 = ord(el.dataset.id); if (o0 && o0.st === 'blk' && !confirm('Đơn ' + o0.id + ' vượt số chia/kho. Duyệt thì số chia/kho sẽ âm. Vẫn duyệt?')) return; const r = await act('approve', { id: el.dataset.id }, 'Đã duyệt ' + el.dataset.id); if (r && S.UI.open) openOrder(el.dataset.id); });
 on('delOrd', async el => { if (!confirm('Xoá đơn ' + el.dataset.id + '? Đơn rác sẽ biến khỏi danh sách.')) return; const r = await act('del', { id: el.dataset.id }, 'Đã xoá đơn'); if (r) closeSheet(); });
 on('kreq', async el => { const r = await act('kreq', { id: el.dataset.id }, 'Đã báo key · sales thấy nút Key ngay'); if (r && S.UI.open) openOrder(el.dataset.id); });
 on('key', async el => { const v = +el.dataset.v, sku = el.dataset.sku; const r = await act('key', { id: el.dataset.id, sku, v }, v ? (sku === '*' ? 'Đã key cả đơn · NPP thấy ngay' : 'Đã key ' + sku) : 'Đã bỏ key ' + sku); if (r && S.UI.open) openOrder(el.dataset.id); });

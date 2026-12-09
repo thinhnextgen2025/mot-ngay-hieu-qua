@@ -423,3 +423,26 @@ input.fsel{width:160px}
 .aiq button{border:1px solid var(--g3);background:var(--w);border-radius:8px;padding:3px 9px;font-size:12.5px;font-weight:600;display:flex;flex-direction:column;align-items:flex-start;line-height:1.2}
 .aiq button small{font-weight:400;color:var(--mu);font-size:11px}.aiq button.new{border-style:dashed}.aiq button.no{border-color:var(--ln);color:var(--mu);font-weight:500}
 .aip{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13px}.aip .pv.hi{background:var(--g2);border-color:var(--g3)}
+
+/* 09/12 · số chia: chờ NPP duyệt + vừa 1 màn hình (chữ nhỏ) */
+i.gi{font-style:normal;display:block;font-size:10.5px;font-weight:700;color:var(--a);line-height:1.1}
+.tbw.fitw{overflow:visible}
+.tb.fit{width:100%;table-layout:fixed;font-size:12px}
+.tb.fit th,.tb.fit td{padding:4px 3px!important;font-size:12px}.tb.fit thead th{font-size:10.5px;line-height:1.15;white-space:normal;word-break:break-word}
+.tb.fit td:first-child,.tb.fit th:first-child{width:118px;white-space:normal;line-height:1.15}
+.tb.mx.fit td.c button{font-size:12.5px;padding:2px 0;min-height:30px;width:100%}
+.tb.sk.fit td,.tb.sk.fit th{padding:6px 6px!important;font-size:13px}.tb.sk.fit .big2{font-size:15px}.tb.sk.fit td:first-child{width:auto}
+.mk-gi{display:flex;flex-direction:column;align-items:flex-end;font-weight:700;color:var(--a);font-size:13px;line-height:1.1;min-width:50px}.mk-gi small{font-size:10px;font-weight:500;color:var(--mu)}
+@media (max-width:760px){
+ .tb.mx.fit{font-size:10px}.tb.mx.fit th,.tb.mx.fit td{padding:3px 1px!important;font-size:10px}.tb.mx.fit thead th{font-size:8.5px}
+ .tb.mx.fit td:first-child,.tb.mx.fit th:first-child{width:62px;font-size:10px;position:static;box-shadow:none}
+ .tb.mx.fit td.c button{font-size:10.5px;min-height:24px}.tb.mx.fit i.gi{font-size:8.5px}
+ .tbw.fitw table th:first-child,.tbw.fitw table td:first-child{position:static;box-shadow:none}
+ .mk-k small{font-size:10.5px}.mk{gap:6px;padding:7px 10px;min-height:48px}.mk-v{font-size:17px;min-width:56px}.mk-kho{font-size:12.5px;min-width:42px}
+}
+p i.gi,.note i.gi,.mu i.gi{display:inline;font-size:inherit}
+@media (max-width:760px){
+ .tb.mx.fit td:first-child,.tb.mx.fit th:first-child{width:54px;font-size:9px;word-break:break-word}
+ .tb.mx.fit tr.tot td{font-size:8px!important;letter-spacing:-.3px;padding:3px 0!important}
+ .tb.mx.fit td.c button{font-size:10px;letter-spacing:-.3px}
+}

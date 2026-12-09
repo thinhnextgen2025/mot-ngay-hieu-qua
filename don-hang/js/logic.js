@@ -50,16 +50,19 @@
   function reject(st, id, by, why, at) { const o = st.orders.find(x => x.id === id); if (!o || o.st !== 'pend') return { err: 'Đơn không còn chờ duyệt' };
     o.st = 'rej'; o.why = why; o.log.push([at, 'NPP từ chối · ' + why]); post(st, convOf(st, o.who), 'sys', 'sys', { txt: `${idName(st, by)} từ chối đơn ${id}: ${why}`, oid: id }, at); return {}; }
   function approve(st, id, newQ, by, at, why) {
-    const o = st.orders.find(x => x.id === id); if (!o || o.st !== 'pend') return { err: 'Đơn không còn ở trạng thái chờ duyệt' };
+    const o = st.orders.find(x => x.id === id); if (!o || (o.st !== 'pend' && o.st !== 'blk')) return { err: 'Đơn không còn ở trạng thái chờ duyệt' };
+    if (o.re) return { err: 'Đơn này đã gửi lại thành ' + o.re }; const wasBlk = o.st === 'blk';
     const want = Object.fromEntries(o.lines.map(l => [l.sku, newQ && newQ[l.sku] != null ? Math.floor(+newQ[l.sku]) : l.q]));
     for (const l of o.lines) if (!(want[l.sku] >= 0) || want[l.sku] > l.q) return { err: `${l.sku}: chỉ duyệt từ 0 đến ${fmt(l.q)} thùng` };
     if (Object.values(want).every(v => !v)) return reject(st, id, by, why || 'NPP giảm hết số', at);
     const ck = check(st, o.who, want, id); const bad = ck.lines.filter(l => l.why.length);
-    if (bad.length) return { err: 'Không duyệt được: ' + bad.map(l => `${l.sku} cần ${fmt(l.q)}, ${l.why.includes('kho') ? 'kho còn ' + fmt(l.kc) : 'chia còn ' + fmt(l.cc)}`).join(' · ') };
+    /* 09/12 · anh Thịnh: vượt chia/kho vẫn duyệt được, cộng vào số âm (linh hoạt) · chỉ ghi lại để ae biết */
+    const neg = bad.map(l => l.sku + ' ' + l.why.map(w => w === 'kho' ? 'kho ' + fmt(l.kc - l.q) : 'chia ' + fmt(l.cc - l.q)).join(', '));
     const ch = []; for (const l of o.lines) if (want[l.sku] !== l.q) { ch.push(`${l.sku} ${l.q}→${want[l.sku]}`); l.q = want[l.sku]; }
-    o.lines = o.lines.filter(l => l.q > 0); o.st = 'ok'; o.ab = by; o.at2 = at;
+    o.lines = o.lines.filter(l => l.q > 0); o.st = 'ok'; o.ab = by; o.at2 = at; if (neg.length) o.neg = neg; if (wasBlk) o.log.push([at, 'NPP duyệt đơn đang bị chặn']);
+    if (neg.length) o.log.push([at, 'Duyệt vượt · ' + neg.join(', ')]);
     o.log.push([at, ch.length ? `${idName(st, by)} duyệt có sửa: ${ch.join(', ')}${why ? ' · ' + why : ''}` : `${idName(st, by)} duyệt · cộng vào số xuất`]);
-    post(st, convOf(st, o.who), 'sys', 'sys', { txt: `${idName(st, by)} đã duyệt đơn ${id}${ch.length ? ' (sửa ' + ch.join(', ') + ')' : ''}`, oid: id }, at);
+    post(st, convOf(st, o.who), 'sys', 'sys', { txt: `${idName(st, by)} đã duyệt đơn ${id}${ch.length ? ' (sửa ' + ch.join(', ') + ')' : ''}${neg.length ? ' · vượt: ' + neg.join(', ') : ''}`, oid: id }, at);
     if (ch.length && why) reply(st, 'o:' + id, convOf(st, o.who), by, why, at);
     const A = agg(st); st.low = st.low || {};
     for (const l of o.lines) { const K = A.kho[l.sku]; const b = K.open + K.in; if (b > 0 && K.con < b * 0.1 && !st.low[l.sku]) { st.low[l.sku] = 1; post(st, 'all', 'sys', 'sys', { txt: `Kho ${l.sku} còn ${fmt(K.con)} thùng, dưới 10% tồn đầu tuần. Lên ${l.sku} vừa đủ.` }, at); } }

@@ -1,10 +1,10 @@
 /* Khởi động + khung app: thanh điều hướng theo vai trò, tài khoản. */
-import { connect } from './net.js?v=202612090704';
-import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612090704';
-import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612090704';
-import { refreshOpen } from './card.js?v=202612090704';
-import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612090704';
-import { viewChia, viewKho } from './stock.js?v=202612090704';
+import { connect } from './net.js?v=202612090710';
+import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612090710';
+import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612090710';
+import { refreshOpen } from './card.js?v=202612090710';
+import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612090710';
+import { viewChia, viewKho } from './stock.js?v=202612090710';
 
 const IC = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
@@ -92,3 +92,17 @@ on('logout', () => S.NET.logout());
 
   } catch (e) { if (e.message !== '401' && e.message !== 'noacc') $('#boot').innerHTML = `<p>Không tải được: ${esc(e.message)}. Tải lại trang.</p>`; }
 })();
+/* 09/12 · vuốt trái → phải để quay lại (điện thoại): đóng khung nổi → bước 2 lên đơn → hội thoại → tab trước */
+{ const H = []; let x0 = 0, y0 = 0, t0 = 0, ok = false;
+  document.addEventListener('click', e => { const t = e.target.closest('[data-a=tab]'); if (t && t.dataset.v !== S.UI.tab) { H.push(S.UI.tab); if (H.length > 20) H.shift(); } }, true);
+  const hscroll = el => { for (; el && el !== document.body; el = el.parentElement) { if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX) && el.scrollLeft > 0) return true; } return false; };
+  document.addEventListener('touchstart', e => { const p = e.touches[0]; ok = e.touches.length === 1 && !e.target.closest('input,textarea,select') && (p.clientX < 40 || !hscroll(e.target)); x0 = p.clientX; y0 = p.clientY; t0 = Date.now(); }, { passive: true });
+  document.addEventListener('touchend', e => { if (!ok) return; ok = false; const p = e.changedTouches[0], dx = p.clientX - x0, dy = Math.abs(p.clientY - y0);
+    if (dx < 70 || dy > dx * 0.5 || Date.now() - t0 > 700) return; goBack(); }, { passive: true });
+  function goBack() {
+    const np = document.getElementById('noPan');
+    if (sheetOpen()) return closeSheet();
+    if (np && !np.hidden) { if (S.UI.no && S.UI.no.out && document.body.classList.contains('mob')) return A.noOutX(); return A.noClose(); }
+    if (document.body.classList.contains('cvopen') && A.back) return A.back();
+    const prev = H.pop(); if (prev) { S.UI.tab = prev; S.UI.f = {}; if (prev !== 'chat') document.body.classList.remove('cvopen'); render(); $('#main').scrollTop = 0; }
+  } }

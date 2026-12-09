@@ -1,5 +1,5 @@
 /* Số chia (bảng SR × SKU, SS chỉnh/chuyển) và Kho NPP (tồn, hàng về, kiểm kê). */
-import { S, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender } from './core.js?v=202612090704';
+import { S, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender } from './core.js?v=202612090710';
 
 const GROUPS = ['Team Thịnh', 'Team Điệp', 'SubD'];
 const SK = () => S.ST.skus;
@@ -11,12 +11,14 @@ export function viewChia(main) {
   const need = s => S.ST.people.reduce((a, p) => a + Math.max(0, A.con(p.k, s)), 0);
   const cell = (w, s) => { const v = A.con(w, s), ch = A.chia[w][s]; const free = isFree(s);
     const cls = free ? 'fr' : v < 0 ? 'red' : ch > 0 && v < ch * 0.1 ? 'amber' : '';
-    return `<td class="c ${cls}"><button data-a="cell" data-w="${esc(w)}" data-s="${esc(s)}">${free ? fmt(A.xuat[w][s] - A.tra[w][s]) : v === 0 ? '·' : fmt(v)}</button></td>`; };
+    const gi = A.giu[w][s];   /* 09/12 · đơn đang chờ NPP duyệt: đã trừ sẵn trong số còn, hiện riêng để ae canh */
+    return `<td class="c ${cls}"><button data-a="cell" data-w="${esc(w)}" data-s="${esc(s)}">${free ? fmt(A.xuat[w][s] - A.tra[w][s]) : v === 0 ? '·' : fmt(v)}${gi ? `<i class="gi">⏳${fmt(gi)}</i>` : ''}</button></td>`; };
   main.innerHTML = `<div class="tools"><div class="seg">${[...GROUPS, 'all'].map(k => `<button class="${g === k ? 'on' : ''}" data-a="fg" data-v="${esc(k)}">${k === 'all' ? 'Tất cả' : k}</button>`).join('')}</div>
     ${isSS() ? '<button class="btn p s" data-a="chiaForm">Chỉnh / chuyển số chia</button>' : ''}<button class="btn s" data-a="csvChia">Tải Excel</button></div>
-   <p class="mu sm">Số trong ô = <b>số chia còn lại</b> (đã trừ đơn đã duyệt và đang chờ). Đỏ: âm, đơn mới sẽ bị chặn · Cam: còn dưới 10%. Bấm ô để xem chi tiết.</p>
-   <div class="tbw"><table class="tb mx"><thead><tr><th>Người bán</th>${SK().map(s => `<th class="n">${esc(s.k)}${isFree(s.k) ? '<br><span class="mu sm">tự do</span>' : ''}</th>`).join('')}</tr></thead><tbody>
+   <p class="mu sm">Số trong ô = <b>còn lên được sau khi NPP duyệt hết đơn đang chờ</b> · <i class="gi">⏳ số</i> = thùng đang chờ NPP duyệt (đã trừ sẵn). Đỏ: âm · Cam: dưới 10%. Bấm ô xem chi tiết.</p>
+   <div class="tbw fitw"><table class="tb mx fit"><thead><tr><th>Người bán</th>${SK().map(s => `<th class="n">${esc(s.k)}${isFree(s.k) ? '<br><span class="mu sm">tự do</span>' : ''}</th>`).join('')}</tr></thead><tbody>
    ${ppl.map(p => `<tr><td class="nw">${esc(p.n)}</td>${SK().map(s => cell(p.k, s.k)).join('')}</tr>`).join('')}
+   <tr class="tot"><td>Đang chờ NPP duyệt</td>${SK().map(s => { const x = ppl.reduce((a, p) => a + A.giu[p.k][s.k], 0); return `<td class="n ${x ? 'amber-t' : 'mu'}">${x ? fmt(x) : '·'}</td>`; }).join('')}</tr>
    <tr class="tot"><td>Kho NPP còn</td>${SK().map(s => `<td class="n"><b>${fmt(A.kho[s.k].con)}</b></td>`).join('')}</tr>
    <tr class="tot"><td>Kho − chia còn mọi người</td>${SK().map(s => { if (isFree(s.k)) return '<td class="n mu">–</td>'; const x = A.kho[s.k].con - need(s.k); return `<td class="n ${x < 0 ? 'red-t' : ''}">${x > 0 ? '+' : ''}${fmt(x)}</td>`; }).join('')}</tr></tbody></table></div>
    <h3 class="sec">Sổ số chia</h3><div class="log card">${S.ST.adj.slice().reverse().slice(0, 200).map(a => `<div><span class="mu">${dshort(a.at)} ${a.at.slice(11, 16)}</span> · ${a.from && a.to ? esc(pn(a.from)) + ' → ' + esc(pn(a.to)) : a.to ? 'Tăng cho ' + esc(pn(a.to)) : 'Trừ ' + esc(pn(a.from))} · <b>${esc(a.sku)} ${fmt(a.q)}</b> · ${esc(a.why || '')}${a.by ? ' · ' + esc(idName(a.by)) : ''}</div>`).join('') || '<p class="mu">Chưa có</p>'}</div>`;
