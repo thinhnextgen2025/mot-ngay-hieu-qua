@@ -1,7 +1,7 @@
 /* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
-import { reload } from './core.js?v=202612090806';
-import { A, S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090806';
-import { card } from './card.js?v=202612090806';
+import { reload } from './core.js?v=202612090819';
+import { A, S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090819';
+import { card } from './card.js?v=202612090819';
 
 /* 09/12 · ẩn thông báo hệ thống về đơn (duyệt/báo key/đã key…) và đơn đã xoá: thẻ đơn đã hiện trạng thái */
 /* 09/12 · đơn AI tự lên: thẻ đơn nằm luôn trong tin nhắn gốc, ẩn thẻ đơn rời cho đỡ rối */
@@ -16,7 +16,7 @@ const late = v => v.due && v.st !== 'done' && v.due < today();
 const AV = ['#0B8137', '#2f6fb5', '#a35f00', '#7b3fa0', '#c4122f', '#00808a', '#5b6d61', '#b0457a'];
 const col = id => id === 'npp' ? '#a35f00' : id.startsWith('ss:') ? '#0B8137' : AV[[...id].reduce((a, c) => a + c.charCodeAt(0), 0) % AV.length];
 const ini = n => String(n).split(/[\s·]+/).filter(Boolean).slice(-2).map(w => w[0]).join('').toUpperCase();
-const av = id => `<span class="av" style="background:${col(id)}">${esc(ini(idName(id)))}</span>`;
+const av = id => id === 'sys' ? '<span class="av lg"><img src="icon.png" alt=""></span>' : `<span class="av" style="background:${col(id)}">${esc(ini(idName(id)))}</span>`;
 const CVC = { all: ['#0B8137', 'TG3'], tt: ['#2f6fb5', 'TT'], td: ['#7b3fa0', 'TĐ'] };
 
 /* ---------- khung chat (dựng 1 lần, sau đó chỉ cập nhật danh sách) ---------- */
