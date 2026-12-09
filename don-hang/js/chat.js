@@ -1,10 +1,12 @@
 /* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
-import { reload } from './core.js?v=202612090710';
-import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090710';
-import { card } from './card.js?v=202612090710';
+import { reload } from './core.js?v=202612090717';
+import { S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612090717';
+import { card } from './card.js?v=202612090717';
 
 /* 09/12 · ẩn thông báo hệ thống về đơn (duyệt/báo key/đã key…) và đơn đã xoá: thẻ đơn đã hiện trạng thái */
-const vis = m => !(m.t === 'sys' && m.oid) && !(m.t === 'ord' && (ord(m.oid) || {}).st === 'del');
+/* 09/12 · đơn AI tự lên: thẻ đơn nằm luôn trong tin nhắn gốc, ẩn thẻ đơn rời cho đỡ rối */
+let AIK = null, AIL = -1, AIO = new Set(); const aiO = () => { const M = S.ST.msgs; if (AIK !== M || AIL !== M.length) { AIK = M; AIL = M.length; AIO = new Set(); for (const m of M) if (m.ai) for (const d of m.ai) if (d.oid) AIO.add(d.oid); } return AIO; };
+const vis = m => !(m.t === 'sys' && m.oid) && !(m.t === 'ord' && ((ord(m.oid) || {}).st === 'del' || aiO().has(m.oid)));
 const seenOf = cv => ((S.ST.seen || {})[MEID()] || {})[cv] || 0;
 export const unread = cv => S.ST.msgs.filter(m => m.cv === cv && !m.th && vis(m) && m.n > seenOf(cv) && m.by !== MEID()).length;
 export const unreadAll = () => myConvs().reduce((a, c) => a + unread(c.id), 0);
@@ -69,6 +71,7 @@ function aiBox(m) {
   const rows = m.ai.map((d, i) => {
     if (d.no) return '';
     if (d.oid) { const o = ord(d.oid); const gone = d.undo || (o && (o.st === 'cancel' || o.st === 'del'));
+      if (o && !gone) return card(o, { thread: true, ai: true }) + (o.via === 'ai' && (o.st === 'pend' || o.st === 'blk') && o.by === MEID() ? `<button class="lnk sm aiun" data-a="aiUndo" data-id="${esc(d.oid)}">🤖 AI nhận sai? Huỷ đơn này</button>` : '');
       return `<div class="aii ${gone ? 'off' : 'ok'}"><span class="aic">🤖</span><div><b>${gone ? 'Đã huỷ' : 'Đã lên đơn'} <button class="ref" data-a="open" data-id="${esc(d.oid)}">${esc(d.oid)}</button></b> · ${esc(o ? (o.out ? outName(o.out) : o.on || d.name) : d.name)}<div class="sm">${lsTxt(d.L)}${d.skip && d.skip.length ? ` <span class="red-t">· bỏ qua ${esc(d.skip.join(', '))}</span>` : ''}</div></div>
         ${!gone && o && o.via === 'ai' && (o.st === 'pend' || o.st === 'blk') && (o.by === MEID()) ? `<button class="lnk sm" data-a="aiUndo" data-id="${esc(d.oid)}">Nhận sai? Huỷ</button>` : ''}</div>`; }
     return `<div class="aii lo"><span class="aic">🤖</span><div><b>Có phải đơn?</b> ${esc(d.name || 'chưa rõ outlet')}<div class="sm">${lsTxt(d.L)}${d.skip && d.skip.length ? ` <span class="red-t">· chưa hiểu ${esc(d.skip.join(', '))}</span>` : ''}</div>

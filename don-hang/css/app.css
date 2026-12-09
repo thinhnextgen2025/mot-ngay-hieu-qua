@@ -446,3 +446,22 @@ p i.gi,.note i.gi,.mu i.gi{display:inline;font-size:inherit}
  .tb.mx.fit tr.tot td{font-size:8px!important;letter-spacing:-.3px;padding:3px 0!important}
  .tb.mx.fit td.c button{font-size:10px;letter-spacing:-.3px}
 }
+
+/* 09/12 · thẻ đơn gọn + mượt */
+.btn.ab .bi{font-style:normal}.btn.ab .bi+.bl{margin-left:4px}.btn.ab .bc{margin-left:3px;font-size:10.5px;background:var(--g);color:#fff;border-radius:8px;padding:0 5px}
+.oc2 .o2a{flex-wrap:nowrap}.oc2 .o2a .act4{flex-wrap:nowrap;overflow:hidden}
+body.mob .oc2 .o2a .btn.ab:not(:first-child) .bl,.m .oc2 .o2a .btn.ab:not(:first-child) .bl{display:none}body.mob .oc2 .o2a .btn.ab:not(:first-child),.m .oc2 .o2a .btn.ab:not(:first-child){padding:0 8px;min-width:34px;justify-content:center}
+.oc2 .o2a .lnk.th{border:1px solid var(--ln);border-radius:8px;padding:0 9px;min-height:28px;color:var(--mu);font-weight:600;background:#fff}
+.oc2 .o2q{font-size:13.5px}.oc2 .o2q b{font-size:14.5px}.oc2 .o2id{white-space:nowrap}
+.oc2.inai{margin:4px 0 0;box-shadow:none}.aib .oc2.inai{max-width:none}.aiun{display:block;margin:2px 0 0 auto;font-size:11.5px;color:var(--mu)}
+html{-webkit-tap-highlight-color:transparent}button,a,[data-a]{touch-action:manipulation}
+.btn,.oc2,.cv,.mk{transition:transform .12s ease,background-color .15s ease,box-shadow .15s ease}
+.btn:active,.cv:active,.mk:active{transform:scale(.97)}.oc2 .o2h:active,.oc2 .o2m:active{opacity:.7}
+#msgs,.msgs,main{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+@media (max-width:760px){
+ body.cvopen header.top{display:none!important}
+ .oc2 .o2a .btn.ab{min-height:32px}.oc2 .o2a .lnk.th{min-height:32px}
+ #chat.open .cm{animation:cvIn .2s ease-out}#chat:not(.open) .cvl{animation:cvBk .18s ease-out}
+ @keyframes cvIn{from{transform:translateX(40px);opacity:.5}to{transform:none;opacity:1}}@keyframes cvBk{from{transform:translateX(-24px);opacity:.6}to{transform:none;opacity:1}}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

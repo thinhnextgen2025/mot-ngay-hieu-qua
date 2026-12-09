@@ -1,10 +1,10 @@
 /* Khởi động + khung app: thanh điều hướng theo vai trò, tài khoản. */
-import { connect } from './net.js?v=202612090710';
-import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612090710';
-import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612090710';
-import { refreshOpen } from './card.js?v=202612090710';
-import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612090710';
-import { viewChia, viewKho } from './stock.js?v=202612090710';
+import { connect } from './net.js?v=202612090717';
+import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612090717';
+import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612090717';
+import { refreshOpen } from './card.js?v=202612090717';
+import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612090717';
+import { viewChia, viewKho } from './stock.js?v=202612090717';
 
 const IC = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
@@ -97,7 +97,13 @@ on('logout', () => S.NET.logout());
   document.addEventListener('click', e => { const t = e.target.closest('[data-a=tab]'); if (t && t.dataset.v !== S.UI.tab) { H.push(S.UI.tab); if (H.length > 20) H.shift(); } }, true);
   const hscroll = el => { for (; el && el !== document.body; el = el.parentElement) { if (el.scrollWidth > el.clientWidth + 4 && /auto|scroll/.test(getComputedStyle(el).overflowX) && el.scrollLeft > 0) return true; } return false; };
   document.addEventListener('touchstart', e => { const p = e.touches[0]; ok = e.touches.length === 1 && !e.target.closest('input,textarea,select') && (p.clientX < 40 || !hscroll(e.target)); x0 = p.clientX; y0 = p.clientY; t0 = Date.now(); }, { passive: true });
-  document.addEventListener('touchend', e => { if (!ok) return; ok = false; const p = e.changedTouches[0], dx = p.clientX - x0, dy = Math.abs(p.clientY - y0);
+  /* kéo theo ngón tay khi đang trong hội thoại: thấy rõ đang vuốt quay lại */
+  const pane = () => document.body.classList.contains('cvopen') ? document.querySelector('#chat .cm') : null;
+  document.addEventListener('touchmove', e => { if (!ok) return; const p = e.touches[0], dx = p.clientX - x0, dy = Math.abs(p.clientY - y0); const c = pane(); if (!c) return;
+    if (dx > 12 && dy < dx * 0.6) { c.style.transition = 'none'; c.style.transform = `translateX(${Math.min(dx, innerWidth) * 0.9}px)`; c.style.opacity = String(1 - Math.min(dx, 300) / 600); } }, { passive: true });
+  const snap = () => { const c = document.querySelector('#chat .cm'); if (c && c.style.transform) { c.style.transition = 'transform .15s ease,opacity .15s ease'; c.style.transform = ''; c.style.opacity = ''; } };
+  document.addEventListener('touchcancel', () => { ok = false; snap(); }, { passive: true });
+  document.addEventListener('touchend', e => { snap(); if (!ok) return; ok = false; const p = e.changedTouches[0], dx = p.clientX - x0, dy = Math.abs(p.clientY - y0);
     if (dx < 70 || dy > dx * 0.5 || Date.now() - t0 > 700) return; goBack(); }, { passive: true });
   function goBack() {
     const np = document.getElementById('noPan');
