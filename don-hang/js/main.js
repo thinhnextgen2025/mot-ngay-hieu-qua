@@ -1,11 +1,12 @@
 /* Khởi động + khung app: thanh điều hướng theo vai trò, tài khoản. */
-import { connect } from './net.js?v=202612100314';
-import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612100314';
-import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612100314';
-import { refreshOpen } from './card.js?v=202612100314';
-import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612100314';
-import { viewChia, viewKho } from './stock.js?v=202612100314';
-import { initPush } from './push.js?v=202612100314';   /* 10/12 · thông báo đẩy */
+import { connect } from './net.js?v=202612100355';
+import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612100355';
+import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612100355';
+import { refreshOpen } from './card.js?v=202612100355';
+import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612100355';
+import { viewChia, viewKho } from './stock.js?v=202612100355';
+import { initPush } from './push.js?v=202612100355';
+import { viewDaily } from './daily.js?v=202612100355';   /* 10/12 · Kiểm soát ngày */   /* 10/12 · thông báo đẩy */
 
 const IC = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
@@ -15,12 +16,12 @@ const IC = {
 };
 function tabs() {
   if (isSR()) return [['mine', 'Số chia · Lên đơn', 'me'], ['myord', 'Đơn hàng', 'bottle'], ['chat', 'Chat', 'chat']];
-  if (isNPP()) return [['board', 'Đơn hàng', 'bottle'], ['chat', 'Chat', 'chat'], ['kho', 'Kho', 'kho']];
-  if (isSS()) return [['overview', 'Tổng quan', 'list'], ['chat', 'Chat', 'chat'], ['chia', 'Số chia', 'chia'], ['kho', 'Kho', 'kho']];
+  if (isNPP()) return [['board', 'Đơn hàng', 'bottle'], ['daily', 'Kiểm soát ngày', 'list'], ['chat', 'Chat', 'chat'], ['kho', 'Kho', 'kho']];
+  if (isSS()) return [['overview', 'Tổng quan', 'list'], ['daily', 'Kiểm soát ngày', 'board'], ['chat', 'Chat', 'chat'], ['chia', 'Số chia', 'chia'], ['kho', 'Kho', 'kho']];
   return [['overview', 'Tổng quan', 'list'], ['chat', 'Chat', 'chat'], ['chia', 'Số chia', 'chia']];
 }
 if (new URLSearchParams(location.search).has('embed')) document.body.classList.add('embed');   /* 09/12 · nhúng trong tab Quản lý đơn hàng của Một ngày hiệu quả */
-const VIEW = { chat: viewChat, board: viewBoard, overview: viewOverview, mine: viewMine, myord: viewMyOrders, chia: viewChia, kho: viewKho };
+const VIEW = { daily: viewDaily, chat: viewChat, board: viewBoard, overview: viewOverview, mine: viewMine, myord: viewMyOrders, chia: viewChia, kho: viewKho };
 const ROLE = { sr: 'SR', npp: 'NPP', ss: 'SS', ql: 'RCM · ASM' };
 
 function nav() {

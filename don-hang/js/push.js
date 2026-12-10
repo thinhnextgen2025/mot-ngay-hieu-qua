@@ -1,7 +1,7 @@
 /* 10/12 · Thông báo đẩy như app thật: nút chuông → bật/tắt cho máy này, chọn loại (Tin nhắn / Đơn hàng & kho).
    Chỉ chạy trên link github.io (service worker ../sw.js, phạm vi cả app Một ngày hiệu quả). */
-import { S, esc, $, on, toast, sheet, closeSheet } from './core.js?v=202612100314';
-import { isFB } from './net.js?v=202612100314';
+import { S, esc, $, on, toast, sheet, closeSheet } from './core.js?v=202612100355';
+import { isFB } from './net.js?v=202612100355';
 
 const PK = 'BOwKEFI5TH38DNZPRA-qJeNx_sllFb1FAuFCcWADfLXkQB_awKDpWRcYqCRY_VGP-jfS-goJhcvq-9QyEsATfGc';
 const LS = 'tg3push';

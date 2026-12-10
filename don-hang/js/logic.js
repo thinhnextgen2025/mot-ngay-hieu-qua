@@ -17,7 +17,7 @@
   function seeMsg(st, v, m) {
     if (v.role !== 'sr') return inCv(m, 'tt') || inCv(m, 'td');
     const me = 'sr:' + v.who;
-    if (m.cv === 'all') return m.t === 'sys' && !m.oid && !m.th;
+    if (m.cv === 'all') return m.t === 'sys' && !m.oid && !m.th && (!m.to || m.to === me);
     if (m.cv !== convOf(st, v.who)) return false;
     if (m.by && String(m.by).startsWith('sr:') && m.by !== me) return false;   // tin của sales khác
     if (m.to && m.to !== me) return false;                                      // NPP/SS nhắn riêng sales khác
@@ -44,6 +44,8 @@
       if (o.st === 'ok') { if (has) { xuat[o.who][l.sku] += l.q; tra[o.who][l.sku] += l.r || 0; } kho[l.sku].out += l.q; kho[l.sku].ret += l.r || 0; }
       else if (o.st === 'pend') { if (has) giu[o.who][l.sku] += l.q; kho[l.sku].giu += l.q; }
       else if (isRed(o)) { if (has) red[o.who][l.sku] += l.q; kho[l.sku].red += l.q; } } }
+    /* 10/12 · đơn Tele (NPP nhập theo khách × ngày): vẫn trừ số chia của sales phụ trách outlet + trừ kho */
+    for (const t of st.tele || []) for (const [k, q] of Object.entries(t.lines || {})) { if (!kho[k]) continue; if (xuat[t.who] && k in xuat[t.who]) xuat[t.who][k] += q; kho[k].out += q; }
     for (const s of st.skus) { const K = kho[s.k]; K.ton = K.open + K.in + K.kk - K.out + K.ret; K.con = K.ton - K.giu; }
     if (st.khoFix) for (const k in st.khoFix) kho[k] = st.khoFix[k];   // SR: máy chủ gửi sẵn số kho tổng
     const con = (w, s) => (chia[w]?.[s] || 0) - (xuat[w]?.[s] || 0) + (tra[w]?.[s] || 0) - (giu[w]?.[s] || 0);
