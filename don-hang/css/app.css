@@ -601,3 +601,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
  html.vvfit body.cvopen main{top:var(--vvt,0px)!important;bottom:auto!important;height:var(--vvh,100%)}
  .ms{overscroll-behavior:contain}
 }
+
+/* 10/12 · nút đang chờ máy chủ */
+button.wait{position:relative;pointer-events:none;opacity:.7}
+button.wait::after{content:'';position:absolute;right:6px;top:50%;width:12px;height:12px;margin-top:-6px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spinb .6s linear infinite}
+@keyframes spinb{to{transform:rotate(360deg)}}

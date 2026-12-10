@@ -45,19 +45,25 @@ async function fbNet() {
   const s = await F.getDoc(F.doc(db, 'me', u.uid));
   if (!s.exists()) { if (EMB) { const b = document.getElementById('boot'); if (b) b.innerHTML = '<p>Tài khoản này chưa có quyền dùng phần đơn hàng NPP TG3. Nhắn anh Thịnh.</p>'; throw new Error('noacc'); } await A.signOut(auth); toLogin('noacc'); throw new Error('401'); }
   const me = s.data();
-  let ST = null, ver = 0, first; const ready = new Promise(r => first = r); let L = [];
-  F.onSnapshot(F.doc(db, 'views', me.view), async v => { if (!v.exists()) return; try { ST = await unz(v.data().z); } catch (_) { return; } ver++; first(); L.forEach(f => f()); }, e => { console.error(e); const b = document.getElementById('boot'); if (b) b.innerHTML = '<p>Không đọc được dữ liệu đơn hàng (' + (e.code || e.message) + '). Tải lại trang; vẫn lỗi thì nhắn anh Thịnh.</p>'; });
+  let ST = null, ver = 0, vS = 0, sig = '', first; const ready = new Promise(r => first = r); let L = [];
+  /* 10/12 · chỉ vẽ lại khi dữ liệu mình thấy thật sự đổi (người khác "đã đọc" không làm cả màn hình vẽ lại) */
+  const mine = o => JSON.stringify(Object.assign({}, o, { seen: (o.seen || {})[me.id], seenTh: (o.seenTh || {})[me.id] }));
+  F.onSnapshot(F.doc(db, 'views', me.view), async v => { if (!v.exists()) return; let o; try { o = await unz(v.data().z); } catch (_) { return; }
+    vS = Math.max(vS, v.data().s || 0); const g = mine(o); ST = o; if (g === sig && ver) { L.forEach(f => f.quiet && f()); return; } sig = g; ver++; first(); L.forEach(f => f()); }, e => { console.error(e); const b = document.getElementById('boot'); if (b) b.innerHTML = '<p>Không đọc được dữ liệu đơn hàng (' + (e.code || e.message) + '). Tải lại trang; vẫn lỗi thì nhắn anh Thịnh.</p>'; });
   A.onAuthStateChanged(auth, x => { if (!x) toLogin(); });
   const waitVer = (v0, ms) => new Promise(r => { if (ver !== v0) return r(); const t = setTimeout(done, ms); const f = () => done(); function done() { clearTimeout(t); L = L.filter(x => x !== f); r(); } L.push(f); });
+  const waitS = (s, ms) => new Promise(r => { if (vS >= s) return r(); const t = setTimeout(done, ms); const f = () => { if (vS >= s) done(); }; f.quiet = 1; function done() { clearTimeout(t); L = L.filter(x => x !== f); r(); } L.push(f); });
   function act(b) {
     const vs = ver;
     const id = u.uid + '_' + String(b.rid || (Date.now().toString(36) + Math.random().toString(36).slice(2, 8))).replace(/[^\w-]/g, '').slice(0, 24);
     return new Promise((ok, no) => {
-      let off = null; const to = setTimeout(() => { off && off(); no(new Error('Máy chủ chưa phản hồi. Kiểm tra mạng rồi thử lại')); }, 25000);
-      F.setDoc(F.doc(db, 'acts', id), { uid: u.uid, b, t: F.serverTimestamp() }).then(() => {
-        off = F.onSnapshot(F.doc(db, 'res', id), d => { if (!d.exists()) return; clearTimeout(to); off(); const r = d.data().r || {};
-          if (r.err) return no(new Error(r.err)); if (r.quiet || ['users', 'reset', 'passDone'].includes(b.type)) return ok(r); waitVer(vs, 4000).then(() => ok(r)); }, e => { clearTimeout(to); no(e); });
-      }, e => { clearTimeout(to); no(new Error('Không gửi được: ' + e.code)); });
+      /* 10/12 · nghe kết quả NGAY khi gửi (trước đây gửi xong mới nghe → chậm thêm 1 vòng mạng); chờ đúng bản dữ liệu chứa thay đổi (vs) */
+      let done = false; const to = setTimeout(() => { if (done) return; done = true; off(); no(new Error('Máy chủ chưa phản hồi. Kiểm tra mạng rồi thử lại')); }, 25000);
+      const off = F.onSnapshot(F.doc(db, 'res', id), d => { if (!d.exists() || done) return; done = true; clearTimeout(to); off(); const r = d.data().r || {};
+          if (r.err) return no(new Error(r.err)); if (r.quiet || ['users', 'reset', 'passDone'].includes(b.type)) return ok(r);
+          if (r.vs != null) { if (vS >= r.vs) return ok(r); waitS(r.vs, 4000).then(() => ok(r)); return; }
+          waitVer(vs, 4000).then(() => ok(r)); }, e => { if (done) return; done = true; clearTimeout(to); no(e); });
+      F.setDoc(F.doc(db, 'acts', id), { uid: u.uid, b, t: F.serverTimestamp() }).catch(e => { if (done) return; done = true; clearTimeout(to); off(); no(new Error('Không gửi được: ' + e.code)); });
     });
   }
   return {
