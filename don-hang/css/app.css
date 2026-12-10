@@ -375,7 +375,7 @@ input.fsel{width:160px}
  .mfab[hidden]{display:none}
  body.cvopen .mfab{display:none}
  .mhead .big-btn{display:none}.mhead{margin-bottom:8px}.mhead p{display:none}
- main{padding:10px 10px 90px}
+ main{padding:10px 10px 24px}
  .mh2{display:flex;justify-content:space-between;align-items:baseline;margin:2px 2px 8px}.mh2 b{font-size:15px}
  .mtot{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;margin-bottom:10px}
  .mtot>div{background:var(--w);border:1px solid var(--ln);border-radius:12px;padding:7px 10px;min-width:0}.mtot small{display:block;font-size:11px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mtot b{font-size:19px;line-height:1.2}

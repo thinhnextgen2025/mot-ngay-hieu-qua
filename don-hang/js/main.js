@@ -1,11 +1,11 @@
 /* Khởi động + khung app: thanh điều hướng theo vai trò, tài khoản. */
-import { connect } from './net.js?v=202612100313';
-import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612100313';
-import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612100313';
-import { refreshOpen } from './card.js?v=202612100313';
-import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612100313';
-import { viewChia, viewKho } from './stock.js?v=202612100313';
-import { initPush } from './push.js?v=202612100313';   /* 10/12 · thông báo đẩy */
+import { connect } from './net.js?v=202612100314';
+import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612100314';
+import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612100314';
+import { refreshOpen } from './card.js?v=202612100314';
+import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612100314';
+import { viewChia, viewKho } from './stock.js?v=202612100314';
+import { initPush } from './push.js?v=202612100314';   /* 10/12 · thông báo đẩy */
 
 const IC = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
@@ -32,7 +32,7 @@ function nav() {
   /* 09/12 · điện thoại: thanh tiêu đề trên + nút nổi Lên đơn (SR) */
   const T0 = tabs().find(t => t[0] === S.UI.tab); const wk = S.ST.week ? S.ST.week.from.slice(8) + '/' + S.ST.week.from.slice(5, 7) + '–' + S.ST.week.to.slice(8) + '/' + S.ST.week.to.slice(5, 7) : '';
   $('#mbar').innerHTML = `<b>${T0 ? esc(T0[1].split(' · ')[0]) : ''}</b><span>${esc(S.ME.name)} · ${ROLE[S.ME.role]} · tuần ${wk}</span>`;
-  $('#mfab').hidden = !(isSR() && S.UI.tab !== 'chat');
+  $('#mfab').hidden = true;   /* 10/12 · anh Thịnh: bỏ nút nổi ＋ Lên đơn (lên đơn qua chat hoặc nút Lên đơn trong tab) */
 }
 function render() {
   if (!S.ST) return;
