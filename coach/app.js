@@ -311,7 +311,7 @@ async function call(opt) {
   $('#end').onclick = () => {
     if (!ws || ws.readyState !== 1) { cleanup(); leaveHook = null; return go('speak'); }
     stopAll(); muted = true; held = false; gate(); clearInterval(timerI); ending = true; ws.send(JSON.stringify({ t: 'end' }));
-    setTimeout(() => waitFail('Chấm lâu quá. Buổi học đã lưu, anh xem trong lịch sử sau ít phút.'), 150e3);
+    setTimeout(() => waitFail('Chấm lâu quá. Anh xem trong lịch sử sau ít phút; nếu chưa có thì buổi này chưa lưu được.'), 190e3);
     try { stream && stream.getTracks().forEach(t => t.stop()); } catch (_) {}
     main().innerHTML = '<div class="loading"><span class="spin"></span> Coach đang chấm buổi nói của anh… (khoảng 15–30 giây)</div>';
   };
@@ -345,14 +345,17 @@ class DirectLive {
     const m = JSON.parse(s);
     if (m.t === 'start' && !this.cfg) { this.cfg = { mode: m.mode, sub: m.sub, voice: m.voice }; this.t0 = Date.now(); this.open(false); }
     else if (m.t === 'audio') this.gsend({ realtimeInput: { audio: { data: m.d, mimeType: 'audio/pcm;rate=16000' } } });
-    else if (m.t === 'text') { this.push('you', ' ' + m.d); this.cur = null; this.gsend({ realtimeInput: { text: m.d } }); }
+    else if (m.t === 'text') { if (!this.gready || this.ended) return; this.gsend({ realtimeInput: { text: m.d } }); this.turns.push({ who: 'you', text: ' ' + m.d }); this.cur = null; }
     else if (m.t === 'mute') this.gsend({ realtimeInput: { audioStreamEnd: true } });
     else if (m.t === 'end') this.finish();
   }
   async open(resume) {
     let t;
     try { t = await api('live-token', Object.assign({}, this.cfg, { mi: this.mi, handle: resume ? this.handle : null })); }
-    catch (e) { return this.emit({ t: 'error', d: 'Không mở được buổi nói: ' + e.message }); }
+    catch (e) {
+      if (!/quá nhiều/.test(e.message) && this.mi < 3 && (this.tokFail = (this.tokFail || 0) + 1) <= 3) { this.mi++; return this.open(resume); }
+      return this.emit({ t: 'error', d: 'Không mở được buổi nói: ' + e.message });
+    }
     if (this.ended || this.readyState === 3) return;
     const g = new WebSocket('wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateContentConstrained?access_token=' + encodeURIComponent(t.token));
     g.binaryType = 'arraybuffer'; this.g = g; this.gready = false; let ok = false;
@@ -386,7 +389,9 @@ class DirectLive {
   async finish() {
     if (this.ended || !this.cfg) return; this.ended = true;
     try { this.g && this.g.close(); } catch (_) {}
-    const turns = this.turns.map(x => ({ who: x.who, text: x.text })), minutes = +((Date.now() - this.t0) / 60e3).toFixed(1);
+    const turns = this.turns.map(x => ({ who: x.who, text: x.text }));
+    while (turns.length > 2 && new TextEncoder().encode(JSON.stringify(turns)).length > 52000) turns.shift();   // giới hạn 60 KB của Firestore
+    const minutes = +((Date.now() - this.t0) / 60e3).toFixed(1);
     try { const s = await api('speak-report', { mode: this.cfg.mode, sub: this.cfg.sub, turns, minutes }); this.emit({ t: 'report', s }); }
     catch (e) { this.emit({ t: 'error', d: 'Chưa lưu được buổi nói: ' + e.message }); }
   }
