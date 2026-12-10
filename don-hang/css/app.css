@@ -577,3 +577,19 @@ i.gi.rd{color:var(--r)}.mk-gi.rd{color:var(--r)}
 .cfi span{flex:1}.cfi small{color:#8a968f}
 .cfbar{margin:6px 0;font-size:13px;background:#eef7f1;border:1px solid #d6eadc;border-radius:8px;padding:6px 10px}
 #cfp input[type=checkbox],#cfp input[type=radio]{all:revert;width:16px;height:16px;flex:none;margin:0;accent-color:#0B8137}
+
+/* 10/12 · chuông thông báo + bảng bật/tắt */
+.bell{margin-left:auto;flex:none;width:40px;height:40px;border-radius:12px;border:1px solid var(--ln);background:var(--w);display:grid;place-items:center;color:var(--mu);position:relative}
+.bell svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.bell.on{color:var(--g);border-color:var(--g3);background:var(--g2)}
+.bell+.who{margin-left:0}
+body.embed .bell{margin-left:auto;margin-right:14px}
+.ntg{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--ln);cursor:pointer}
+.ntg span{display:flex;flex-direction:column}.ntg small{color:var(--mu);font-size:12.5px;margin-top:2px}
+.ntg input{appearance:none;-webkit-appearance:none;flex:none;width:48px;height:28px;border-radius:14px;background:#C9D3CD;position:relative;transition:background .15s;cursor:pointer;margin:0;border:0}
+.ntg input::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.ntg input:checked{background:var(--g)}.ntg input:checked::after{transform:translateX(20px)}
+.ntg input:disabled{opacity:.45;cursor:not-allowed}.ntg input:focus{outline:none}
+.nsub{padding-left:10px}.nsub.off{opacity:.45;pointer-events:none}.nsub .btn{margin-top:12px}
+.nnote{background:#FFF6E5;border:1px solid #F2D9A6;border-radius:10px;padding:10px 12px;font-size:13.5px;margin:14px 0 6px}
+@media (max-width:760px){ .bell{position:fixed;top:5px;right:10px;z-index:22;width:40px;height:40px} body.cvopen .bell{display:none} .mbar{padding-right:60px} }

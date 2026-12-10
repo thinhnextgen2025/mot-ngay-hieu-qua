@@ -1,10 +1,11 @@
 /* Khởi động + khung app: thanh điều hướng theo vai trò, tài khoản. */
-import { connect } from './net.js?v=202612090831';
-import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612090831';
-import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612090831';
-import { refreshOpen } from './card.js?v=202612090831';
-import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612090831';
-import { viewChia, viewKho } from './stock.js?v=202612090831';
+import { connect } from './net.js?v=202612100235';
+import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612100235';
+import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612100235';
+import { refreshOpen } from './card.js?v=202612100235';
+import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612100235';
+import { viewChia, viewKho } from './stock.js?v=202612100235';
+import { initPush } from './push.js?v=202612100235';   /* 10/12 · thông báo đẩy */
 
 const IC = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
@@ -43,7 +44,7 @@ function render() {
   nav(); if (sheetOpen()) { refreshOpen(); refreshIss(); }
   try { localStorage.setItem('tg3v2-' + S.ME.u, JSON.stringify({ tab: S.UI.tab, cv: S.UI.cv, drafts: S.UI.drafts })); } catch (_) {}
 }
-onRender(render);
+onRender(render); S.render = render;
 /* 09/12 · điện thoại dọc: body.mob → thẻ thay bảng, chat kiểu Zalo (danh sách → vào nhóm, có nút quay lại) */
 const MQ = matchMedia('(max-width:760px)'); const setMob = () => { document.body.classList.toggle('mob', MQ.matches); }; setMob();
 MQ.addEventListener('change', () => { setMob(); const m = $('#main'); if (m) m.dataset.built = ''; render(); });
@@ -86,7 +87,7 @@ on('logout', () => S.NET.logout());
     const [o, st] = await Promise.all([S.NET.outlets(), S.NET.state()]);
     S.OUTS = o; S.outById = Object.fromEntries(o.map(x => [x[0], x])); S.ST = st;
     document.body.classList.add('r-' + S.ME.role);
-    $('#boot').remove(); render();
+    $('#boot').remove(); render(); initPush();
     S.NET.onChange(async () => { try { S.ST = await S.NET.state(); render(); } catch (_) {} });
     document.addEventListener('visibilitychange', async () => { if (!document.hidden) { try { S.ST = await S.NET.state(); render(); } catch (_) {} } });
 
