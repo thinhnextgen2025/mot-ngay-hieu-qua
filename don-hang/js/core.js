@@ -27,7 +27,7 @@ export const isFree = s => T.isFree(S.ST, s);
 export const agg = () => T.agg(S.ST);
 export const check = (who, lines, skip) => T.check(S.ST, who, lines, skip);
 export const SRS = () => S.ST.people.filter(p => p.g.startsWith('Team'));
-export const myConvs = () => isSR() ? T.CONVS.filter(c => c.id === 'all' || c.id === convOf(S.ME.who)) : T.CONVS;
+export const myConvs = () => isSR() ? T.CONVS.filter(c => c.id === convOf(S.ME.who)) : T.CONVS;   /* 10/12 · bỏ nhóm Cả nhóm */
 export const outName = id => id ? (S.outById[id] ? S.outById[id][1] : id) : '';
 export const outOf = o => o.out ? outName(o.out) : (o.on || (PK()[o.who] && !PK()[o.who].g.startsWith('Team') ? pn(o.who) : ''));
 export const phOf = o => o.ph || (o.out && (S.ST.phones || {})[o.out]) || '';

@@ -1,16 +1,16 @@
 /* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
-import { reload } from './core.js?v=202612100249';
-import { A, S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612100249';
-import { card } from './card.js?v=202612100249';
+import { reload } from './core.js?v=202612100253';
+import { A, S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612100253';
+import { card } from './card.js?v=202612100253';
 
 /* 09/12 · ẩn thông báo hệ thống về đơn (duyệt/báo key/đã key…) và đơn đã xoá: thẻ đơn đã hiện trạng thái */
 /* 09/12 · đơn AI tự lên: thẻ đơn nằm luôn trong tin nhắn gốc, ẩn thẻ đơn rời cho đỡ rối */
 let AIK = null, AIL = -1, AIO = new Set(); const aiO = () => { const M = S.ST.msgs; if (AIK !== M || AIL !== M.length) { AIK = M; AIL = M.length; AIO = new Set(); for (const m of M) if (m.ai) for (const d of m.ai) if (d.oid) AIO.add(d.oid); } return AIO; };
 const vis = m => !(m.t === 'sys' && m.oid) && !(m.t === 'ord' && ((ord(m.oid) || {}).st === 'del' || aiO().has(m.oid)));
 const seenOf = cv => ((S.ST.seen || {})[MEID()] || {})[cv] || 0;
-export const unread = cv => S.ST.msgs.filter(m => m.cv === cv && !m.th && vis(m) && m.n > seenOf(cv) && m.by !== MEID()).length;
+export const unread = cv => S.ST.msgs.filter(m => T.inCv(m, cv) && !m.th && vis(m) && m.n > seenOf(cv) && m.by !== MEID()).length;
 export const unreadAll = () => myConvs().reduce((a, c) => a + unread(c.id), 0);
-function markSeen(cv) { const n = Math.max(0, ...S.ST.msgs.filter(m => m.cv === cv && !m.th).map(m => m.n)); if (n > seenOf(cv)) { S.ST.seen[MEID()] = S.ST.seen[MEID()] || {}; S.ST.seen[MEID()][cv] = n; S.NET.act({ type: 'seen', cv, n, rid: rid() }).catch(() => {}); } }
+function markSeen(cv) { const n = Math.max(0, ...S.ST.msgs.filter(m => T.inCv(m, cv) && !m.th).map(m => m.n)); if (n > seenOf(cv)) { S.ST.seen[MEID()] = S.ST.seen[MEID()] || {}; S.ST.seen[MEID()][cv] = n; S.NET.act({ type: 'seen', cv, n, rid: rid() }).catch(() => {}); } }
 const myIssues = () => S.ST.issues.filter(v => myConvs().some(c => c.id === v.cv));
 const late = v => v.due && v.st !== 'done' && v.due < today();
 const AV = ['#0B8137', '#2f6fb5', '#a35f00', '#7b3fa0', '#c4122f', '#00808a', '#5b6d61', '#b0457a'];
@@ -21,26 +21,32 @@ const CVC = { all: ['#0B8137', 'TG3'], tt: ['#2f6fb5', 'TT'], td: ['#7b3fa0', 'T
 
 /* ---------- khung chat (dựng 1 lần, sau đó chỉ cập nhật danh sách) ---------- */
 export function viewChat(main) {
-  if (!myConvs().some(c => c.id === S.UI.cv)) S.UI.cv = isSR() ? convOf(S.ME.who) : 'all';
+  if (!myConvs().some(c => c.id === S.UI.cv)) S.UI.cv = isSR() ? convOf(S.ME.who) : 'tt';
   if (!$('#chat', main)) {
     main.innerHTML = `<div class="chat" id="chat"><nav class="cvl" id="cvl"></nav>
      <section class="cm"><header class="cmh" id="cmh"></header><div class="pinb" id="pinb"></div><div class="ms" id="ms"></div>
-      <div class="cp"><div class="smp" id="smp"></div>
+      <div class="cp"><div class="smp" id="smp"></div><div class="tor" id="tor"></div>
        <div class="cpr"><button class="plus" data-a="plus" aria-label="Thêm">+</button>
         <div class="tw"><div class="gh" id="gh" aria-hidden="true"></div><textarea id="msgIn" rows="1" maxlength="2000"></textarea></div>
         <button class="send" data-a="sendMsg" aria-label="Gửi"><svg viewBox="0 0 24 24"><path d="M3 20l18-8L3 4v6l12 2-12 2z"/></svg></button></div></div></section></div>`;
     $('#msgIn').value = S.UI.drafts[S.UI.cv] || '';
     if (S.UI.cvOpen) $('#chat').classList.add('open');
   }
-  paintList(); paintMsgs(); smartUI();
+  paintList(); paintMsgs(); smartUI(); paintTo();
 }
+/* 10/12 · NPP/SS: chọn gửi cả nhóm hay riêng 1 sales (sales chỉ thấy tin của mình với NPP) */
+function paintTo() { const el = $('#tor'); if (!el) return; if (isSR()) { el.innerHTML = '<span class="mu sm">🔒 Chỉ bạn, NPP và SS thấy tin của bạn</span>'; return; }
+  const cv = S.UI.cv, L = SRS().filter(p => convOf(p.k) === cv); S.UI.to = S.UI.to || {}; const v = S.UI.to[cv] || '';
+  const sig = cv + '|' + v + '|' + L.map(p => p.k).join(); if (el.dataset.sig === sig) return; el.dataset.sig = sig;
+  el.innerHTML = `<label>Gửi cho <select id="toSel"><option value="">📢 Cả nhóm (mọi sales)</option>${L.map(p => `<option value="sr:${esc(p.k)}" ${v === 'sr:' + p.k ? 'selected' : ''}>🔒 Riêng ${esc(p.n)}</option>`).join('')}</select></label>`;
+  $('#toSel').addEventListener('change', e => { S.UI.to[cv] = e.target.value; el.dataset.sig = ''; paintTo(); }); }
 function paintList() {
   const cv = S.UI.cv;
-  $('#cvl').innerHTML = `<h4>Nhóm</h4>${myConvs().map(c => { const L = S.ST.msgs.filter(m => m.cv === c.id && !m.th && vis(m)); const m = L[L.length - 1]; const u = unread(c.id);
+  $('#cvl').innerHTML = `<h4>Nhóm</h4>${myConvs().map(c => { const L = S.ST.msgs.filter(m => T.inCv(m, c.id) && !m.th && vis(m)); const m = L[L.length - 1]; const u = unread(c.id);
     return `<button class="cv ${c.id === cv ? 'on' : ''}" data-a="cv" data-cv="${c.id}"><span class="av g" style="background:${CVC[c.id][0]}">${CVC[c.id][1]}</span><span class="ct"><b>${esc(c.n)}</b><span>${m ? esc(prev(m)) : ''}</span></span>${u ? `<i class="un">${u}</i>` : ''}</button>`; }).join('')}
    <h4>Vấn đề đang mở</h4>${myIssues().filter(v => v.st !== 'done').map(v => `<button class="cv" data-a="iss" data-id="${v.id}"><span class="av g" style="background:${late(v) ? '#c4122f' : '#a35f00'}">!</span><span class="ct"><b>${esc(v.title)}</b><span>${esc(idName(v.owner))} · ${v.due ? (v.due === today() ? 'hôm nay' : dshort(v.due)) : 'không hạn'}</span></span></button>`).join('') || '<p class="mu pad">Không có</p>'}`;
   const C = T.CONVS.find(c => c.id === cv);
-  const cc = CVC[cv] || ['#0B8137', '?'], mem = S.ST.msgs.filter(m => m.cv === cv && !m.th).length;
+  const cc = CVC[cv] || ['#0B8137', '?'], mem = S.ST.msgs.filter(m => T.inCv(m, cv) && !m.th).length;
   $('#cmh').innerHTML = `<button class="bk" data-a="back" aria-label="Quay lại"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span class="av g" style="background:${cc[0]}">${cc[1]}</span><div class="ct"><b>${esc(C.n)}</b><span>${esc(C.d || '')}</span></div><button class="plus2" data-a="newIss" title="Tạo vấn đề">! Vấn đề</button>`;
   document.body.classList.toggle('cvopen', $('#chat').classList.contains('open'));
   $('#msgIn').placeholder = canOrder() ? (document.body.classList.contains('mob') ? 'Nhắn tin · /lên đơn' : 'Nhắn tin · gõ /lên đơn để lên đơn') : 'Nhắn ' + C.n + '…';
@@ -50,7 +56,7 @@ function paintMsgs(force) {
   const ms = $('#ms'); const cv = S.UI.cv;
   const atBottom = force || ms.scrollHeight - ms.scrollTop - ms.clientHeight < 120 || ms.dataset.cv !== cv; const keep = ms.scrollTop;
   const pd = PEND.filter(p => p.cv === cv && !S.ST.msgs.some(m => m.n > p.n0 && m.by === MEID() && m.txt === p.txt)).map(p => ({ n: 0, cv, at: p.at, by: MEID(), t: 'msg', txt: p.txt, tmp: 1 }));
-  let d0 = ''; const L = S.ST.msgs.filter(m => m.cv === cv && !m.th && vis(m)).concat(pd);
+  let d0 = ''; const L = S.ST.msgs.filter(m => T.inCv(m, cv) && !m.th && vis(m)).concat(pd);
   const html = L.map(m => { let h = ''; const d = m.at.slice(0, 10); if (d !== d0) { d0 = d; h = `<div class="day">${d === today() ? 'Hôm nay' : dshort(d)}</div>`; } return h + msg(m); }).join('') || '<div class="empty">Chưa có tin nhắn</div>';
   /* 10/12 · iPhone: không vẽ lại khi tin không đổi (vẽ lại làm giật/ngắt cuộn) */
   const same = !force && ms.dataset.cv === cv && ms._h === html;
@@ -62,7 +68,7 @@ function paintMsgs(force) {
 const linkify = t => atify(esc(t).replace(/\b(DH-\d{4}-\d{3,})\b/g, '<button class="ref" data-a="open" data-id="$1">$1</button>'));
 /* ---------- 09/12 · kiểu Lark: trả lời theo chủ đề, cảm xúc, ghim, @nhắc tên ---------- */
 const RX = ['👍', '✅', '👀', '❤️', '😂', '🙏'];
-const members = cv => { const L = ['npp', ...Object.keys(S.ST.users || {}), ...SRS().filter(p => cv === 'all' || convOf(p.k) === cv).map(p => 'sr:' + p.k)]; return L.filter((x, i) => L.indexOf(x) === i && x !== MEID()); };
+const members = cv => { const L = ['npp', ...Object.keys(S.ST.users || {}), ...(isSR() ? [] : SRS().filter(p => convOf(p.k) === cv).map(p => 'sr:' + p.k))]; return L.filter((x, i) => L.indexOf(x) === i && x !== MEID()); };
 const allNames = () => { const L = ['npp', ...Object.keys(S.ST.users || {}), ...SRS().map(p => 'sr:' + p.k)].map(x => idName(x)).filter(Boolean); return [...new Set(L)].sort((a, b) => b.length - a.length); };
 const reEsc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 function atify(h) { const N = allNames(); if (!N.length || h.indexOf('@') < 0) return h; return h.replace(new RegExp('@(' + N.map(n => reEsc(esc(n))).join('|') + ')', 'g'), '<b class="at">@$1</b>'); }
@@ -89,7 +95,7 @@ function openTh(n) { const m = S.ST.msgs.find(x => x.n === n); if (!m) return; S
      <div class="reply"><textarea id="thIn" rows="1" maxlength="2000" placeholder="Trả lời theo chủ đề…">${esc(dv)}</textarea><button class="btn p" data-a="sendMTh" data-th="${th}">Gửi</button></div>`);
   const r = $('#sh .thr'); if (r) r.lastElementChild?.scrollIntoView({ block: 'end' }); if (fo) $('#thIn')?.focus();
   const mx = Math.max(0, ...R.map(x => x.n)); if (mx > thSeen(th)) { S.ST.seenTh = S.ST.seenTh || {}; (S.ST.seenTh[MEID()] = S.ST.seenTh[MEID()] || {})[th] = mx; S.NET.act({ type: 'seenTh', th, n: mx, rid: rid() }).catch(() => {}); } }
-function paintPins(cv) { const el = $('#pinb'); if (!el) return; const P = S.ST.msgs.filter(m => m.cv === cv && m.pin && !m.th); if (!P.length) { el.innerHTML = ''; el.hidden = true; return; } el.hidden = false; const l = P[P.length - 1];
+function paintPins(cv) { const el = $('#pinb'); if (!el) return; const P = S.ST.msgs.filter(m => T.inCv(m, cv) && m.pin && !m.th); if (!P.length) { el.innerHTML = ''; el.hidden = true; return; } el.hidden = false; const l = P[P.length - 1];
   el.innerHTML = `<button data-a="jump" data-n="${l.n}"><span>📌</span><div><b>${P.length > 1 ? P.length + ' tin đã ghim' : 'Tin đã ghim'}</b><small>${esc(idName(l.by))}: ${esc((l.txt || l.oid || '').slice(0, 80))}</small></div></button>${P.length > 1 ? `<button class="lnk sm" data-a="pins">Xem hết</button>` : ''}`; }
 on('react', async el => { const n = +el.dataset.n, e = el.dataset.e; const m = S.ST.msgs.find(x => x.n === n); if (!m) return;
   m.rx = m.rx || {}; const a = m.rx[e] = m.rx[e] || []; const i = a.indexOf(MEID()); if (i >= 0) a.splice(i, 1); else a.push(MEID()); if (!a.length) delete m.rx[e];   /* hiện ngay, máy chủ ghi sau */
@@ -100,7 +106,7 @@ on('pin', async el => { closeSheet(); await act('pin', { n: +el.dataset.n }, 'Đ
 on('mcopy', el => { const m = S.ST.msgs.find(x => x.n === +el.dataset.n); closeSheet(); if (m && navigator.clipboard) navigator.clipboard.writeText(m.txt || '').then(() => toast('Đã sao chép')); });
 on('matReply', el => { const m = S.ST.msgs.find(x => x.n === +el.dataset.n); closeSheet(); if (m) { const i = $('#msgIn'); setIn((i.value ? i.value.replace(/\s*$/, ' ') : '') + '@' + idName(m.by) + ' '); } });
 on('jump', el => { closeSheet(); const t = $(`#ms .m[data-n="${el.dataset.n}"]`); if (t) { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); t.classList.remove('flash'); void t.offsetWidth; t.classList.add('flash'); } else toast('Tin đã cũ, không còn trong khung chat'); });
-on('pins', () => { const P = S.ST.msgs.filter(m => m.cv === S.UI.cv && m.pin && !m.th).reverse(); sheet('Tin đã ghim', `<div class="mmenu">${P.map(m => `<button data-a="jump" data-n="${m.n}">📌 <b>${esc(idName(m.by))}</b>: ${esc((m.txt || '').slice(0, 90))}</button>`).join('')}</div>`); });
+on('pins', () => { const P = S.ST.msgs.filter(m => T.inCv(m, S.UI.cv) && m.pin && !m.th).reverse(); sheet('Tin đã ghim', `<div class="mmenu">${P.map(m => `<button data-a="jump" data-n="${m.n}">📌 <b>${esc(idName(m.by))}</b>: ${esc((m.txt || '').slice(0, 90))}</button>`).join('')}</div>`); });
 on('sendMTh', async el => { const i = $('#thIn'); const x = i.value.trim(); if (!x) return; const th = el.dataset.th; S.UI.drafts[th] = ''; i.value = '';
   const n = +th.slice(2); const tmp = { n: 1e12, th, cv: S.UI.cv, by: MEID(), at: new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 16).replace('T', ' '), t: 'txt', txt: x }; S.ST.msgs.push(tmp); openTh(n); $('#thIn')?.focus();
   const r = await act('reply', { th, txt: x }); const k = S.ST.msgs.indexOf(tmp); if (k >= 0) S.ST.msgs.splice(k, 1); if (!r) { S.UI.drafts[th] = x; } if (S.UI.open && S.UI.open.k === 'm') openTh(n); paintMsgs(); });
@@ -121,7 +127,7 @@ function msg(m) {
   if (m.t === 'iss') return `<div class="m ${me ? 'me' : ''}">${me ? '' : av(m.by)}${issCard(m.iid)}</div>`;
   if (m.rec) return `<div class="m ${me ? 'me' : ''}" data-n="${m.n}">${me ? '' : av(m.by)}<div class="bw"><div class="bb rec"><p><i>${me ? 'Bạn' : esc(idName(m.by))} đã thu hồi tin nhắn</i></p><span class="t">${when(m.at)}</span></div></div></div>`;
   const atMe = !me && m.txt && atMine(m.txt);
-  return `<div class="m ${me ? 'me' : ''}${m.pin ? ' pinned' : ''}" data-n="${m.n}">${me ? '' : av(m.by)}<div class="bw"><div class="bb${atMe ? ' atme' : ''}" ${m.tmp ? '' : `data-lp="${m.n}"`}>${me ? '' : `<span class="nm">${esc(idName(m.by))}</span>`}${m.pin ? '<span class="pn">📌</span>' : ''}<p>${linkify(m.txt)}</p>${m.ai ? aiBox(m) : ''}<span class="t">${when(m.at)}${m.tmp ? ' · <i class="snd">đang gửi…</i>' : ''}</span></div>
+  return `<div class="m ${me ? 'me' : ''}${m.pin ? ' pinned' : ''}" data-n="${m.n}">${me ? '' : av(m.by)}<div class="bw"><div class="bb${atMe ? ' atme' : ''}" ${m.tmp ? '' : `data-lp="${m.n}"`}>${me ? '' : `<span class="nm">${esc(idName(m.by))}</span>`}${m.to && !isSR() ? `<span class="to">→ ${esc(idName(m.to))}</span>` : ''}${m.pin ? '<span class="pn">📌</span>' : ''}<p>${linkify(m.txt)}</p>${m.ai ? aiBox(m) : ''}<span class="t">${when(m.at)}${m.tmp ? ' · <i class="snd">đang gửi…</i>' : ''}</span></div>
    ${m.tmp ? '' : rxRow(m) + thChip(m) + mtb(m)}</div></div>`;
 }
 
@@ -170,7 +176,7 @@ export function refreshIss() { const o = S.UI.open; if (o && o.k === 'm' && $('#
 let ISF = {};
 function issueForm(pre = {}) {
   ISF = { kind: pre.kind || 'Khác', due: '', quote: pre.quote || '', cv: pre.cv || S.UI.cv, oid: pre.oid || '' };
-  const owners = ['npp', ...Object.keys(S.ST.users || {}), ...SRS().filter(p => ISF.cv === 'all' || convOf(p.k) === ISF.cv).map(p => 'sr:' + p.k)];
+  const owners = ['npp', ...Object.keys(S.ST.users || {}), ...SRS().filter(p => convOf(p.k) === ISF.cv && (!isSR() || p.k === S.ME.who)).map(p => 'sr:' + p.k)];
   const t1 = new Date(Date.now() + 7 * 36e5 + 864e5).toISOString().slice(0, 10);
   sheet('Tạo vấn đề cần xử lý', `<label class="lb">Việc cần xử lý<input id="iT" maxlength="200" value="${esc(pre.title || '')}" placeholder="VD: Outlet Út Ốc phản ánh giao trễ"></label>
    <div class="lb">Loại</div><div class="chips">${T.KINDS.map(k => `<button class="chip ${k === ISF.kind ? 'on' : ''}" data-a="isf" data-k="kind" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div>
@@ -186,7 +192,7 @@ on('mkIss', el => { const m = S.ST.msgs.find(x => x.n === +el.dataset.n); if (m)
 on('iss', el => openIss(el.dataset.id));
 on('setIss', async el => { await act('setIssue', { id: el.dataset.id, s: el.dataset.s }, el.dataset.s === 'done' ? 'Đã xong' : 'Bạn đang xử lý'); refreshIss(); });
 on('sendIssTh', async el => { const i = $('#thIn'); const x = i.value.trim(); if (!x) return; i.value = ''; await act('reply', { th: el.dataset.th, txt: x }); refreshIss(); });
-on('cv', el => { S.UI.drafts[S.UI.cv] = $('#msgIn').value; S.UI.cv = el.dataset.cv; $('#msgIn').value = S.UI.drafts[S.UI.cv] || ''; $('#chat').classList.add('open'); S.UI.cvOpen = 1; paintList(); paintMsgs(); smartUI(); const ms = $('#ms'); ms.scrollTop = ms.scrollHeight; });
+on('cv', el => { S.UI.drafts[S.UI.cv] = $('#msgIn').value; S.UI.cv = el.dataset.cv; $('#msgIn').value = S.UI.drafts[S.UI.cv] || ''; $('#chat').classList.add('open'); S.UI.cvOpen = 1; paintList(); paintMsgs(); smartUI(); paintTo(); const ms = $('#ms'); ms.scrollTop = ms.scrollHeight; });
 on('back', () => { $('#chat').classList.remove('open'); S.UI.cvOpen = 0; document.body.classList.remove('cvopen'); paintList(); });
 on('plus', () => { const p = $('#smp'); p.innerHTML = `<div class="chs">${canOrder() ? '<button data-a="cmd">Lên đơn</button>' : ''}<button data-a="newIss">Tạo vấn đề</button></div>`; p.classList.add('on'); });
 on('newIss', () => issueForm({ cv: S.UI.cv }));
@@ -201,7 +207,8 @@ async function sendMsg() {
   const cv = S.UI.cv; S.UI.drafts[cv] = ''; i.value = ''; grow(i); smartUI(); i.focus();
   /* 09/12 · tin hiện ngay (đang gửi), máy chủ xác nhận thì thay bằng tin thật; lỗi thì trả lại ô nhập */
   const p = { k: rid(), cv, txt: x, at: new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 16).replace('T', ' '), n0: Math.max(0, ...S.ST.msgs.map(m => m.n)) }; PEND.push(p); paintMsgs(true); paintList();
-  try { await S.NET.act({ type: 'msg', cv, txt: x, rid: p.k }); p.ok = 1; await reload(); }
+  const to = isSR() ? '' : ((S.UI.to || {})[cv] || '');
+  try { await S.NET.act(Object.assign({ type: 'msg', cv, txt: x, rid: p.k }, to ? { to } : {})); p.ok = 1; await reload(); }
   catch (e) { toast(e.message, 'bad'); S.UI.drafts[cv] = x; if (S.UI.cv === cv && !i.value) i.value = x; }
   finally { PEND.splice(PEND.indexOf(p), 1); if ($('#ms')) { paintMsgs(); paintList(); } }
 }
@@ -234,7 +241,7 @@ function smartUI() {
   g.innerHTML = esc(v) + (ghost ? `<i>${esc(ghost)}</i>` : '');
   p.innerHTML = (pv ? `<div class="pvr">${pv}</div>` : '') + (chips ? `<div class="chs">${chips}</div>` : ''); p.classList.toggle('on', !!(pv || chips));
 }
-on('pickAt', el => { const i = $('#msgIn'); const v = i.value, e = i.selectionEnd || v.length; const pre = v.slice(0, e).replace(/@([^\s@]{0,20})$/, '@' + idName(el.dataset.v) + ' '); const nv = pre + v.slice(e); i.value = nv; S.UI.drafts[S.UI.cv] = nv; i.focus(); i.setSelectionRange(pre.length, pre.length); grow(i); $('#smp').innerHTML = ''; $('#smp').classList.remove('on'); });
+on('pickAt', el => { const i = $('#msgIn'); const v = i.value, e = i.selectionEnd || v.length; const pre = v.slice(0, e).replace(/@([^\s@]{0,20})$/, '@' + idName(el.dataset.v) + ' '); const nv = pre + v.slice(e); i.value = nv; S.UI.drafts[S.UI.cv] = nv; i.focus(); i.setSelectionRange(pre.length, pre.length); grow(i); $('#smp').innerHTML = ''; $('#smp').classList.remove('on'); ; if (!isSR() && String(el.dataset.v).startsWith('sr:')) { S.UI.to = S.UI.to || {}; S.UI.to[S.UI.cv] = el.dataset.v; const t = $('#tor'); if (t) t.dataset.sig = ''; paintTo(); } });
 function setIn(v) { const i = $('#msgIn'); i.value = v; S.UI.drafts[S.UI.cv] = v; i.focus(); i.setSelectionRange(v.length, v.length); grow(i); smartUI(); }
 on('cmd', () => setIn(FULL));
 on('o19', el => { const o = S.outById[el.dataset.v]; if (o) toast(o[1] + ' thuộc NPP ' + o[4] + ' · lên đơn với NPP ' + o[4] + ', không qua TG3', 'bad'); });

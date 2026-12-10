@@ -2,13 +2,32 @@
    Trạng thái st: {week, people[], skus[], free[], base{who:{sku:q}}, orders[], adj[], stock[], msgs[], issues[], seen{}, seenTh{}, low{}, seq, mseq, iseq}
    Máy chủ là nơi quyết định; trình duyệt chỉ dùng để hiển thị và kiểm trước khi gửi. */
 (function (root, f) { if (typeof module === 'object' && module.exports) module.exports = f(); else root.TG3 = f(); })(this, function () {
-  const CONVS = [{ id: 'all', n: 'TG3 · Cả nhóm', d: 'NPP, SS và các SR' }, { id: 'tt', n: 'NPP ⇄ Team Thịnh', d: 'Đơn và trao đổi của Team Thịnh' }, { id: 'td', n: 'NPP ⇄ Team Điệp', d: 'Đơn và trao đổi của Team Điệp' }];
+  /* 10/12 · anh Thịnh: bỏ nhóm "Cả nhóm"; 2 nhóm theo team. Sales chỉ thấy tin của mình với NPP; NPP/SS thấy cả nhóm.
+     'all' chỉ còn dùng nội bộ cho tin hệ thống (hàng về, kho thấp, chuyển số chia) → hiện trong mọi nhóm. */
+  const CONVS = [{ id: 'tt', n: 'TG3 - Team Thịnh', d: 'NPP và Team Thịnh' }, { id: 'td', n: 'TG3 - Team a Điệp', d: 'NPP và Team a Điệp' }];
   const KINDS = ['Giao hàng', 'Số chia', 'Tồn kho', 'Vỏ két · POSM', 'Công nợ', 'Khác'];
   const IST = { open: 'Mới', doing: 'Đang xử lý', done: 'Đã xong' };
   const fmt = n => (Math.round(n) || 0).toLocaleString('vi-VN');
   const PK = st => { if (!st._pk) Object.defineProperty(st, '_pk', { value: Object.fromEntries(st.people.map(p => [p.k, p])), enumerable: false, writable: true }); return st._pk; };
   const pn = (st, k) => PK(st)[k]?.n || k;
   const convOf = (st, who) => { const g = PK(st)[who]?.g; return g === 'Team Thịnh' ? 'tt' : g === 'Team Điệp' ? 'td' : 'all'; };
+  /* tin m có nằm trong nhóm cv không ('all' = tin hệ thống/đơn chung, hiện ở mọi nhóm) */
+  const inCv = (m, cv) => m.cv === cv || (m.cv === 'all' && (m.t === 'sys' || m.t === 'ord' || !!m.oid || /^o:/.test(m.th || '')));
+  /* người xem v = {role, who} có được thấy tin m không. Đơn của SR khác lọc riêng theo đơn (ownMsg). */
+  function seeMsg(st, v, m) {
+    if (v.role !== 'sr') return inCv(m, 'tt') || inCv(m, 'td');
+    const me = 'sr:' + v.who;
+    if (m.cv === 'all') return m.t === 'sys' && !m.oid && !m.th;
+    if (m.cv !== convOf(st, v.who)) return false;
+    if (m.by && String(m.by).startsWith('sr:') && m.by !== me) return false;   // tin của sales khác
+    if (m.to && m.to !== me) return false;                                      // NPP/SS nhắn riêng sales khác
+    return true;
+  }
+  function seeIss(st, v, i) {
+    if (v.role !== 'sr') return true; const me = 'sr:' + v.who; if (i.cv !== convOf(st, v.who)) return false;
+    if (i.by === me || i.owner === me || i.to === me) return true;
+    return !String(i.by || '').startsWith('sr:') && !String(i.owner || '').startsWith('sr:') && !i.to;
+  }
   const isFree = (st, s) => (st.free || []).includes(s);
   function idName(st, id) { if (id === 'npp') return 'NPP TG3'; if (id === 'sys') return 'Hệ thống'; if (id && id.startsWith('ss:')) return (st.users && st.users[id]) || ('SS ' + id.slice(3)); if (id && id.startsWith('sr:')) return pn(st, id.slice(3)); return id; }
 
@@ -40,7 +59,11 @@
     return { lines: res, ok: res.length > 0 && res.every(r => !r.why.length) };
   }
   function post(st, cv, by, t, x, at) { const m = Object.assign({ n: st.mseq++, cv, at, by, t }, x || {}); st.msgs.push(m); return m; }
-  function reply(st, th, cv, by, txt, at) { return post(st, cv, by, by === 'sys' ? 'sys' : 'txt', { txt, th }, at); }
+  /* 10/12 · trả lời trong luồng của 1 sales → chỉ sales đó (và NPP/SS) thấy */
+  function thTo(st, th) { const [k, id] = String(th || '').split(':'); const sr = x => String(x || '').startsWith('sr:') ? x : '';
+    if (k === 'm') { const r = st.msgs.find(x => x.n === +id); return r ? (r.to || sr(r.by)) : ''; }
+    if (k === 'i') { const v = st.issues.find(x => x.id === id); return v ? (v.to || sr(v.by) || sr(v.owner)) : ''; } return ''; }
+  function reply(st, th, cv, by, txt, at) { const to = thTo(st, th); return post(st, cv, by, by === 'sys' ? 'sys' : 'txt', Object.assign({ txt, th }, to ? { to } : {}), at); }
   function place(st, who, out, lines, at, by, note, extra) {
     const c = check(st, who, lines, extra && extra.skip); if (!c.lines.length) return { err: 'Đơn chưa có SKU nào' };
     const id = 'DH-' + at.slice(5, 10).replace('-', '') + '-' + String(st.seq++).padStart(3, '0');
@@ -137,8 +160,9 @@
       const pos = Object.values(r.outs).reduce((a, v) => a + Math.max(0, v), 0);   /* outlet bán ngoài app không bù bằng outlet khác chưa key */
       r.out = Math.max(r.gap, Math.round(pos - r.pre - (r.noOut || 0))); r.need = Math.max(0, r.out) - r.done; }
     return { asOf, at: D.at, rows: R }; }
-  function newIssue(st, x, at) { const v = Object.assign({ id: 'V' + st.iseq++, st: 'open', at }, x); st.issues.push(v); post(st, x.cv, x.by, 'iss', { iid: v.id }, at); return v; }
+  function newIssue(st, x, at) { const v = Object.assign({ id: 'V' + st.iseq++, st: 'open', at }, x); if (!String(v.by).startsWith('sr:') && String(v.owner).startsWith('sr:')) v.to = v.owner;
+    st.issues.push(v); post(st, x.cv, x.by, 'iss', Object.assign({ iid: v.id }, v.to ? { to: v.to } : {}), at); return v; }
   function setIssue(st, id, s, by, at) { const v = st.issues.find(x => x.id === id); if (!v) return { err: 'Không thấy vấn đề' }; v.st = s;
     reply(st, 'i:' + id, v.cv, 'sys', `${idName(st, by)} chuyển sang “${IST[s]}”`, at); if (s === 'done') post(st, v.cv, 'sys', 'sys', { txt: `✓ ${idName(st, by)} đã xử lý xong: ${v.title}`, iid: id }, at); return {}; }
-  return { CONVS, KINDS, IST, fmt, PK, pn, convOf, isFree, idName, held, isRed, agg, check, post, reply, place, reject, approve, cancel, giveBack, kreq, key, note, del, srEdit, fin, dmsCmp, newIssue, setIssue };
+  return { CONVS, inCv, seeMsg, seeIss, KINDS, IST, fmt, PK, pn, convOf, isFree, idName, held, isRed, agg, check, post, reply, place, reject, approve, cancel, giveBack, kreq, key, note, del, srEdit, fin, dmsCmp, newIssue, setIssue };
 });
