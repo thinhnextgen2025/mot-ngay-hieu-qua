@@ -1,11 +1,11 @@
 /* Khởi động + khung app: thanh điều hướng theo vai trò, tài khoản. */
-import { connect } from './net.js?v=202612100253';
-import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612100253';
-import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612100253';
-import { refreshOpen } from './card.js?v=202612100253';
-import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612100253';
-import { viewChia, viewKho } from './stock.js?v=202612100253';
-import { initPush } from './push.js?v=202612100253';   /* 10/12 · thông báo đẩy */
+import { connect } from './net.js?v=202612100258';
+import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612100258';
+import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612100258';
+import { refreshOpen } from './card.js?v=202612100258';
+import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612100258';
+import { viewChia, viewKho } from './stock.js?v=202612100258';
+import { initPush } from './push.js?v=202612100258';   /* 10/12 · thông báo đẩy */
 
 const IC = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
@@ -57,7 +57,7 @@ document.addEventListener('click', e => {
   if (t.closest('button') && t.closest('[data-a=open]') && t !== t.closest('[data-a=open]') && t.dataset.a !== 'open') e.stopPropagation();
   const p = f(t, e);
   /* 10/12 · bấm là thấy ngay: nút mờ + vòng xoay trong lúc chờ máy chủ */
-  if (p && p.then && t.tagName === 'BUTTON') { const h = setTimeout(() => t.isConnected && t.classList.add('wait'), 120); p.finally(() => { clearTimeout(h); t.classList.remove('wait'); }); }
+  if (p && p.then && t.tagName === 'BUTTON') { const h = setTimeout(() => t.isConnected && t.classList.add('bwait'), 120); p.finally(() => { clearTimeout(h); t.classList.remove('bwait'); }); }
 });
 on('tab', el => { if (el.dataset.v !== 'chat') document.body.classList.remove('cvopen'); else if (S.UI.tab === 'chat') { S.UI.cvOpen = 0; } S.UI.tab = el.dataset.v; S.UI.f = {}; closeSheet(); render(); $('#main').scrollTop = 0; });
 on('closeSheet', closeSheet);
