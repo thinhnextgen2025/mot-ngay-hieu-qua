@@ -55,9 +55,10 @@
     }
     if (b === 'tiger') {
       if (s === 'chai') return { sku: null, miss: 'Tiger chai không có trong danh sách NPP TG3', b };
-      if (!c) guess.push('nâu'); if (!s) guess.push('lùn');
+      /* 10/12 · anh Thịnh: 'tiger' không ghi gì = TCS (Tiger nâu lon cao). Tiger nâu lùn phải ghi 'lùn'/'25'. Tiger bạc vẫn mặc định lùn. */
       const bac = c === 'bac';
-      return { sku: bac ? (s === '33' ? 'TSS' : 'TS25') : (s === '33' ? 'TCS' : 'TC25'), guess, b };
+      if (!c) guess.push('nâu'); if (!s) guess.push(bac ? 'lùn' : 'cao');
+      return { sku: bac ? (s === '33' ? 'TSS' : 'TS25') : (s === '25' ? 'TC25' : 'TCS'), guess, b };
     }
     return { sku: null, miss: 'Chưa rõ SKU' };
   }
