@@ -13,7 +13,7 @@
     bivina: { b: 'bix' }, biavina: { b: 'bix' }, bivi: { b: 'bix' },
     larue: { b: 'larue' }, laru: { b: 'larue' }, lru: { b: 'larue' }, ru: { b: 'larue' },
     bac: { c: 'bac' }, silver: { c: 'bac' }, crystal: { c: 'bac' }, smooth: { c: 'bac' }, trang: { c: 'bac' },
-    nau: { c: 'nau' }, xanh: { c: 'xanh' }, blue: { c: 'blue' }, special: { c: 'blue' },
+    nau: { c: 'nau' }, xanh: { c: 'xanh' }, blue: { c: 'blue' }, special: { b: 'larue', c: 'blue' }, spe: { b: 'larue', c: 'blue' }, spec: { b: 'larue', c: 'blue' }, specail: { b: 'larue', c: 'blue' }, spcial: { b: 'larue', c: 'blue' },   /* 10/12 · anh Thịnh: larue spe = larue special = LSC */
     lun: { s: '25' }, nho: { s: '25' }, nhi: { s: '25' }, be: { s: '25' }, thap: { s: '25' }, '25': { s: '25' }, '25cl': { s: '25' }, '250': { s: '25' }, '250ml': { s: '25' },
     cao: { s: '33' }, '33': { s: '33' }, '33cl': { s: '33' }, '330': { s: '33' }, '330ml': { s: '33' }, sleek: { s: '33' },
     ket: { s: 'chai' }, chai: { s: 'chai' }, '355': { s: 'chai' }, '355ml': { s: 'chai' }
