@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1f7a3f">
+<title>English Coach</title>
+<link rel="icon" href="icon.svg">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="login" class="hide">
+  <form id="lf" class="card login-card">
+    <div class="logo">E</div>
+    <h1>English Coach</h1>
+    <p class="muted">Học 1 kèm 1 cùng Coach</p>
+    <input id="pw" type="password" placeholder="Mật khẩu" autocomplete="current-password" inputmode="numeric">
+    <button class="btn primary big">Vào học</button>
+    <p id="lerr" class="err"></p>
+  </form>
+</div>
+<div id="app" class="hide">
+  <nav id="nav">
+    <div class="brand"><span class="logo sm">E</span><b>English Coach</b></div>
+    <a data-v="home"><i>🏠</i><span>Hôm nay</span></a>
+    <a data-v="speak"><i>🎙️</i><span>Nói</span></a>
+    <a data-v="listen"><i>🎧</i><span>Nghe</span></a>
+    <a data-v="read"><i>📖</i><span>Đọc</span></a>
+    <a data-v="write"><i>✍️</i><span>Viết</span></a>
+    <a data-v="vocab"><i>🗂️</i><span>Sổ từ</span></a>
+    <a data-v="progress"><i>📈</i><span>Tiến bộ</span></a>
+  </nav>
+  <main id="main"></main>
+</div>
+<div id="pop" class="hide"></div>
+<div id="toast" class="hide"></div>
+<script src="app.js"></script>
+</body>
+</html>
