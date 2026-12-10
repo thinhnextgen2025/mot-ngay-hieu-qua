@@ -1,7 +1,7 @@
 /* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
-import { reload } from './core.js?v=202612100235';
-import { A, S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612100235';
-import { card } from './card.js?v=202612100235';
+import { reload } from './core.js?v=202612100239';
+import { A, S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612100239';
+import { card } from './card.js?v=202612100239';
 
 /* 09/12 · ẩn thông báo hệ thống về đơn (duyệt/báo key/đã key…) và đơn đã xoá: thẻ đơn đã hiện trạng thái */
 /* 09/12 · đơn AI tự lên: thẻ đơn nằm luôn trong tin nhắn gốc, ẩn thẻ đơn rời cho đỡ rối */
@@ -51,8 +51,13 @@ function paintMsgs(force) {
   const atBottom = force || ms.scrollHeight - ms.scrollTop - ms.clientHeight < 120 || ms.dataset.cv !== cv; const keep = ms.scrollTop;
   const pd = PEND.filter(p => p.cv === cv && !S.ST.msgs.some(m => m.n > p.n0 && m.by === MEID() && m.txt === p.txt)).map(p => ({ n: 0, cv, at: p.at, by: MEID(), t: 'msg', txt: p.txt, tmp: 1 }));
   let d0 = ''; const L = S.ST.msgs.filter(m => m.cv === cv && !m.th && vis(m)).concat(pd);
-  ms.innerHTML = L.map(m => { let h = ''; const d = m.at.slice(0, 10); if (d !== d0) { d0 = d; h = `<div class="day">${d === today() ? 'Hôm nay' : dshort(d)}</div>`; } return h + msg(m); }).join('') || '<div class="empty">Chưa có tin nhắn</div>';
-  ms.dataset.cv = cv; ms.scrollTop = atBottom ? ms.scrollHeight : keep; markSeen(cv); paintPins(cv); if (S.UI.barN) { const w = ms.querySelector(`.m[data-n="${S.UI.barN}"] .bw`); if (w) w.classList.add('act', ...(S.UI.barTop ? ['mtop'] : [])); }
+  const html = L.map(m => { let h = ''; const d = m.at.slice(0, 10); if (d !== d0) { d0 = d; h = `<div class="day">${d === today() ? 'Hôm nay' : dshort(d)}</div>`; } return h + msg(m); }).join('') || '<div class="empty">Chưa có tin nhắn</div>';
+  /* 10/12 · iPhone: không vẽ lại khi tin không đổi (vẽ lại làm giật/ngắt cuộn) */
+  const same = !force && ms.dataset.cv === cv && ms._h === html;
+  if (!same) { ms.innerHTML = html; ms._h = html; }
+  if (!ms._sb) { ms._sb = 1; ms._bot = true; ms.addEventListener('scroll', () => { ms._bot = ms.scrollHeight - ms.scrollTop - ms.clientHeight < 60; }, { passive: true });
+    if (window.ResizeObserver) new ResizeObserver(() => { if (ms._bot) ms.scrollTop = ms.scrollHeight; }).observe(ms); }
+  ms.dataset.cv = cv; if (!same) { ms.scrollTop = atBottom ? ms.scrollHeight : keep; ms._bot = atBottom; } markSeen(cv); paintPins(cv); if (S.UI.barN) { const w = ms.querySelector(`.m[data-n="${S.UI.barN}"] .bw`); if (w) w.classList.add('act', ...(S.UI.barTop ? ['mtop'] : [])); }
 }
 const linkify = t => atify(esc(t).replace(/\b(DH-\d{4}-\d{3,})\b/g, '<button class="ref" data-a="open" data-id="$1">$1</button>'));
 /* ---------- 09/12 · kiểu Lark: trả lời theo chủ đề, cảm xúc, ghim, @nhắc tên ---------- */

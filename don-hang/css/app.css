@@ -361,7 +361,7 @@ input.fsel{width:160px}
  .kh-top{gap:8px}.kh-kpi{display:grid;grid-template-columns:repeat(2,1fr);flex:1 1 100%}.kh-kpi>div{min-width:0;padding:6px 10px}.kh-kpi b{font-size:18px}
 }
 .ph.mini{min-width:230px}.ph.mini li b{font-size:10.5px}.tb.ol .ph.mini{min-width:230px}
-@media (max-width:760px){ .fbar>.seg{display:none} .tw textarea{white-space:nowrap;overflow:hidden}.tw textarea:focus,.tw textarea:not(:placeholder-shown){white-space:pre-wrap;overflow:auto} }
+@media (max-width:760px){ .fbar>.seg{display:none} .tw textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis} }
 .snd{font-style:normal;color:var(--mu)}
 /* ---------- 09/12 · điện thoại v2: thanh tiêu đề, nút nổi, thẻ SKU ---------- */
 .mbar,.mfab{display:none}.hide{display:none!important}
@@ -593,3 +593,11 @@ body.embed .bell{margin-left:auto;margin-right:14px}
 .nsub{padding-left:10px}.nsub.off{opacity:.45;pointer-events:none}.nsub .btn{margin-top:12px}
 .nnote{background:#FFF6E5;border:1px solid #F2D9A6;border-radius:10px;padding:10px 12px;font-size:13.5px;margin:14px 0 6px}
 @media (max-width:760px){ .bell{position:fixed;top:5px;right:10px;z-index:22;width:40px;height:40px} body.cvopen .bell{display:none} .mbar{padding-right:60px} }
+
+/* 10/12 · iPhone: khung chat bám đúng phần màn hình còn thấy khi bàn phím bật (không đẩy cả trang) */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (max-width:760px){
+ html.vvfit,html.vvfit body{height:100%;overflow:hidden;overscroll-behavior:none}
+ html.vvfit body.cvopen main{top:var(--vvt,0px)!important;bottom:auto!important;height:var(--vvh,100%)}
+ .ms{overscroll-behavior:contain}
+}
