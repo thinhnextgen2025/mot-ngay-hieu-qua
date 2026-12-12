@@ -1,6 +1,6 @@
 /* Đơn hàng theo vai trò: NPP = bảng 4 cột · SS/QL = tổng quan + bảng tra cứu · SR = đơn của tôi + số chia còn. */
-import { S, T, esc, fmt, when, today, dshort, $, $$, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders as mine0, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612120438';
-import { card, finLine, actions, noteLine } from './card.js?v=202612120438';
+import { S, T, esc, fmt, when, today, dshort, $, $$, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders as mine0, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612120444';
+import { card, finLine, actions, noteLine } from './card.js?v=202612120444';
 
 /* 12/12 · xem theo kênh: Tất cả · Sales · Telesales (giữ khi đổi tab) — mọi bảng/ô đếm trong tab Đơn hàng dùng cùng bộ lọc */
 const chOK = o => !S.UI.chv || (S.UI.chv === 'tele' ? o.ch === 'tele' : o.ch !== 'tele');
@@ -67,9 +67,9 @@ export function viewOverview(main) { if (MOB()) return mOrders(main, 'ss');
   main.innerHTML = `${chBar()}<div class="kpis">${tile('pend', 'Chờ NPP duyệt', n('pend'), 'amber')}${tile('tokey', 'Đã duyệt, chờ key', n('tokey'), 'blue')}${tile('keyed', 'Đã key', n('keyed'), 'green')}${tile('bad', 'Bị chặn · từ chối', n('bad'), 'red')}${tile('ret', 'Có trả · giao thiếu', M.filter(o => o.st === 'ok' && (Object.keys(T.fin(o).ret).length || Object.keys(T.fin(o).short).length)).length, 'amber')}
     <div class="kpi"><small>Thùng đã duyệt hôm nay</small><b>${fmt(M.filter(o => o.st === 'ok' && (o.at2 || o.at).startsWith(today())).reduce((a, o) => a + qty(o), 0))}</b></div></div>
    ${bar(`<button class="btn s" data-a="csvOrders">Tải Excel</button>`, 1)}${F().st ? `<p class="mu sm">Đang lọc: <b>${F().st === 'ret' ? 'Có trả · giao thiếu' : STAGE[F().st]}</b> · <button class="lnk" data-a="fst" data-v="${F().st}">bỏ lọc</button></p>` : ''}
-   ${MOB() ? olist(L, true) : ''}<div class="tbw ${MOB() ? 'hide' : ''}"><table class="tb list"><thead><tr><th>Lúc</th><th>SR</th><th>Outlet</th><th>SĐT</th><th>SKU</th><th class="n">Thùng</th><th>Tiến trình đơn</th><th>Note · trả hàng</th></tr></thead><tbody>
+   ${MOB() ? olist(L, true) : ''}<div class="tbw ${MOB() ? 'hide' : ''}"><table class="tb list"><thead><tr><th>Lúc</th><th>SR</th><th>Outlet</th><th>SĐT</th><th>SKU</th><th class="n">Thùng</th><th>Tiến trình đơn</th><th>Note · trả hàng</th><th>Xử lý</th></tr></thead><tbody>
    ${L.slice(0, 400).map(o => { const f = T.fin(o); const ex = [...Object.entries(f.ret).map(([k, q]) => 'Trả ' + (k === '?' ? '' : k + ' ') + q), ...Object.entries(f.short).map(([k, q]) => 'Thiếu ' + k + ' ' + q)].join(', ');
-     return `<tr data-a="open" data-id="${o.id}"><td class="nw">${when(o.at)}<div class="mu sm">${o.id}</div></td><td>${esc(pn(o.who))}</td><td>${esc(outOf(o) || '—')}</td><td class="nw">${esc(phOf(o))}</td><td>${o.lines.map(l => esc(l.sku) + ' ' + fmt(l.q)).join(', ')}</td><td class="n">${fmt(qty(o))}</td><td>${phases(o, true)}</td><td class="sm">${[o.st === 'rej' ? esc(o.why || '') : esc(ex), lastNote(o) ? '📝 ' + esc(lastNote(o).txt) : ''].filter(Boolean).join('<br>')}</td></tr>`; }).join('') || `<tr><td colspan="8" class="empty">Không có đơn${F().d === 'today' ? ' hôm nay · bấm Cả tuần để xem thêm' : ''}</td></tr>`}</tbody></table></div>`;
+     return `<tr data-a="open" data-id="${o.id}"><td class="nw">${when(o.at)}<div class="mu sm">${o.id}</div></td><td>${esc(pn(o.who))}</td><td>${esc(outOf(o) || '—')}</td><td class="nw">${esc(phOf(o))}</td><td>${o.lines.map(l => esc(l.sku) + ' ' + fmt(l.q)).join(', ')}</td><td class="n">${fmt(qty(o))}</td><td>${phases(o, true)}</td><td class="sm">${[o.st === 'rej' ? esc(o.why || '') : esc(ex), lastNote(o) ? '📝 ' + esc(lastNote(o).txt) : ''].filter(Boolean).join('<br>')}</td><td class="acts" data-stop="1">${actions(o)}</td></tr>`; }).join('') || `<tr><td colspan="9" class="empty">Không có đơn${F().d === 'today' ? ' hôm nay · bấm Cả tuần để xem thêm' : ''}</td></tr>`}</tbody></table></div>`;
 }
 on('csvOrders', () => { const st = { ok: 'Đã duyệt', pend: 'Chờ duyệt', blk: 'Bị chặn', rej: 'Từ chối', cancel: 'Đã huỷ' };
   csv('don-hang-TG3-' + today() + '.csv', [['Mã đơn', 'Ngày giờ', 'SR', 'Nhóm', 'Mã outlet', 'Outlet', 'SĐT', 'SKU', 'Thùng', 'Key lúc', 'Trả', 'Giao thiếu', 'Trạng thái', 'Tình trạng', 'Lý do / ghi chú', 'Note'],
@@ -271,5 +271,5 @@ function cardM(o, role) {
    <div class="m2">${o.lines.map(l => `<span class="sk">${esc(l.sku)} <b>${fmt(l.q)}</b>${l.k ? ' ✓' : ''}</span>`).join('')}<span class="tt">${fmt(qty(o))} th</span></div>
    <div class="m3">${stTag(o)}<span class="mu">${esc(SHORT(pn(o.who)))} · ${o.id.slice(-3)}${n ? ' · 💬 ' + n : ''}</span></div>
    ${why ? `<div class="m4 red-t">${esc(why)}</div>` : ''}${o.neg && o.st === 'ok' ? `<div class="m4 amber-t">Duyệt vượt: ${esc(o.neg.join(', '))}</div>` : ''}${ex ? `<div class="m4 amber-t">${esc(ex)}</div>` : ''}${nt ? `<div class="m4 mu">📝 ${esc(nt.txt)}</div>` : ''}
-   ${role === 'ss' ? '' : actions(o)}</article>`;
+   ${actions(o)}</article>`;
 }

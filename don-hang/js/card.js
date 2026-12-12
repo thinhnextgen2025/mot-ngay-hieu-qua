@@ -1,5 +1,5 @@
 /* Thẻ đơn (dùng ở chat, bảng đơn, đơn của tôi) + chi tiết đơn + mọi thao tác xử lý đơn (chỉ NPP). */
-import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120438';
+import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120444';
 
 const tel = p => p ? `<a class="tel" href="tel:${esc(p)}">☎ ${esc(p)}</a>` : '';
 
@@ -17,6 +17,8 @@ function keyCell(o, l) {
   return canKey(o) ? `<button class="key" data-a="key" data-id="${o.id}" data-sku="${esc(l.sku)}" data-v="1">Key</button>` : '<span class="amber-t">sales chưa key</span>';
 }
 /* 09/12 · 4 nút cố định cho NPP: Duyệt · Key · Trả hàng · Note (nút nào chưa tới bước thì mờ, không nhảy chỗ). SS: Note. SR chủ đơn: gửi lại đơn bị chặn. */
+/* 12/12 · anh Thịnh: SS thao tác như sales (sửa đơn, huỷ, gửi lại, xoá, key xong) trên mọi đơn của team + Note; việc của NPP thì SS không có */
+const own = o => (isSR() && o.who === S.ME.who) || isSS();
 export function actions(o, big) {
   if (o.other) return '';
   const B = (a, t, c, x = '') => { const i = t.indexOf(' '); const ic = i > 0 && i < 4 ? t.slice(0, i) : '', lb = ic ? t.slice(i + 1) : t;
@@ -29,10 +31,10 @@ export function actions(o, big) {
     else if (o.st === 'blk' && !o.re) L = [B('approve', '✓ Duyệt', 'g'), B('open', '✎ Sửa', '', 'data-m="edit"'), B('open', '✕ Từ chối', 'r', 'data-m="rej"'), ...(big ? [B('resend', '↻ Gửi lại', '', 'title="Gửi lại mức còn lại"')] : []), nt];   /* 12/12 · thẻ trong chat giữ 4 nút như mẫu; Gửi lại nằm trong chi tiết đơn */
     else if (o.st === 'blk' || o.st === 'rej') L = [o.re ? B('open', '↻ Đã gửi lại · ' + o.re, 'done') : B('resend', '↻ Gửi lại mức còn lại', 'g'), nt];
     else L = [nt];
-  } else if (isSS()) L = [nt];
-  else if ((o.st === 'blk' || o.st === 'rej') && isSR() && o.who === S.ME.who) L = o.re ? [B('open', '↻ NPP đã gửi lại · ' + o.re, 'done'), B('delOrd', '🗑 Xoá đơn', 'r')] : [B('open', '✎ Sửa đơn', 'g', 'data-m="sredit"'), B('resend', '↻ Gửi lại', '', 'title="Gửi lại mức còn lại"'), B('delOrd', '🗑 Xoá', 'r')];
-  else if (o.st === 'pend' && isSR() && o.who === S.ME.who) L = [B('open', '✎ Sửa đơn', '', 'data-m="sredit"'), B('cancelOrd', '✕ Huỷ đơn', 'r')];
-  else if (o.st === 'ok' && isSR() && o.who === S.ME.who && o.kreq) L = [o.keyed ? B('open', '✓ Đã key', 'done') : B('key', '⌨ Key xong', 'g', 'data-sku="*" data-v="1"')];
+  } else if ((o.st === 'blk' || o.st === 'rej') && own(o)) L = o.re ? [B('open', '↻ NPP đã gửi lại · ' + o.re, 'done'), B('delOrd', '🗑 Xoá đơn', 'r')] : [B('open', '✎ Sửa đơn', 'g', 'data-m="sredit"'), B('resend', '↻ Gửi lại', '', 'title="Gửi lại mức còn lại"'), B('delOrd', '🗑 Xoá', 'r')];
+  else if (o.st === 'pend' && own(o)) L = [B('open', '✎ Sửa đơn', '', 'data-m="sredit"'), B('cancelOrd', '✕ Huỷ đơn', 'r')];
+  else if (o.st === 'ok' && own(o) && o.kreq) L = [o.keyed ? B('open', '✓ Đã key', 'done') : B('key', '⌨ Key xong', 'g', 'data-sku="*" data-v="1"')];
+  if (isSS()) L.push(nt);
   return L.length ? `<div class="act4 n${L.length}">${L.join('')}</div>` : '';
 }
 const noteLine = o => { const n = lastNote(o); return n ? `<div class="nline">📝 <b>${esc(idName(n.by))}</b> <span class="mu sm">${when(n.at)}</span> · ${esc(n.txt)}${o.notes.length > 1 ? ` <span class="mu sm">(+${o.notes.length - 1})</span>` : ''}</div>` : ''; };

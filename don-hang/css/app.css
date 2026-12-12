@@ -653,3 +653,11 @@ button.bwait::after{content:'';position:absolute;right:6px;top:50%;width:12px;he
 /* 12/12 · nút xem theo kênh Sales / Telesales */
 .chv.seg{margin:0 0 10px;display:inline-flex}.chv.seg button{font-weight:700}.chv.seg button .mu{font-weight:500;margin-left:2px}
 @media (max-width:760px){.chv.seg{display:flex;width:100%;flex-wrap:nowrap}.chv.seg button{flex:1 1 0;padding:6px 4px;font-size:13px;white-space:nowrap;min-height:38px}}
+/* 12/12 · cột Xử lý trong bảng Đơn hàng (SS): chữ nhỏ 1 hàng, cùng màu với thẻ chat */
+.tb.list td.acts{white-space:nowrap;width:1%}
+.tb.list td.acts .act4{display:flex!important;flex-wrap:nowrap!important;gap:0!important;width:auto!important}
+.tb.list td.acts .btn.ab{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;color:#1F6B3A;padding:4px 0}
+.tb.list td.acts .btn.ab+.btn.ab::before{content:'|';color:#C5CEC8;padding:0 6px;font-weight:400}
+.tb.list td.acts .btn.ab .bi,.tb.list td.acts .btn.ab .bc{display:none}.tb.list td.acts .btn.ab .bl{display:inline!important}
+.tb.list td.acts .btn.ab[data-a=key],.tb.list td.acts .btn.ab[data-a=resend]{color:#0B8137}
+.tb.list td.acts .btn.ab[data-m=sredit]{color:#C27C00}.tb.list td.acts .btn.ab[data-a=cancelOrd],.tb.list td.acts .btn.ab[data-a=delOrd]{color:#C8102E}.tb.list td.acts .btn.ab.nt{color:#111}
