@@ -1,5 +1,5 @@
 /* Thẻ đơn (dùng ở chat, bảng đơn, đơn của tôi) + chi tiết đơn + mọi thao tác xử lý đơn (chỉ NPP). */
-import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120444';
+import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120454';
 
 const tel = p => p ? `<a class="tel" href="tel:${esc(p)}">☎ ${esc(p)}</a>` : '';
 
@@ -25,6 +25,11 @@ export function actions(o, big) {
     return `<button class="btn ab ${c || ''}" data-a="${a}" data-id="${o.id}" title="${esc(lb)}" ${x}>${ic ? `<i class="bi">${ic}</i>` : ''}<span class="bl">${lb}</span></button>`; };
   const nn = (o.notes || []).length; const nt = B('open', '📝 Note', 'nt', 'data-m="note"').replace('</button>', nn ? `<b class="bc">${nn}</b></button>` : '</button>');
   let L = [];
+  /* 12/12 · đã key xong = đơn xong hết: các nút thao tác xám nhạt (không bấm được), chỉ còn Trả hàng (NPP) và Note */
+  if (o.st === 'ok' && o.keyed) { const D = t => `<button class="btn ab off" disabled tabindex="-1"><span class="bl">${t}</span></button>`;
+    if (isNPP()) L = [D('Duyệt'), D('Sửa'), D('Từ chối'), D('Báo key'), B('open', '↩ Trả hàng', '', 'data-m="ret"'), nt];
+    else if (own(o)) L = [D('Sửa đơn'), D('Huỷ đơn'), D('Đã key'), ...(isSS() ? [nt] : [])];
+    return L.length ? `<div class="act4 n${L.length}">${L.join('')}</div>` : ''; }
   if (isNPP()) {
     if (o.st === 'pend') L = [B('approve', '✓ Duyệt', 'g'), B('open', '✎ Sửa', '', 'data-m="edit"'), B('open', '✕ Từ chối', 'r', 'data-m="rej"'), nt];
     else if (o.st === 'ok') L = [o.keyed ? B('open', '✓ Sales đã key', 'done') : o.kreq ? B('open', '⏳ Chờ sales key', 'wait') : B('kreq', '🔑 Báo key', 'g'), B('open', '↩ Trả hàng', '', 'data-m="ret"'), nt];

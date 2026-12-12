@@ -661,3 +661,5 @@ button.bwait::after{content:'';position:absolute;right:6px;top:50%;width:12px;he
 .tb.list td.acts .btn.ab .bi,.tb.list td.acts .btn.ab .bc{display:none}.tb.list td.acts .btn.ab .bl{display:inline!important}
 .tb.list td.acts .btn.ab[data-a=key],.tb.list td.acts .btn.ab[data-a=resend]{color:#0B8137}
 .tb.list td.acts .btn.ab[data-m=sredit]{color:#C27C00}.tb.list td.acts .btn.ab[data-a=cancelOrd],.tb.list td.acts .btn.ab[data-a=delOrd]{color:#C8102E}.tb.list td.acts .btn.ab.nt{color:#111}
+/* 12/12 · nút đã xong (đơn đã key): xám nhạt, không bấm */
+.btn.ab.off,.oc2.o3 .o3a .btn.ab.off,.tb.list td.acts .btn.ab.off,body.mob .oc2 .o2a .btn.ab.off{color:#C5CCC8!important;border-color:#E6EAE8!important;background:transparent!important;cursor:default;pointer-events:none}
