@@ -1,5 +1,5 @@
 /* Số chia (bảng SR × SKU, SS chỉnh/chuyển) và Kho NPP (tồn, hàng về, kiểm kê). */
-import { S, T, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender } from './core.js?v=202612120432';
+import { S, T, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender } from './core.js?v=202612120438';
 
 const GROUPS = ['Team Thịnh', 'Team Điệp', 'SubD'];
 const SK = () => S.ST.skus;
@@ -62,9 +62,10 @@ const shortN = (p, all) => { const w = p.n.split(' '); const a = w.slice(-1)[0];
 const stLine = e => `<span class="mu">${dshort(e.at)} ${e.at.slice(11, 16)}</span> <span class="kt ${e.t}">${e.t === 'open' ? 'Tồn đầu' : e.t === 'in' ? 'Hàng về' : 'Kiểm kê'}</span> ${Object.entries(e.lines).map(([k, q]) => `<b>${esc(k)} ${q > 0 && e.t === 'kk' ? '+' : ''}${fmt(q)}</b>`).join(', ')}${e.why ? ' · <span class="mu">' + esc(e.why) + '</span>' : ''}`;
 export function viewKho(main) {
   const A = agg(); const can = isNPP() || isSS(); const noSet = SK().filter(s => A.kho[s.k] && A.kho[s.k].set === false).map(s => s.k), hasOpen = !noSet.length;   /* 09/12 · còn SKU chưa có sổ kho thì vẫn cho nhập tồn đầu */
-  const team = S.ST.people.filter(p => p.g !== 'SubD'), subs = S.ST.people.filter(p => p.g === 'SubD');
+  const sr = isSR();   /* 12/12 · sales cũng xem Tồn kho: chỉ thấy kho NPP + số chia còn của chính mình (máy sales không có số chia người khác) */
+  const team = sr ? S.ST.people.filter(p => p.k === S.ME.who) : S.ST.people.filter(p => p.g !== 'SubD'), subs = sr ? [] : S.ST.people.filter(p => p.g === 'SubD');
   const cpos = (w, k) => Math.max(0, A.con(w, k));
-  const R = SK().map(s => { const K = A.kho[s.k]; const fr = isFree(s.k); const need = fr ? null : S.ST.people.reduce((a, p) => a + cpos(p.k, s.k), 0); return { s, K, fr, need, gap: fr ? null : K.con - need }; });
+  const R = SK().map(s => { const K = A.kho[s.k]; const fr = isFree(s.k); const need = fr ? null : (sr ? team : S.ST.people).reduce((a, p) => a + cpos(p.k, s.k), 0); return { s, K, fr, need, gap: fr || sr ? null : K.con - need }; });
   const out0 = R.filter(r => r.K.con <= 0).length, low = R.filter(r => { const b = r.K.open + r.K.in; return r.K.con > 0 && b && r.K.con < b * 0.1; }).length, short = R.filter(r => r.gap != null && r.gap < 0).length;
   const totK = R.reduce((a, r) => a + Math.max(0, r.K.con), 0);
   const led = S.ST.stock.slice().reverse();
@@ -78,8 +79,8 @@ export function viewKho(main) {
      <div class="mkl">${R.map(({ s, K, fr, need, gap }) => { const b = K.open + K.in; const kcls = K.con <= 0 ? 'red-t' : b && K.con < b * 0.1 ? 'amber-t' : 'green-t';
        const det = [['Đầu', K.open], ['Về', K.in], ['KK', K.kk], ['Xuất', -K.out], ['Trả', K.ret], ['Giữ', -K.giu]].filter(x => x[1]).map(([n, v]) => `${n} ${v > 0 && n !== 'Đầu' ? '+' : ''}${fmt(v)}`).join(' · ') || 'chưa có tồn';
        return `<div class="mk2 ${op === s.k ? 'on' : ''}"><button class="mk" data-a="khOpen" data-v="${esc(s.k)}"><span class="mk-k"><b>${esc(s.k)}</b><small>${det}</small></span>
-         <span class="mk-v ${K.set === false ? 'mu' : kcls}">${K.set === false ? '—' : fmt(K.con)}<small>${K.set === false ? 'chưa nhập tồn' : 'kho còn'}</small></span><span class="mk-kho ${gap == null ? 'mu' : gap < 0 ? 'red-t' : 'green-t'}">${gap == null ? 'tự do' : (gap > 0 ? '+' : '') + fmt(gap)}<small>${gap == null ? '' : gap < 0 ? 'thiếu' : 'dư'}</small></span></button>
-         ${op === s.k && !fr ? `<div class="mk-sc">${[...team, ...subs].map(p => { const v = A.con(p.k, s.k); return v ? `<button class="${v < 0 ? 'red-t' : ''}" data-a="cell" data-w="${esc(p.k)}" data-s="${esc(s.k)}">${esc(shortN(p, team))} <b>${fmt(v)}</b></button>` : ''; }).join('')}<span class="mu sm">Tổng chia còn ${fmt(need)}</span></div>` : ''}</div>`; }).join('')}</div>
+         <span class="mk-v ${K.set === false ? 'mu' : kcls}">${K.set === false ? '—' : fmt(K.con)}<small>${K.set === false ? 'chưa nhập tồn' : 'kho còn'}</small></span>${sr && !fr ? `<span class="mk-kho ${A.con(S.ME.who, s.k) < 0 ? 'red-t' : ''}">${fmt(A.con(S.ME.who, s.k))}<small>chia còn</small></span>` : `<span class="mk-kho ${gap == null ? 'mu' : gap < 0 ? 'red-t' : 'green-t'}">${gap == null ? 'tự do' : (gap > 0 ? '+' : '') + fmt(gap)}<small>${gap == null ? '' : gap < 0 ? 'thiếu' : 'dư'}</small></span>`}</button>
+         ${op === s.k && !fr && !sr ? `<div class="mk-sc">${[...team, ...subs].map(p => { const v = A.con(p.k, s.k); return v ? `<button class="${v < 0 ? 'red-t' : ''}" data-a="cell" data-w="${esc(p.k)}" data-s="${esc(s.k)}">${esc(shortN(p, team))} <b>${fmt(v)}</b></button>` : ''; }).join('')}<span class="mu sm">Tổng chia còn ${fmt(need)}</span></div>` : ''}</div>`; }).join('')}</div>
      <p class="mu sm kh-note">Số xanh/đỏ bên phải = kho trừ số chia sales còn lên (đỏ = thiếu hàng). Bấm SKU xem chia còn từng sales.</p>`;
     return; }
   main.innerHTML = `<div class="kh-top">

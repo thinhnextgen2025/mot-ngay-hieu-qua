@@ -1,12 +1,12 @@
 /* Khởi động + khung app: thanh điều hướng theo vai trò, tài khoản. */
-import { connect } from './net.js?v=202612120432';
-import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612120432';
-import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612120432';
-import { refreshOpen } from './card.js?v=202612120432';
-import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612120432';
-import { viewChia, viewKho } from './stock.js?v=202612120432';
-import { initPush } from './push.js?v=202612120432';
-import { viewDaily } from './daily.js?v=202612120432';   /* 10/12 · Kiểm soát ngày */   /* 10/12 · thông báo đẩy */
+import { connect } from './net.js?v=202612120438';
+import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612120438';
+import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612120438';
+import { refreshOpen } from './card.js?v=202612120438';
+import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612120438';
+import { viewChia, viewKho } from './stock.js?v=202612120438';
+import { initPush } from './push.js?v=202612120438';
+import { viewDaily } from './daily.js?v=202612120438';   /* 10/12 · Kiểm soát ngày */   /* 10/12 · thông báo đẩy */
 
 const IC = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
@@ -14,11 +14,9 @@ const IC = {
   kho: '<path d="M3 10l9-6 9 6v10H3z"/><path d="M8 20v-6h8v6"/>',
   bottle: '<path d="M10 2h4v4l1.6 3.1c.3.6.4 1.2.4 1.8V21a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10.9c0-.6.1-1.2.4-1.8L10 6z"/><path d="M8 13h8M8 18h8M10 4h4"/>', me: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'
 };
-function tabs() {   /* 12/12 · thứ tự anh Thịnh: Đơn hàng → Số chia → Chat (rồi các tab khác) */
-  if (isSR()) return [['myord', 'Đơn hàng', 'bottle'], ['mine', 'Số chia · Lên đơn', 'me'], ['chat', 'Chat', 'chat']];
-  if (isNPP()) return [['board', 'Đơn hàng', 'bottle'], ['chat', 'Chat', 'chat'], ['daily', 'Kiểm soát ngày', 'list'], ['kho', 'Kho', 'kho']];
-  if (isSS()) return [['overview', 'Đơn hàng', 'bottle'], ['chia', 'Số chia', 'chia'], ['chat', 'Chat', 'chat'], ['daily', 'Kiểm soát ngày', 'board'], ['kho', 'Kho', 'kho']];
-  return [['overview', 'Đơn hàng', 'bottle'], ['chia', 'Số chia', 'chia'], ['chat', 'Chat', 'chat']];
+function tabs() {   /* 12/12 · anh Thịnh: mọi người cùng 4 tab, cùng thứ tự: Đơn hàng · Chat · Số chia · Tồn kho (bỏ Kiểm soát ngày) */
+  const ord = isSR() ? 'myord' : isNPP() ? 'board' : 'overview', chia = isSR() ? 'mine' : 'chia';
+  return [[ord, 'Đơn hàng', 'bottle'], ['chat', 'Chat', 'chat'], [chia, 'Số chia', 'chia'], ['kho', 'Tồn kho', 'kho']];
 }
 if (new URLSearchParams(location.search).has('embed')) document.body.classList.add('embed');   /* 09/12 · nhúng trong tab Quản lý đơn hàng của Một ngày hiệu quả */
 const VIEW = { daily: viewDaily, chat: viewChat, board: viewBoard, overview: viewOverview, mine: viewMine, myord: viewMyOrders, chia: viewChia, kho: viewKho };
