@@ -371,7 +371,7 @@ input.fsel{width:160px}
  body.embed main,main{top:50px!important}
  body.cvopen .mbar{display:none}body.cvopen main{top:0!important}
  main[data-v=chat]{top:50px!important}
- .mfab{display:block;position:fixed;right:14px;bottom:78px;z-index:21;background:var(--g);color:#fff;border:0;border-radius:99px;padding:0 20px;height:50px;font-weight:700;font-size:15.5px;box-shadow:0 6px 18px rgba(11,129,55,.35)}
+ .mfab{display:block;position:fixed;right:14px;bottom:calc(78px + env(safe-area-inset-bottom,0px));z-index:21;background:var(--g);color:#fff;border:0;border-radius:99px;padding:0 20px;height:50px;font-weight:700;font-size:15.5px;box-shadow:0 6px 18px rgba(11,129,55,.35)}
  .mfab[hidden]{display:none}
  body.cvopen .mfab{display:none}
  .mhead .big-btn{display:none}.mhead{margin-bottom:8px}.mhead p{display:none}
@@ -599,6 +599,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 @media (max-width:760px){
  html.vvfit,html.vvfit body{height:100%;overflow:hidden;overscroll-behavior:none}
  html.vvfit body.cvopen main{top:var(--vvt,0px)!important;bottom:auto!important;height:var(--vvh,100%)}
+ /* 12/12 · khung Trả lời/Note/Lên đơn cũng co theo phần màn hình còn thấy khi bật bàn phím (nút Gửi không bị che) */
+ html.vvfit .sh,html.vvfit .nop{top:var(--vvt,0px);height:var(--vvh,100%);bottom:auto}
  .ms{overscroll-behavior:contain}
 }
 
