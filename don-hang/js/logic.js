@@ -172,7 +172,7 @@
       const c = check(st, o.who, Object.fromEntries(o.lines.map(l => [l.sku, l.q])), o.id); if (!c.ok || c.lines.length !== o.lines.length) continue;
       for (const l of o.lines) { const k = c.lines.find(x => x.sku === l.sku); l.cc = k.cc; l.kc = k.kc; l.why = []; }
       o.st = 'pend'; o.v = (o.v || 0) + 1; o.log.push([at, 'Số chia / tồn kho đã được bổ sung, giờ đủ · tự chuyển chờ NPP duyệt, đang giữ số']);
-      post(st, convOf(st, o.who), 'sys', 'sys', { txt: `Đơn ${o.id} đã đủ số chia và tồn kho sau khi bổ sung · tự chuyển chờ NPP duyệt` }, at); done.push(o.id); }
+      done.push(o.id); }   /* không đăng tin vào chat (anh Thịnh 12/12): chỉ ghi lịch sử đơn, thẻ tự đổi */
     return done; }
   return { CONVS, reblk, inCv, seeMsg, seeIss, KINDS, IST, fmt, PK, pn, convOf, isFree, idName, held, isRed, agg, check, post, reply, place, reject, approve, cancel, giveBack, kreq, key, note, del, srEdit, fin, dmsCmp, newIssue, setIssue };
 });
