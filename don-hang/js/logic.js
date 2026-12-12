@@ -46,11 +46,23 @@
       else if (isRed(o)) { if (has) red[o.who][l.sku] += l.q; kho[l.sku].red += l.q; } } }
     /* 10/12 · đơn Tele (NPP nhập theo khách × ngày): vẫn trừ số chia của sales phụ trách outlet + trừ kho */
     for (const t of st.tele || []) for (const [k, q] of Object.entries(t.lines || {})) { if (!kho[k]) continue; if (xuat[t.who] && k in xuat[t.who]) xuat[t.who][k] += q; kho[k].out += q; }
-    for (const s of st.skus) { const K = kho[s.k]; K.ton = K.open + K.in + K.kk - K.out + K.ret; K.con = K.ton - K.giu; }
+    /* 12/12 · anh Thịnh: số hệ thống đưa lên là cập nhật cả Tồn kho: trừ phần NPP TG3 bán NGOÀI APP theo hệ thống, tính từ ngày tồn đầu (bán trước đó đã nằm trong tồn đầu).
+       Mỗi sales × SKU: DMS từ ngày tồn đầu đến ngày DMS cuối − đơn đã duyệt trong app cùng khoảng (trừ phần trả); âm thì bỏ. */
+    const KD = khoDms(st); for (const k in KD) if (kho[k] && kho[k].set) kho[k].dms = KD[k];   /* SKU chưa nhập tồn đầu: chưa trừ */
+    for (const s of st.skus) { const K = kho[s.k]; K.dms = K.dms || 0; K.ton = K.open + K.in + K.kk - K.out + K.ret - K.dms; K.con = K.ton - K.giu; }
     if (st.khoFix) for (const k in st.khoFix) kho[k] = st.khoFix[k];   // SR: máy chủ gửi sẵn số kho tổng
     const con = (w, s) => (chia[w]?.[s] || 0) - (xuat[w]?.[s] || 0) + (tra[w]?.[s] || 0) - (giu[w]?.[s] || 0);
     return { chia, xuat, tra, giu, red, kho, con };
   }
+  function khoDms(st) { const D = st.dms || (typeof globalThis !== 'undefined' && typeof globalThis.__TG3DMS === 'function' ? globalThis.__TG3DMS() : null), R = {};   /* máy chủ: DB không chứa dms → lấy qua __TG3DMS */ if (!D || !D.days) return R;
+    const op = (st.stock || []).filter(e => e.t === 'open').map(e => String(e.at || '').slice(0, 10)).sort().pop(); if (!op) return R;
+    for (const [w, days] of Object.entries(D.days)) { const ds = Object.keys(days).sort(), last = ds[ds.length - 1]; if (!last || last < op) continue;
+      const dm = {}, ap = {};
+      for (const d of ds) if (d >= op) for (const [k, q] of Object.entries(days[d])) dm[k] = (dm[k] || 0) + q;
+      for (const o of st.orders) { const d = String(o.at2 || o.at).slice(0, 10); if (o.st !== 'ok' || o.who !== w || d < op || d > last) continue;
+        for (const l of o.lines) ap[l.sku] = (ap[l.sku] || 0) + l.q - (l.r || 0); }
+      for (const k in dm) { const g = Math.round(dm[k] - (ap[k] || 0)); if (g > 0) R[k] = (R[k] || 0) + g; } }
+    return R; }
   function check(st, who, lines, skipId) {
     const A = agg(st); const res = []; const hold = {};
     if (skipId) { const o = st.orders.find(x => x.id === skipId); if (o && o.st === 'pend') for (const l of o.lines) hold[l.sku] = (hold[l.sku] || 0) + l.q; }
@@ -149,7 +161,7 @@
     return { t, ret, short }; }
   /* 09/12 · đối chiếu DMS ↔ app cho 1 người bán, theo SKU, tính đến ngày DMS có số (asOf).
      dms = DMS cả tuần đến asOf · pre = phần DMS đã trừ trước khi dùng app · app = đơn NPP duyệt trong app đến asOf (trừ phần trả)
-     gap = (dms − pre) − app: > 0 bán ngoài app (DMS có, app không) · < 0 app duyệt nhưng DMS chưa có (chưa key / DMS chưa cập nhật)
+     gap = (dms − pre) − app: > 0 bán ngoài app (DMS có, app không) · < 0 app duyệt nhưng DMS chưa có (chưa key / hệ thống chưa cập nhật)
      done = phần "bán ngoài app" SS đã trừ vào số chia (adj src dmsgap) */
   function dmsCmp(st, who) { const D = st.dms; if (!D || !D.sold || !D.sold[who]) return null; const asOf = (D.asOf || {})[who] || ''; const R = {};
     const row = k => R[k] = R[k] || { dms: 0, pre: 0, app: 0, done: 0, outs: {} };
@@ -174,5 +186,5 @@
       o.st = 'pend'; o.v = (o.v || 0) + 1; o.log.push([at, 'Số chia / tồn kho đã được bổ sung, giờ đủ · tự chuyển chờ NPP duyệt, đang giữ số']);
       done.push(o.id); }   /* không đăng tin vào chat (anh Thịnh 12/12): chỉ ghi lịch sử đơn, thẻ tự đổi */
     return done; }
-  return { CONVS, reblk, inCv, seeMsg, seeIss, KINDS, IST, fmt, PK, pn, convOf, isFree, idName, held, isRed, agg, check, post, reply, place, reject, approve, cancel, giveBack, kreq, key, note, del, srEdit, fin, dmsCmp, newIssue, setIssue };
+  return { khoDms, CONVS, reblk, inCv, seeMsg, seeIss, KINDS, IST, fmt, PK, pn, convOf, isFree, idName, held, isRed, agg, check, post, reply, place, reject, approve, cancel, giveBack, kreq, key, note, del, srEdit, fin, dmsCmp, newIssue, setIssue };
 });

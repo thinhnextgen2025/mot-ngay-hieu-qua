@@ -1,5 +1,5 @@
 /* Số chia (bảng SR × SKU, SS chỉnh/chuyển) và Kho NPP (tồn, hàng về, kiểm kê). */
-import { S, T, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender } from './core.js?v=202612120550';
+import { S, T, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender } from './core.js?v=202612120622';
 
 const GROUPS = ['Team Thịnh', 'Team Điệp', 'SubD'];
 const SK = () => S.ST.skus;
@@ -89,13 +89,13 @@ export function viewKho(main) {
    </div>
    <div class="kh-led"><b class="kh-h">Sổ kho</b>${led.length ? `<div class="kh-ll">${led.slice(0, 4).map(e => `<div>${stLine(e)}</div>`).join('')}</div>${led.length > 4 ? `<button class="lnk" data-a="ledAll">Xem cả sổ (${led.length})</button>` : ''}` : '<span class="mu sm">Chưa có hàng về / kiểm kê</span>'}</div>
    <div class="tbw kh-tw"><table class="tb kh"><thead>
-     <tr class="g"><th rowspan="2">SKU</th><th colspan="7" class="gk">KHO NPP (thùng)</th><th colspan="${team.length + 2}" class="gc">SỐ CHIA CÒN LẠI CỦA SALES · bấm ô xem chi tiết</th><th rowspan="2" class="n gd">Kho − chia</th></tr>
-     <tr><th class="n">Tồn đầu</th><th class="n">+ Về</th><th class="n">± KK</th><th class="n">− Xuất</th><th class="n">+ Trả</th><th class="n">− Giữ</th><th class="n kc">Còn</th>${team.map(p => `<th class="n">${esc(shortN(p, team))}</th>`).join('')}<th class="n">SubD</th><th class="n kc">Tổng</th></tr></thead><tbody>
+     <tr class="g"><th rowspan="2">SKU</th><th colspan="8" class="gk">KHO NPP (thùng)</th><th colspan="${team.length + 2}" class="gc">SỐ CHIA CÒN LẠI CỦA SALES · bấm ô xem chi tiết</th><th rowspan="2" class="n gd">Kho − chia</th></tr>
+     <tr><th class="n">Tồn đầu</th><th class="n">+ Về</th><th class="n">± KK</th><th class="n">− Xuất</th><th class="n" title="NPP TG3 bán ngoài app theo số hệ thống, tính từ ngày tồn đầu">− Bán ngoài app</th><th class="n">+ Trả</th><th class="n">− Giữ</th><th class="n kc">Còn</th>${team.map(p => `<th class="n">${esc(shortN(p, team))}</th>`).join('')}<th class="n">SubD</th><th class="n kc">Tổng</th></tr></thead><tbody>
    ${R.map(({ s, K, fr, need, gap }) => { const b = K.open + K.in; const kcls = K.con <= 0 ? 'red-t' : b && K.con < b * 0.1 ? 'amber-t' : '';
-     return `<tr><td class="nw" title="${esc(s.n)}"><b>${esc(s.k)}</b></td><td class="n">${fmt(K.open)}</td><td class="n">${K.in ? fmt(K.in) : '·'}</td><td class="n">${K.kk ? (K.kk > 0 ? '+' : '') + fmt(K.kk) : '·'}</td><td class="n">${K.out ? fmt(K.out) : '·'}</td><td class="n">${K.ret ? fmt(K.ret) : '·'}</td><td class="n">${K.giu ? fmt(K.giu) : '·'}</td><td class="n kc ${K.set === false ? 'mu' : kcls}">${K.set === false ? '<span class="sm">chưa nhập</span>' : `<b>${fmt(K.con)}</b>`}</td>
+     return `<tr><td class="nw" title="${esc(s.n)}"><b>${esc(s.k)}</b></td><td class="n">${fmt(K.open)}</td><td class="n">${K.in ? fmt(K.in) : '·'}</td><td class="n">${K.kk ? (K.kk > 0 ? '+' : '') + fmt(K.kk) : '·'}</td><td class="n">${K.out ? fmt(K.out) : '·'}</td><td class="n">${K.dms ? fmt(K.dms) : '·'}</td><td class="n">${K.ret ? fmt(K.ret) : '·'}</td><td class="n">${K.giu ? fmt(K.giu) : '·'}</td><td class="n kc ${K.set === false ? 'mu' : kcls}">${K.set === false ? '<span class="sm">chưa nhập</span>' : `<b>${fmt(K.con)}</b>`}</td>
        ${fr ? `<td class="n mu" colspan="${team.length + 2}">tự do · không giới hạn số chia</td>` : team.map(p => cc(p.k, s.k)).join('') + subC(s.k) + `<td class="n kc"><b>${fmt(need)}</b></td>`}
        <td class="n gd ${gap == null ? 'mu' : gap < 0 ? 'red-t' : 'green-t'}"><b>${gap == null ? '–' : (gap > 0 ? '+' : '') + fmt(gap)}</b>${gap != null && gap < 0 ? '<div class="sm">thiếu</div>' : ''}</td></tr>`; }).join('')}</tbody></table></div>
-   <p class="mu sm kh-note">Còn = Tồn đầu + Về ± Kiểm kê − Xuất + Trả − Đang giữ (đơn chờ duyệt). Kho − chia: âm (đỏ) = kho không đủ cho phần số chia sales còn được lên → cần hàng về hoặc báo SS. Đỏ ở ô sales = vượt số chia.</p>`;
+   <p class="mu sm kh-note">Còn = Tồn đầu + Về ± Kiểm kê − Xuất − Bán ngoài app (theo hệ thống, từ ngày tồn đầu) + Trả − Đang giữ (đơn chờ duyệt). Kho − chia: âm (đỏ) = kho không đủ cho phần số chia sales còn được lên → cần hàng về hoặc báo SS. Đỏ ở ô sales = vượt số chia.</p>`;
 }
 on('khOpen', el => { S.UI.khOpen = S.UI.khOpen === el.dataset.v ? '' : el.dataset.v; rerender(); });
 on('ledAll', () => sheet('Sổ kho', `<div class="log">${S.ST.stock.slice().reverse().map(e => `<div>${stLine(e)}</div>`).join('')}</div>`, ''));
@@ -115,12 +115,12 @@ on('khoDo', async el => { const k = el.dataset.v; const L = {}; document.querySe
   else ok = !!(await act(k === 'in' ? 'stockIn' : 'stockOpen', { lines: Object.fromEntries(Object.entries(L).filter(([, q]) => k === 'open' ? q >= 0 : q > 0)), why: ($('#kW') || {}).value || '' }, 'Đã lưu'));
   if (ok) document.querySelector('[data-a=closeSheet]').click(); });
 
-/* 09/12 · Đối chiếu DMS ↔ app (SS): DMS có mà app không = bán ngoài app → 1 nút trừ vào số chia; app có mà DMS chưa có = chưa key / DMS chưa cập nhật */
+/* 09/12 · Đối chiếu hệ thống ↔ app (SS): DMS có mà app không = bán ngoài app → 1 nút trừ vào số chia; app có mà DMS chưa có = chưa key / hệ thống chưa cập nhật */
 function dmsBox() { const D = S.ST.dms; if (!D || !D.sold) return '';
   const ppl = S.ST.people.filter(p => D.sold[p.k]); const has = new Set(S.ST.skus.map(s => s.k));
   const body = ppl.map(p => { const c = T.dmsCmp(S.ST, p.k); if (!c) return ''; const R = Object.entries(c.rows).filter(([, r]) => r.gap || r.need || r.out > 0);
     const need = R.filter(([k, r]) => has.has(k) && r.need).reduce((a, [, r]) => a + r.need, 0);
-    return `<div class="dm-r"><div class="dm-h"><b>${esc(p.n)}</b><span class="mu sm">DMS đến ${dshort(c.asOf)}</span>${!R.length ? '<span class="tag green">Khớp</span>' : ''}${need && isSS() ? `<button class="btn s p" data-a="dmsGap" data-w="${esc(p.k)}">Cập nhật số chia theo DMS</button>` : ''}</div>
-     ${R.length ? `<div class="dm-l">${R.map(([k, r]) => `<span class="dm-i ${r.out > 0 ? 'out' : 'wait'}"><b>${esc(k)}</b> ${r.out > 0 ? `bán ngoài app <b>${fmt(r.out)}</b>${r.gap < r.out ? ` (outlet khác chưa key ${fmt(r.out - r.gap)})` : ''}${!has.has(k) ? ' · SKU không có số chia trong app' : r.done ? ` · đã trừ ${fmt(r.done)}` : ''}` : `app hơn DMS <b>${fmt(-r.gap)}</b> · chưa key / DMS chưa cập nhật`}</span>`).join('')}</div>` : ''}</div>`; }).join('');
-  return `<h3 class="sec">Đối chiếu DMS <span class="mu sm" style="font-weight:400">· cập nhật ${esc(D.at || '')} · so đơn NPP đã duyệt trong app với số DMS</span></h3><div class="card dm">${body || '<p class="mu">Chưa có số DMS</p>'}</div>`; }
-on('dmsGap', async el => { if (!confirm('Trừ phần bán ngoài app (theo DMS) vào số chia của người này?')) return; await act('dmsGap', { who: el.dataset.w }, x => x && x.msg ? x.msg : 'Đã cập nhật số chia theo DMS'); });
+    return `<div class="dm-r"><div class="dm-h"><b>${esc(p.n)}</b><span class="mu sm">Hệ thống đến ${dshort(c.asOf)}</span>${!R.length ? '<span class="tag green">Khớp</span>' : ''}${need ? '<span class="tag amber">Đang cập nhật…</span>' : ''}</div>
+     ${R.length ? `<div class="dm-l">${R.map(([k, r]) => `<span class="dm-i ${r.out > 0 ? 'out' : 'wait'}"><b>${esc(k)}</b> ${r.out > 0 ? `bán ngoài app <b>${fmt(r.out)}</b>${r.gap < r.out ? ` (outlet khác chưa key ${fmt(r.out - r.gap)})` : ''}${!has.has(k) ? ' · SKU không có số chia trong app' : r.done ? ` · đã trừ ${fmt(r.done)}` : ''}` : `app hơn hệ thống <b>${fmt(-r.gap)}</b> · chưa key / hệ thống chưa cập nhật`}</span>`).join('')}</div>` : ''}</div>`; }).join('');
+  return `<h3 class="sec">Đối chiếu hệ thống <span class="mu sm" style="font-weight:400">· cập nhật ${esc(D.at || '')} · so đơn NPP đã duyệt trong app với số hệ thống</span></h3><div class="card dm">${body || '<p class="mu">Chưa có số hệ thống</p>'}</div>`; }
+on('dmsGap', async el => { if (!confirm('Trừ phần bán ngoài app (theo hệ thống) vào số chia của người này?')) return; await act('dmsGap', { who: el.dataset.w }, x => x && x.msg ? x.msg : 'Đã cập nhật số chia theo hệ thống'); });
