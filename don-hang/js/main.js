@@ -1,12 +1,12 @@
 /* Khởi động + khung app: thanh điều hướng theo vai trò, tài khoản. */
-import { connect, isFB } from './net.js?v=202612120521';
-import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612120521';
-import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612120521';
-import { refreshOpen } from './card.js?v=202612120521';
-import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612120521';
-import { viewChia, viewKho } from './stock.js?v=202612120521';
-import { initPush } from './push.js?v=202612120521';
-import { viewDaily } from './daily.js?v=202612120521';   /* 10/12 · Kiểm soát ngày */   /* 10/12 · thông báo đẩy */
+import { connect, isFB } from './net.js?v=202612120531';
+import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612120531';
+import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612120531';
+import { refreshOpen } from './card.js?v=202612120531';
+import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612120531';
+import { viewChia, viewKho } from './stock.js?v=202612120531';
+import { initPush } from './push.js?v=202612120531';
+import { viewDaily } from './daily.js?v=202612120531';   /* 10/12 · Kiểm soát ngày */   /* 10/12 · thông báo đẩy */
 
 const IC = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
@@ -83,14 +83,17 @@ on('logout', () => S.NET.logout());
 
 /* 12/12 · anh Thịnh: đăng nhập xong phải đọc + tick đồng ý CẢ 2 điều khoản mới vào app (mỗi phiên đăng nhập hỏi lại) */
 function terms() {
-  const K = 'tg3terms-' + (S.ME && S.ME.u || '');
-  /* 12/12 · anh Thịnh: ra mắt điều khoản → đăng xuất 100% tài khoản đang đăng nhập 1 lần, ai cũng phải đăng nhập lại + đồng ý. Đổi EP để buộc đăng xuất lần nữa. */
-  const EP = '2026-12-12';
-  try { if (localStorage.getItem('tg3ep') !== EP) { localStorage.setItem('tg3ep', EP); sessionStorage.removeItem(K);
+  /* 12/12 · dùng chung với MNHQ (cùng tên miền): 'hvn.terms' = {u}; trang đăng nhập xoá khoá này → phiên đăng nhập mới phải đồng ý lại.
+     Đăng xuất bắt buộc chỉ khi anh Thịnh ra lệnh: đổi EP (cùng EP bên MNHQ 080-terms.js). */
+  const EP = '2026-12-12', KT = 'hvn.terms', U = S.ME && S.ME.u || '';
+  const lg = k => { try { return localStorage.getItem(k); } catch (_) { return null; } }, ls = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+  if (lg('tg3ep') !== EP && lg('hvn.ep') !== EP) { ls('tg3ep', EP); ls('hvn.ep', EP); try { localStorage.removeItem(KT); } catch (_) {}
     const emb = isFB && document.body.classList.contains('embed') && window.top !== window;
     Promise.resolve(S.NET.logout()).finally(() => { if (emb) { try { window.top.location.replace(new URL('../', location.href).href); } catch (_) {} } });   /* trong MNHQ: đưa cả trang về màn đăng nhập */
-    return new Promise(() => {}); } } catch (_) {}
-  try { if (sessionStorage.getItem(K)) return Promise.resolve(); } catch (_) {}
+    return new Promise(() => {}); }
+  ls('tg3ep', EP); ls('hvn.ep', EP);
+  let a = null; try { a = JSON.parse(lg(KT) || 'null'); } catch (_) {}
+  if (a && a.u) return Promise.resolve();   /* đã đồng ý trong phiên đăng nhập này (MNHQ hoặc TG3; đăng nhập lại là bị xoá) */
   return new Promise(ok => {
     const d = document.createElement('div'); d.id = 'terms';
     d.innerHTML = `<div class="tbox"><h2>Điều khoản sử dụng</h2><p class="mu">Vui lòng đọc và đồng ý cả 2 điều khoản để vào app.</p>
@@ -101,7 +104,7 @@ function terms() {
     document.body.appendChild(d);
     const cb = [...d.querySelectorAll('input[data-t]')], go = d.querySelector('#tOk');
     cb.forEach(c => c.addEventListener('change', () => { go.disabled = !cb.every(x => x.checked); c.closest('.ti').classList.toggle('on', c.checked); }));
-    go.addEventListener('click', () => { if (!cb.every(x => x.checked)) return; try { sessionStorage.setItem(K, new Date().toISOString()); } catch (_) {} d.remove(); ok(); });
+    go.addEventListener('click', () => { if (!cb.every(x => x.checked)) return; ls(KT, JSON.stringify({ u: U, at: new Date().toISOString() })); d.remove(); ok(); });
     d.querySelector('#tNo').addEventListener('click', () => S.NET.logout());
   });
 }

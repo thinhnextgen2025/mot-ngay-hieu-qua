@@ -68,7 +68,7 @@ function logsAfter(seq, cb) {
 }
 const waitSeq = (cur, target) => new Promise(r => { const t0 = Date.now(); (function w() { if (cur() >= target || Date.now() - t0 > 10000) return r(); setTimeout(w, 150); })(); });
 async function file(n) { const x = FIDX[n]; let z = ''; for (let i = 0; i < x[0]; i++) z += (await get('files/' + n + '__' + i)).z; return unz(z); }
-async function logout() { try { indexedDB.deleteDatabase('mnhq-fb'); } catch (_) {} try { localStorage.removeItem('tw.login'); } catch (_) {} await signOut(auth); location.replace(location.pathname + location.search); }
+async function logout() { try { indexedDB.deleteDatabase('mnhq-fb'); } catch (_) {} try { localStorage.removeItem('tw.login'); localStorage.removeItem('hvn.terms'); } catch (_) {} await signOut(auth); location.replace(location.pathname + location.search); }
 
 let started = false;
 onAuthStateChanged(auth, async u => {
@@ -93,6 +93,7 @@ onAuthStateChanged(auth, async u => {
 });
 $('f').addEventListener('submit', async e => {
   e.preventDefault(); const b = $('b'), er = $('er'); b.disabled = true; er.textContent = '';
+  try { localStorage.removeItem('hvn.terms'); } catch (_) {}   /* 12/12 · đăng nhập mới → phải đồng ý điều khoản lại */
   const u = $('u').value.trim().toLowerCase();
   try { try { await signInWithEmailAndPassword(auth, EMAIL(u), await hex(u + ':' + $('p').value)); }
         catch (x0) { if (!/^npp|^tg\d/.test(u) || x0.code === 'auth/too-many-requests' || x0.code === 'auth/network-request-failed') throw x0;
