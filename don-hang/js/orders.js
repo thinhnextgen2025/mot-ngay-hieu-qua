@@ -1,6 +1,6 @@
 /* Đơn hàng theo vai trò: NPP = bảng 4 cột · SS/QL = tổng quan + bảng tra cứu · SR = đơn của tôi + số chia còn. */
-import { S, T, esc, fmt, when, today, dshort, $, $$, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders as mine0, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612120547';
-import { card, finLine, actions, noteLine } from './card.js?v=202612120547';
+import { S, T, esc, fmt, when, today, dshort, $, $$, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders as mine0, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612120550';
+import { card, finLine, actions, noteLine } from './card.js?v=202612120550';
 
 /* 12/12 · xem theo kênh: Tất cả · Sales · Telesales (giữ khi đổi tab) — mọi bảng/ô đếm trong tab Đơn hàng dùng cùng bộ lọc */
 const chOK = o => !S.UI.chv || (S.UI.chv === 'tele' ? o.ch === 'tele' : o.ch !== 'tele');
@@ -70,7 +70,7 @@ export function viewOverview(main) { if (MOB()) return mOrders(main, 'ss');
   main.innerHTML = `${chBar()}<div class="kpis">${tile('pend', 'Chờ NPP duyệt', n('pend'), 'amber')}${tile('tokey', 'Đã duyệt, chờ key', n('tokey'), 'blue')}${tile('keyed', 'Đã key', n('keyed'), 'green')}${tile('bad', 'Bị chặn · từ chối', n('bad'), 'red')}${tile('ret', 'Có trả · giao thiếu', M.filter(o => o.st === 'ok' && (Object.keys(T.fin(o).ret).length || Object.keys(T.fin(o).short).length)).length, 'amber')}
     <div class="kpi"><small>Thùng đã duyệt hôm nay</small><b>${fmt(M.filter(o => o.st === 'ok' && (o.at2 || o.at).startsWith(today())).reduce((a, o) => a + qty(o), 0))}</b></div></div>
    ${bar(`<button class="btn s" data-a="csvOrders">Tải Excel</button>`, 1)}${F().st ? `<p class="mu sm">Đang lọc: <b>${F().st === 'ret' ? 'Có trả · giao thiếu' : STAGE[F().st]}</b> · <button class="lnk" data-a="fst" data-v="${F().st}">bỏ lọc</button></p>` : ''}
-   ${MOB() ? olist(L, true) : ''}<div class="tbw ${MOB() ? 'hide' : ''}"><table class="tb list"><thead><tr><th>Thời gian · Mã đơn</th><th>Sales</th><th>Outlet</th><th class="sdt">SĐT</th><th>SKU · số thùng</th><th class="n">Tổng thùng</th><th>Tiến trình đơn</th><th>Ghi chú · trả hàng</th><th class="xlf">${xlSel()}</th></tr></thead><tbody>
+   ${MOB() ? olist(L, true) : ''}<div class="tbw ${MOB() ? 'hide' : ''}"><table class="tb list ov"><thead><tr><th class="c-at">Thời gian · Mã đơn</th><th class="c-sr">Sales</th><th class="c-out">Outlet</th><th class="sdt c-ph">SĐT</th><th class="c-sku">SKU · số thùng</th><th class="n c-q">Tổng thùng</th><th class="c-st">Tiến trình đơn</th><th class="c-nt">Ghi chú · trả hàng</th><th class="xlf c-act">${xlSel()}</th></tr></thead><tbody>
    ${L.slice(0, 400).map(o => { const f = T.fin(o); const ex = [...Object.entries(f.ret).map(([k, q]) => 'Trả ' + (k === '?' ? '' : k + ' ') + q), ...Object.entries(f.short).map(([k, q]) => 'Thiếu ' + k + ' ' + q)].join(', ');
      return `<tr data-a="open" data-id="${o.id}"><td class="nw">${when(o.at)}<div class="mu sm">${o.id}</div></td><td class="nw">${esc(pn(o.who))}</td><td><b>${esc(outOf(o) || '—')}</b></td><td class="nw sdt">${esc(phOf(o))}</td><td class="sm">${o.lines.map(l => `${esc(l.sku)} <b>${fmt(l.q)}</b>`).join(' · ')}</td><td class="n"><b>${fmt(qty(o))}</b></td><td>${phases(o, true)}</td><td class="sm">${[o.st === 'rej' ? esc(o.why || '') : esc(ex), lastNote(o) ? '📝 ' + esc(lastNote(o).txt) : ''].filter(Boolean).join('<br>')}</td><td class="acts" data-stop="1">${actions(o)}</td></tr>`; }).join('') || `<tr><td colspan="9" class="empty">Không có đơn${F().d === 'today' ? ' hôm nay · bấm Cả tuần để xem thêm' : ''}</td></tr>`}</tbody></table></div>`;
 }
@@ -205,7 +205,7 @@ const CFN = { at: 'Thời gian · Mã đơn', sr: 'Sales', out: 'Outlet', sku: '
 const CF = () => (F().c = F().c || {});
 const cfApply = M => { const c = CF(); let R = M.filter(o => Object.entries(c).every(([k, v]) => k === 'q' || !v || !v.length || CFV[k](o).some(x => v.includes(x))));
   if (c.q) R = R.slice().sort((a, b) => c.q === 'up' ? qty(a) - qty(b) : qty(b) - qty(a)); return R; };
-const cth = (k, cls = '') => { const c = CF()[k], on = k === 'q' ? !!c : !!(c && c.length); return `<th class="${cls}"><button class="cfb ${on ? 'on' : ''}" data-a="cfo" data-k="${k}">${CFN[k]}<i>${on ? (k === 'q' ? (c === 'up' ? '↑' : '↓') : '●') : '▾'}</i></button></th>`; };
+const cth = (k, cls = '') => { const c = CF()[k], on = k === 'q' ? !!c : !!(c && c.length); return `<th class="c-${k} ${cls}"><button class="cfb ${on ? 'on' : ''}" data-a="cfo" data-k="${k}">${CFN[k]}<i>${on ? (k === 'q' ? (c === 'up' ? '↑' : '↓') : '●') : '▾'}</i></button></th>`; };
 let CFM = [];   // đơn của bảng đang mở (trước lọc cột) để tính lựa chọn
 const cfLab = (k, x) => CFL[k] ? CFL[k](x) : x;
 function cfPaint(k, th) { let el = $('#cfp'); if (!el) { el = document.createElement('div'); el.id = 'cfp'; document.body.appendChild(el); }

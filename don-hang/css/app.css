@@ -769,3 +769,29 @@ body.r-npp .tb.list td.acts .btn.ab.keyok{grid-column:1 / span 4!important}
 .btn.ab.keyok,.tb.list td.acts .btn.ab.keyok{color:#8A968F!important;font-weight:700}
 .oc2 .btn.ab.keyok,.o3a .btn.ab.keyok{color:#8A968F!important;border-color:#DDE3DF!important;background:#F4F6F5!important}
 .o3s.okd{color:#8A968F!important;font-weight:700}
+/* 12/12 · anh Thịnh: KHOÁ bảng đơn — không kéo ngang; cột cố định; SKU dài thì xuống dòng trong ô; Tổng thùng căn giữa */
+body:not(.mob) .tbw:has(> .tb.list){overflow-x:hidden!important}
+body:not(.mob) .tb.list{table-layout:fixed;width:100%!important;min-width:0!important}
+body:not(.mob) .tb.list td{overflow:hidden;overflow-wrap:anywhere;white-space:normal}
+body:not(.mob) .tb.list td.nw{white-space:normal}
+body:not(.mob) .tb.list th{white-space:normal;line-height:1.25}
+.tb.list th.c-at{width:122px}.tb.list th.c-sr{width:128px}.tb.list th.c-out{width:130px}.tb.list th.c-ph{width:104px}
+.tb.list th.c-sku{width:auto}.tb.list th.c-q{width:78px}.tb.list th.c-st{width:250px}.tb.list th.c-nt{width:120px}
+.tb.list th.c-act{width:440px}
+body:not(.r-npp) .tb.list th.c-act{width:230px}
+.tb.list th.c-q,.tb.list td.n{text-align:center!important}
+.tb.list td:nth-child(3) b,.tb.ol td b{white-space:normal}
+.tb.list td.sm{min-width:0!important}
+.tb.list td.acts{width:auto!important;overflow:visible}
+body:not(.r-npp) .tb.list td.acts .act4{flex-wrap:wrap!important;row-gap:4px!important}
+.tb.list .ph.mini li{flex:0 0 46px!important}
+@media (max-width:1500px){
+ .tb.list th.c-act{width:264px} body:not(.r-npp) .tb.list th.c-act{width:200px}
+ .tb.list th.c-st{width:236px}.tb.list th.c-nt{width:96px}.tb.list th.c-at{width:112px}.tb.list th.c-sr{width:112px}.tb.list th.c-out{width:112px}
+ .tb.list .ph.mini li{flex:0 0 44px!important}
+}
+.tb.list .ph.mini li b{white-space:nowrap!important;font-size:10.5px;letter-spacing:-.2px}
+body:not(.r-npp) .tb.list td.acts .act4{gap:4px 10px!important}
+@media (max-width:1500px){ body:not(.r-npp) .tb.list th.c-act{width:236px} .tb.list th.c-nt{width:84px} .tb.list th.c-sr{width:104px} }
+@media (min-width:1501px){ body.r-npp .tb.list th.c-act{width:476px} body:not(.r-npp) .tb.list th.c-act{width:250px} }
+.tb.list td.acts .btn.ab[data-a=approve]{color:#0B8137!important}.tb.list td.acts .btn.ab[data-m=edit]{color:#C27C00!important}.tb.list td.acts .btn.ab[data-m=rej]{color:#C8102E!important}
