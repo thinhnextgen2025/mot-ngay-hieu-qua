@@ -1,12 +1,12 @@
 /* Khởi động + khung app: thanh điều hướng theo vai trò, tài khoản. */
-import { connect } from './net.js?v=202612120500';
-import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612120500';
-import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612120500';
-import { refreshOpen } from './card.js?v=202612120500';
-import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612120500';
-import { viewChia, viewKho } from './stock.js?v=202612120500';
-import { initPush } from './push.js?v=202612120500';
-import { viewDaily } from './daily.js?v=202612120500';   /* 10/12 · Kiểm soát ngày */   /* 10/12 · thông báo đẩy */
+import { connect } from './net.js?v=202612120504';
+import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612120504';
+import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612120504';
+import { refreshOpen } from './card.js?v=202612120504';
+import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612120504';
+import { viewChia, viewKho } from './stock.js?v=202612120504';
+import { initPush } from './push.js?v=202612120504';
+import { viewDaily } from './daily.js?v=202612120504';   /* 10/12 · Kiểm soát ngày */   /* 10/12 · thông báo đẩy */
 
 const IC = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',

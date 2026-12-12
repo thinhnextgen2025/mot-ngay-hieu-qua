@@ -671,3 +671,4 @@ button.bwait::after{content:'';position:absolute;right:6px;top:50%;width:12px;he
 #sh input:not([type=search]):focus,#sh select:focus,#sh textarea:not(#thIn):focus,.nop input:focus,.nop textarea:focus{outline:3px solid rgba(11,129,55,.35);outline-offset:1px;border-color:#0B8137!important;background:#fff!important}
 #sh input.num{min-width:84px;text-align:center;font-size:17px}
 .tb th.fill{background:#FFF4D1!important;color:#7A5600!important}
+.tb th.xlf select.xls{font:inherit;font-weight:700;font-size:12px;border:1px solid #cfd8d3;border-radius:6px;padding:2px 4px;background:#fff;max-width:130px}

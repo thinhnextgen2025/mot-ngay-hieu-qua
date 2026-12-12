@@ -5,11 +5,12 @@
     .replace(/(\d)([a-z])/g, '$1 $2').replace(/([a-z])(\d)/g, '$1$2').replace(/[^a-z0-9.\n]+/g, ' ').replace(/[ ]+/g, ' ').trim();
 
   /* mã SKU gõ thẳng */
-  const CODE = { hs25: 'HS25', hs2: 'HS25', hs: 'HS25', hsc: 'HSC', lmc: 'LMC', ts25: 'TS25', ts2: 'TS25', tss: 'TSS', tc25: 'TC25', tc2: 'TC25', tcs: 'TCS', bix: 'BIX', bvc: 'BVC', l35: 'L35', lb3: 'L35', lb355: 'L35', lb: 'L35', lsc: 'LSC' };
+  const CODE = { hs25: 'HS25', hs2: 'HS25', hs: 'HS25', hsc: 'HSC', lmc: 'LMC', ts25: 'TS25', ts2: 'TS25', tss: 'TSS', tc25: 'TC25', tc2: 'TC25', tcs: 'TCS', bix: 'BIX', bvc: 'BVC', l35: 'L35', lb3: 'L35', lb355: 'L35', lb: 'L35', lsc: 'LSC', sb6: 'SB6', sb: 'SB6' };   /* 12/12 · anh Thịnh: Strongbow là 1 SKU */
   /* từ → nghĩa. b = nhãn, c = màu, s = cỡ (25 | 33 | chai) */
   const ALIAS = {
     heineken: { b: 'ken' }, ken: { b: 'ken' }, hnk: { b: 'ken' }, heniken: { b: 'ken' }, keng: { b: 'ken' },
     tiger: { b: 'tiger' }, tieger: { b: 'tiger' }, tiegr: { b: 'tiger' }, tigr: { b: 'tiger' }, tigre: { b: 'tiger' }, tigher: { b: 'tiger' }, ti: { b: 'tiger' }, go: { b: 'tiger' }, tigo: { b: 'tiger' }, tai: { b: 'tiger' }, tg: { b: 'tiger' },
+    strongbow: { b: 'sb' }, strongbo: { b: 'sb' }, strong: { b: 'sb' }, stronbow: { b: 'sb' }, strongboww: { b: 'sb' }, stb: { b: 'sb' }, bow: { b: 'sb' },
     bivina: { b: 'bix' }, biavina: { b: 'bix' }, bivi: { b: 'bix' },
     larue: { b: 'larue' }, laru: { b: 'larue' }, lru: { b: 'larue' }, ru: { b: 'larue' },
     bac: { c: 'bac' }, silver: { c: 'bac' }, crystal: { c: 'bac' }, smooth: { c: 'bac' }, trang: { c: 'bac' },
@@ -19,7 +20,7 @@
     ket: { s: 'chai' }, chai: { s: 'chai' }, '355': { s: 'chai' }, '355ml': { s: 'chai' }
   };
   const STOP = new Set(['t', 'th', 'thung', 'k', 'ml', 'cl', 'lon', 'loai', 'bia', 'va', 'voi', 'them', 'nua', 'cho', 'ban', 'giao', 'don', 'len', 'cua', 'nhe', 'a', 'e']);
-  const LABEL = { HS25: 'Ken bạc lùn', HSC: 'Ken bạc cao', LMC: 'Larue smooth lon', TS25: 'Tiger bạc lùn', TSS: 'Tiger bạc cao', TC25: 'Tiger nâu lùn', TCS: 'Tiger nâu cao', BIX: 'Bivina', BVC: 'Bia Việt', L35: 'Larue kết (chai 355)', LSC: 'Larue Special (blue)' };
+  const LABEL = { HS25: 'Ken bạc lùn', HSC: 'Ken bạc cao', LMC: 'Larue smooth lon', TS25: 'Tiger bạc lùn', TSS: 'Tiger bạc cao', TC25: 'Tiger nâu lùn', TCS: 'Tiger nâu cao', BIX: 'Bivina', BVC: 'Bia Việt', L35: 'Larue kết (chai 355)', LSC: 'Larue Special (blue)', SB6: 'Strongbow' };
 
   /* các từ của 1 dòng hàng → {sku, guess[], miss} ; ctx.b = nhãn của dòng trước (cho "10t bạc nhí") */
   function sku(words, ctx) {
@@ -42,8 +43,9 @@
     if (!b && c === 'bac') { b = 'tiger'; guess.push('Tiger?'); }
     if (!b) return { sku: null, miss: 'Chưa rõ nhãn (Ken, Tiger, Larue, Bivina…)' };
     if (b === 'bix') return { sku: 'BIX', guess, b };
+    if (b === 'sb') return { sku: 'SB6', guess, b };
     if (b === 'larue') {
-      if (c === 'blue') return { sku: 'LSC', guess, b };   /* 09/12 · Larue Special (blue) có số chia từ W50 */
+      if (c === 'blue' || c === 'xanh') return { sku: 'LSC', guess, b };   /* 09/12 · Larue Special (blue) có số chia từ W50 · 12/12 anh Thịnh: Larue xanh = LSC */
       if (s === 'chai') return { sku: 'L35', guess, b };
       if (!s && !c) guess.push('lon smooth');
       return { sku: 'LMC', guess, b };
@@ -51,15 +53,15 @@
     if (b === 'ken') {
       if (c === 'xanh') return { sku: null, miss: 'Ken xanh không có trong danh sách NPP TG3', b };
       if (s === 'chai') return { sku: null, miss: 'Ken chai không có trong danh sách NPP TG3', b };
-      if (!s) guess.push('lùn');
-      return { sku: s === '33' ? 'HSC' : 'HS25', guess, b };
+      if (!s) guess.push('cao');   /* 12/12 · anh Thịnh: không ghi lớn/nhỏ = mặc định lớn (lon cao) */
+      return { sku: s === '25' ? 'HS25' : 'HSC', guess, b };
     }
     if (b === 'tiger') {
       if (s === 'chai') return { sku: null, miss: 'Tiger chai không có trong danh sách NPP TG3', b };
       /* 10/12 · anh Thịnh: 'tiger' không ghi gì = TCS (Tiger nâu lon cao). Tiger nâu lùn phải ghi 'lùn'/'25'. Tiger bạc vẫn mặc định lùn. */
       const bac = c === 'bac';
-      if (!c) guess.push('nâu'); if (!s) guess.push(bac ? 'lùn' : 'cao');
-      return { sku: bac ? (s === '33' ? 'TSS' : 'TS25') : (s === '25' ? 'TC25' : 'TCS'), guess, b };
+      if (!c) guess.push('nâu'); if (!s) guess.push('cao');   /* 12/12 · anh Thịnh: không ghi lớn/nhỏ = mặc định lớn, cả Tiger bạc */
+      return { sku: bac ? (s === '25' ? 'TS25' : 'TSS') : (s === '25' ? 'TC25' : 'TCS'), guess, b };
     }
     return { sku: null, miss: 'Chưa rõ SKU' };
   }
