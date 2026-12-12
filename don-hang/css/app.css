@@ -624,3 +624,22 @@ button.bwait::after{content:'';position:absolute;right:6px;top:50%;width:12px;he
 .dl-o{padding:8px 0;border-bottom:1px dashed var(--ln);cursor:pointer;font-size:14px}
 /* 12/12 · điện thoại: iPhone tự phóng to khi bấm ô nhập có chữ < 16px → ép 16px trên máy cảm ứng (kèm maximum-scale=1 ở viewport) */
 @media (pointer:coarse){input,select,textarea{font-size:16px!important}}
+/* 12/12 · thẻ đơn trong chat: 3 dòng gọn (mã · giờ / Outlet - SR - hàng. Sales/Tele / Duyệt | Sửa | Từ chối | Note), ít màu */
+.oc2.o3 .o3c{font-size:12.5px;color:var(--mu);cursor:pointer}
+.oc2.o3 .o3l{font-size:15.5px;line-height:1.4;margin-top:1px;cursor:pointer}.oc2.o3 .o3l b{font-weight:800}
+.oc2.o3 .o2ok{color:#0B8137;font-weight:600}.oc2.o3 .o2no{color:#B42318;font-weight:600}
+.oc2.o3 .o3a{display:flex;align-items:center;flex-wrap:nowrap;gap:0;margin-top:4px;font-size:12.5px;white-space:nowrap;overflow:hidden}
+.oc2.o3 .o3a .act4{display:flex!important;flex:none!important;flex-wrap:nowrap!important;gap:0!important;width:auto!important}
+.oc2.o3 .o3a .btn.ab,body.mob .oc2.o3 .o3a .btn.ab{all:unset;cursor:pointer;font-size:12.5px;font-weight:600;color:#1F6B3A;padding:4px 0}
+.oc2.o3 .o3a .btn.ab+.btn.ab::before{content:'|';color:#C5CEC8;padding:0 7px;font-weight:400}
+.oc2.o3 .o3a .btn.ab .bi,.oc2.o3 .o3a .btn.ab .bc{display:none}.oc2.o3 .o3a .btn.ab .bl{display:inline!important}
+.oc2.o3 .o3s{margin-left:auto;padding-left:8px;color:var(--mu);overflow:hidden;text-overflow:ellipsis}
+.oc2.o3 .o3a .act4~.o3s{display:none}
+.oc2.o3 .o3a .lnk{all:unset;cursor:pointer;color:var(--mu);padding-left:8px;font-size:12px}
+/* 12/12 · mỗi đơn đúng 3 dòng, không xuống dòng: ô chat dài ra hết cỡ, còn dài nữa thì JS tự thu nhỏ chữ (fitO3) */
+.m:has(.oc2.o3){max-width:min(980px,96%)}.oc2.o3{max-width:none}
+.oc2.o3 .o3c,.oc2.o3 .o3l,.oc2.o3 .o3a{white-space:nowrap;overflow:hidden}
+.oc2.o3 .o3a .btn.ab,body.mob .oc2.o3 .o3a .btn.ab{font-size:1em!important}.oc2.o3 .o3a .lnk{font-size:.95em}
+.m:has(.oc2.o3)>.oc2.o3{flex:1 1 auto;min-width:0;width:auto}.oc2.o3 .o3l.wrap{white-space:normal}
+/* 12/12 · tên outlet luôn hiện đủ (không cắt "…") ở thẻ đơn tab Đơn hàng trên điện thoại */
+.ocm .m1 b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}

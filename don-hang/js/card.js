@@ -1,5 +1,5 @@
 /* Thẻ đơn (dùng ở chat, bảng đơn, đơn của tôi) + chi tiết đơn + mọi thao tác xử lý đơn (chỉ NPP). */
-import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120329';
+import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120408';
 
 const tel = p => p ? `<a class="tel" href="tel:${esc(p)}">☎ ${esc(p)}</a>` : '';
 
@@ -24,9 +24,9 @@ export function actions(o, big) {
   const nn = (o.notes || []).length; const nt = B('open', '📝 Note', 'nt', 'data-m="note"').replace('</button>', nn ? `<b class="bc">${nn}</b></button>` : '</button>');
   let L = [];
   if (isNPP()) {
-    if (o.st === 'pend') L = [B('approve', '✓ Duyệt', 'g'), B('open', '✎ Sửa số', '', 'data-m="edit"'), B('open', '✕ Từ chối', 'r', 'data-m="rej"'), nt];
+    if (o.st === 'pend') L = [B('approve', '✓ Duyệt', 'g'), B('open', '✎ Sửa', '', 'data-m="edit"'), B('open', '✕ Từ chối', 'r', 'data-m="rej"'), nt];
     else if (o.st === 'ok') L = [o.keyed ? B('open', '✓ Sales đã key', 'done') : o.kreq ? B('open', '⏳ Chờ sales key', 'wait') : B('kreq', '🔑 Báo key', 'g'), B('open', '↩ Trả hàng', '', 'data-m="ret"'), nt];
-    else if (o.st === 'blk' && !o.re) L = [B('approve', '✓ Duyệt (âm)', 'g'), B('open', '✎ Sửa số', '', 'data-m="edit"'), B('open', '✕ Từ chối', 'r', 'data-m="rej"'), B('resend', '↻ Gửi lại', '', 'title="Gửi lại mức còn lại"'), nt];
+    else if (o.st === 'blk' && !o.re) L = [B('approve', '✓ Duyệt', 'g'), B('open', '✎ Sửa', '', 'data-m="edit"'), B('open', '✕ Từ chối', 'r', 'data-m="rej"'), ...(big ? [B('resend', '↻ Gửi lại', '', 'title="Gửi lại mức còn lại"')] : []), nt];   /* 12/12 · thẻ trong chat giữ 4 nút như mẫu; Gửi lại nằm trong chi tiết đơn */
     else if (o.st === 'blk' || o.st === 'rej') L = [o.re ? B('open', '↻ Đã gửi lại · ' + o.re, 'done') : B('resend', '↻ Gửi lại mức còn lại', 'g'), nt];
     else L = [nt];
   } else if (isSS()) L = [nt];
@@ -37,16 +37,27 @@ export function actions(o, big) {
 }
 const noteLine = o => { const n = lastNote(o); return n ? `<div class="nline">📝 <b>${esc(idName(n.by))}</b> <span class="mu sm">${when(n.at)}</span> · ${esc(n.txt)}${o.notes.length > 1 ? ` <span class="mu sm">(+${o.notes.length - 1})</span>` : ''}</div>` : ''; };
 export { noteLine };
-/* 09/12 · thẻ đơn gọn (chat + cột): 1 dòng tên/giờ · 1 dòng SR + SKU · chip bước · nút nhỏ. Chi tiết đầy đủ khi bấm mở. */
+/* 12/12 · thẻ đơn trong chat theo mẫu anh Thịnh (gọn, ít màu):
+   66301656
+   PHONG - Bảo - 10 HS2, 5 LMC, 10 TCS (hết số chia). Sales      ← SKU đủ: xanh · thiếu: đỏ + (hết số chia/kho), xếp cuối
+   Duyệt | Sửa | Từ chối | Note                                  ← 1 hàng chữ nhỏ; phía sales: dòng trạng thái */
+const skuChk = o => { if (o.st !== 'pend' && o.st !== 'blk') return null; const ck = check(o.who, Object.fromEntries(o.lines.map(l => [l.sku, l.q])), o.id); const m = {}; ck.lines.forEach(l => m[l.sku] = l); return m; };
+const lackTxt = w => w.includes('chia') && w.includes('kho') ? 'hết số chia/kho' : w.includes('kho') ? 'hết kho' : 'hết số chia';
+const stTxt = o => ({ pend: 'Chờ NPP duyệt', ok: o.keyed ? 'Đã key' : o.kreq ? 'Đã duyệt · chờ sales key' : 'Đã duyệt', blk: o.re ? 'Đã gửi lại · ' + o.re : 'Vượt số chia/kho · chờ NPP', rej: 'NPP từ chối' + (o.why ? ': ' + o.why : ''), cancel: 'Đã huỷ', del: 'Đã xoá' }[o.st] || '');
 export function card(o, opt = {}) {
   if (!o) return '';
-  const a = opt.noAct ? '' : actions(o);
+  const srView = isSR() && !isNPP();
+  let a = opt.noAct ? '' : actions(o);
+  if (srView && o.st === 'pend') a = '';
   const n = opt.thread ? S.ST.msgs.filter(m => m.th === 'o:' + o.id).length : 0;
-  const why = o.st === 'rej' ? 'Từ chối: ' + (o.why || '') : o.st === 'blk' ? 'Vượt ' + o.lines.filter(l => l.why && l.why.length).map(l => l.sku + (l.why.includes('kho') ? ' (kho)' : ' (chia)')).join(', ') : '';
-  return `<article class="oc2 st-${o.st}${opt.ai ? ' inai' : ''}" data-id="${o.id}"><div class="o2h" data-a="open" data-id="${o.id}"><b>${esc(outOf(o) || '—')}</b>${o.ch === 'tele' ? '<span class="tag tele" title="Đơn telesales gửi qua acc sales" style="background:#E8F1FB;color:#1F4E80;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:700;margin-left:6px">📞 Tele</span>' : ''}${stTag(o)}<span class="mu sm">${when(o.at)}</span></div>
-   <div class="o2m" data-a="open" data-id="${o.id}"><span class="o2q">${o.lines.map(l => `${esc(l.sku)} <b>${fmt(l.q)}</b>${l.k ? '✓' : ''}`).join(' · ')}</span>${o.lines.length > 1 ? ` <span class="mu">= ${fmt(qty(o))} th</span>` : ''} <span class="mu sm o2id">· ${esc(pn(o.who).split(' ').slice(-1)[0])} · ${o.id.slice(-3)}</span></div>
-   ${why ? `<div class="o2w red-t">${esc(why)}</div>` : ''}${o.neg && o.st === 'ok' ? `<div class="o2w amber-t">Duyệt vượt: ${esc(o.neg.join(', '))}</div>` : ''}${noteLine(o)}
-   ${a || n ? `<div class="o2a">${a}${opt.thread ? `<button class="lnk th" data-a="open" data-id="${o.id}" title="Trao đổi">💬${n ? ' ' + n : ''}</button>` : ''}</div>` : ''}</article>`;
+  const ck = skuChk(o); const nm = outOf(o) || '—'; const code = o.out && o.out !== nm ? o.out : '';
+  const L = o.lines.map(l => ({ l, c: ck && ck[l.sku] })).sort((x, y) => (x.c && x.c.why.length ? 1 : 0) - (y.c && y.c.why.length ? 1 : 0));
+  const sk = L.map(({ l, c }) => { const bad = c && c.why.length; return `<span class="${c ? (bad ? 'o2no' : 'o2ok') : ''}">${fmt(l.q)} ${esc(l.sku)}${bad ? ' (' + lackTxt(c.why) + ')' : ''}</span>`; }).join(', ');
+  return `<article class="oc2 o3 st-${o.st}${opt.ai ? ' inai' : ''}" data-id="${o.id}">
+   <div class="o3c" data-a="open" data-id="${o.id}">${code ? esc(code) + ' · ' : ''}${when(o.at)}</div>
+   <div class="o3l" data-a="open" data-id="${o.id}"><b>${esc(nm)}</b> - ${esc(pn(o.who).split(' ').slice(-1)[0])} - ${sk}. ${o.ch === 'tele' ? 'Tele' : 'Sales'}</div>
+   ${noteLine(o)}
+   <div class="o3a">${a}<span class="o3s">${esc(stTxt(o))}</span>${opt.thread && n ? `<button class="lnk th" data-a="open" data-id="${o.id}" title="Trao đổi">💬 ${n}</button>` : ''}</div></article>`;
 }
 
 /* ---------- chi tiết đơn ---------- */
@@ -123,3 +134,12 @@ on('sendTh', async el => { const i = $('#thIn'); const x = i.value.trim(); if (!
 export { tel };
 export const convOfOrder = o => convOf(o.who);
 export const _r = rerender;
+
+/* 12/12 · thẻ đơn 3 dòng: dòng nào tràn thì thu nhỏ chữ dần (tối thiểu 9px) cho vừa 1 dòng */
+const fitO3 = () => { document.querySelectorAll('.oc2.o3 .o3l,.oc2.o3 .o3a').forEach(e => {
+  if (e.style.fontSize) e.style.fontSize = ''; e.classList.remove('wrap'); if (e.scrollWidth <= e.clientWidth + 1) return;
+  let f = parseFloat(getComputedStyle(e).fontSize); const r = e.clientWidth / e.scrollWidth; f = Math.max(9, Math.floor(f * r * 2) / 2); e.style.fontSize = f + 'px';
+  while (e.scrollWidth > e.clientWidth + 1 && f > 9) { f -= 0.5; e.style.fontSize = f + 'px'; }
+  if (e.scrollWidth > e.clientWidth + 1) e.classList.add('wrap'); }); };   /* nhỏ tới 9px vẫn không vừa → cho xuống dòng, không cắt mất hàng */
+{ let fq = 0; const q = () => { if (!fq) fq = requestAnimationFrame(() => { fq = 0; fitO3(); }); };
+  new MutationObserver(q).observe(document.body, { childList: true, subtree: true }); addEventListener('resize', q); }
