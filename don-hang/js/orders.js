@@ -1,6 +1,6 @@
 /* Đơn hàng theo vai trò: NPP = bảng 4 cột · SS/QL = tổng quan + bảng tra cứu · SR = đơn của tôi + số chia còn. */
-import { S, T, esc, fmt, when, today, dshort, $, $$, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders as mine0, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612120626';
-import { card, finLine, actions, noteLine } from './card.js?v=202612120626';
+import { S, T, ASW, esc, fmt, when, today, dshort, $, $$, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders as mine0, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612120632';
+import { card, finLine, actions, noteLine } from './card.js?v=202612120632';
 
 /* 12/12 · xem theo kênh: Tất cả · Sales · Telesales (giữ khi đổi tab) — mọi bảng/ô đếm trong tab Đơn hàng dùng cùng bộ lọc */
 const chOK = o => !S.UI.chv || (S.UI.chv === 'tele' ? o.ch === 'tele' : o.ch !== 'tele');
@@ -83,7 +83,7 @@ on('csvOrders', () => { const st = { ok: 'Đã duyệt', pend: 'Chờ duyệt', 
 const AAK = ['HS25', 'HSC', 'HSB', 'LMC', 'TS25', 'TSS', 'TS'];
 const MOB = () => document.body.classList.contains('mob');
 export function viewMine(main) {
-  const A = agg(), w = S.ME.who;
+  const A = agg(), w = ASW();
   if (MOB()) return mMine(main, A, w);
   const M = mineOrders().filter(o => hit(o) && (!F().st || stage(o) === F().st)).sort((a, b) => b.at.localeCompare(a.at));
   const all = mineOrders(); const cnt = k => all.filter(o => stage(o) === k).length;
@@ -128,10 +128,10 @@ const mkRid = () => Date.now().toString(36) + Math.random().toString(36).slice(2
 const newRid = () => { if (S.UI.no) S.UI.no.rid = mkRid(); };   /* đổi nội dung đơn → mã gửi mới; bấm gửi lại y nguyên (sau mất mạng) → giữ mã, không ra 2 đơn */
 const NO = () => S.UI.no || (S.UI.no = { out: '', q: '', ph: '', L: {}, rid: mkRid() });
 const PAN = () => document.getElementById('noPan');
-function noOuts() { const q = nd(NO().q.trim()), w = S.ME.who;
+function noOuts() { const q = nd(NO().q.trim()), w = ASW();
   const L = S.OUTS.filter(o => o[3] === w).filter(o => !q || q.split(/\s+/).every(t => nd(o[0] + ' ' + o[1] + ' ' + (o[2] || '')).includes(t)));
   return { n: L.length, L: L.sort((a, b) => (!!a[4]) - (!!b[4]) || (b[3] === w) - (a[3] === w) || a[1].localeCompare(b[1])).slice(0, 7) }; }
-function noLeft() { const n = NO(), w = S.ME.who, o = n.out && S.outById[n.out];
+function noLeft() { const n = NO(), w = ASW(), o = n.out && S.outById[n.out];
   if (o) return `<div class="nop-h">1 · Outlet</div><div class="pick"><div><b>${esc(o[1])}</b><div class="mu sm">${esc(o[0])} · ${esc(o[2] || '')}</div></div><button class="lnk" data-a="noOutX">Đổi</button></div>
     <label class="lb">SĐT outlet <span class="mu sm">(không bắt buộc)</span><input id="noPh" inputmode="tel" value="${esc(n.ph || (S.ST.phones || {})[n.out] || '')}"></label>
     <div id="noSumL">${noSumL()}</div>
@@ -146,12 +146,12 @@ function noSumL() { const n = NO(); const L = Object.entries(n.L);
   return `<div class="nop-h">Đơn này</div>${L.length ? `<div class="nop-ln">${L.map(([k, q]) => `<span><b>${esc(k)}</b> ${fmt(q)}</span>`).join('')}</div>` : '<p class="mu sm" style="margin:2px 0">Chưa nhập SKU nào</p>'}
     ${last ? `<div class="nop-h" style="margin-top:8px">Đơn gần nhất · ${when(last.at)}</div><div class="nop-ln mu">${last.lines.map(l => `<span>${esc(l.sku)} ${fmt(l.q)}</span>`).join('')}</div><button class="btn s" data-a="noRepeat" data-id="${esc(last.id)}">Lấy lại số đơn này</button>` : ''}`; }
 on('noRepeat', el => { const o = S.ST.orders.find(x => x.id === el.dataset.id); if (!o) return; NO().L = Object.fromEntries(o.lines.map(l => [l.sku, l.q])); newRid(); noPaint(); });
-function noCell(k) { const n = NO(), A = agg(), w = S.ME.who, fr = isFree(k), c = A.con(w, k), kh = A.kho[k].con, q = n.L[k] || 0;
+function noCell(k) { const n = NO(), A = agg(), w = ASW(), fr = isFree(k), c = A.con(w, k), kh = A.kho[k].con, q = n.L[k] || 0;
   const bad = q > 0 && ((!fr && q > c) || q > kh);
   return { bad, html: `<td class="k" title="${esc((S.ST.skus.find(s => s.k === k) || {}).n || '')}"><b>${esc(k)}</b></td><td class="n ${!fr && c <= 0 ? 'red-t' : ''}">${fr ? 'tự do' : fmt(c)}</td><td class="n ${kh <= 0 ? 'red-t' : 'mu'}">${fmt(kh)}</td>` }; }
 function noGrid(ks, lab) { return `<table class="tb noq2"><thead><tr><th>${lab}</th><th class="n">Còn chia</th><th class="n">Kho</th><th class="n">Thùng</th></tr></thead><tbody>${ks.map(k => { const c = noCell(k);
   return `<tr id="nor-${esc(k)}" class="${c.bad ? 'badr' : ''}">${c.html}<td class="n"><input class="qin" data-no="${esc(k)}" type="number" inputmode="numeric" min="0" value="${NO().L[k] || ''}"></td></tr>`; }).join('')}</tbody></table>`; }
-function noFoot() { const n = NO(); const ck = check(S.ME.who, n.L); const sum = f => ck.lines.filter(f).reduce((t, l) => t + l.q, 0);
+function noFoot() { const n = NO(); const ck = check(ASW(), n.L); const sum = f => ck.lines.filter(f).reduce((t, l) => t + l.q, 0);
   const aa = sum(l => AAK.includes(l.sku)), bb = sum(l => !AAK.includes(l.sku)), tot = aa + bb, bad = ck.lines.filter(l => l.why.length).map(l => l.sku);
   const msg = !n.out ? 'Chọn outlet bên trái' : !tot ? 'Nhập số thùng' : ck.ok ? 'Đủ số chia và kho · NPP duyệt rồi mới trừ' : `Vượt số chia/kho: ${bad.join(', ')} · gửi vẫn được, đơn đỏ chờ NPP quyết (duyệt thì số âm)`;
   return `<div class="nop-sum"><span>AA <b>${fmt(aa)}</b></span><span>BB <b>${fmt(bb)}</b></span><span>Tổng <b>${fmt(tot)}</b> thùng</span></div><span class="sm ${ck.ok && n.out ? 'green-t' : tot && n.out ? 'red-t' : 'mu'}">${esc(msg)}</span>
@@ -181,9 +181,9 @@ document.addEventListener('keydown', e => { const p = PAN(); if (!p || p.hidden)
   if (e.key !== 'Enter') return; const t = e.target;
   if (t.id === 'noQ') { e.preventDefault(); const b = p.querySelector('.olist button[data-a=noOut]'); if (b) A.noOut(b); }
   else if (t.dataset && t.dataset.no) { e.preventDefault(); const L = [...p.querySelectorAll('.qin')]; const i = L.indexOf(t); if (L[i + 1]) L[i + 1].focus(); else p.querySelector('[data-a=noSend]')?.focus(); } });
-on('noSend', async () => { const n = NO(); if (!n.out) return; const ck = check(S.ME.who, n.L);
+on('noSend', async () => { const n = NO(); if (!n.out) return; const ck = check(ASW(), n.L);
   if (!ck.ok && !confirm('Có SKU vượt số chia hoặc kho. Đơn sẽ đỏ, NPP vẫn duyệt được (số chia/kho sẽ âm). Vẫn gửi?')) return;
-  const r = await act('place', { out: n.out, ph: n.ph || '', lines: n.L, rid: n.rid }, x => x && x.st === 'pend' ? 'Đã gửi đơn ' + x.id + ' · chờ NPP duyệt' : 'Đơn ' + (x && x.id) + ' bị chặn');
+  const r = await act('place', { out: n.out, ph: n.ph || '', lines: n.L, rid: n.rid, who: ASW() }, x => x && x.st === 'pend' ? 'Đã gửi đơn ' + x.id + ' · chờ NPP duyệt' : 'Đơn ' + (x && x.id) + ' bị chặn');
   if (r) A.noClose(); });
 
 /* 09/12 · SR: tab riêng "Đơn hàng" (anh Thịnh: tách khỏi Số chia · Lên đơn) */

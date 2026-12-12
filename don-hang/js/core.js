@@ -34,7 +34,10 @@ export const phOf = o => o.ph || (o.out && (S.ST.phones || {})[o.out]) || '';
 export const qty = o => o.lines.reduce((a, l) => a + l.q, 0);
 export const retQ = o => o.lines.reduce((a, l) => a + (l.r || 0), 0);
 export const keyN = o => o.lines.filter(l => l.k).length;
-export const mineOrders = () => S.ST.orders.filter(o => !o.other && o.st !== 'del' && (!isSR() || o.who === S.ME.who));
+export const MYG = () => isSS() ? ({ hvthinh: 'Team Thịnh', vcdiep: 'Team Điệp' })[S.ME.u] || null : null;   /* 12/12 · SS chỉ thấy team mình */
+const grpOf = w => (S.ST.people.find(p => p.k === w) || {}).g || '';
+export const ASW = () => isSR() ? S.ME.who : (isSS() && S.UI.as) || null;   /* 12/12 · anh Thịnh: SS xem như sales (chọn 1 sales) */
+export const mineOrders = () => S.ST.orders.filter(o => !o.other && o.st !== 'del' && (!ASW() || o.who === ASW()) && (!MYG() || !grpOf(o.who).startsWith('Team') || grpOf(o.who) === MYG()));
 export const ord = id => S.ST.orders.find(o => o.id === id);
 /* nhóm trạng thái dùng chung cho bảng, lọc, thẻ */
 export function stage(o) {

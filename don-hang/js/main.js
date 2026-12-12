@@ -1,12 +1,12 @@
 /* Khởi động + khung app: thanh điều hướng theo vai trò, tài khoản. */
-import { connect, isFB } from './net.js?v=202612120626';
-import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612120626';
-import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612120626';
-import { refreshOpen } from './card.js?v=202612120626';
-import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612120626';
-import { viewChia, viewKho } from './stock.js?v=202612120626';
-import { initPush } from './push.js?v=202612120626';
-import { viewDaily } from './daily.js?v=202612120626';   /* 10/12 · Kiểm soát ngày */   /* 10/12 · thông báo đẩy */
+import { connect, isFB } from './net.js?v=202612120632';
+import { S, SRS, MYG, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612120632';
+import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612120632';
+import { refreshOpen } from './card.js?v=202612120632';
+import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612120632';
+import { viewChia, viewKho } from './stock.js?v=202612120632';
+import { initPush } from './push.js?v=202612120632';
+import { viewDaily } from './daily.js?v=202612120632';   /* 10/12 · Kiểm soát ngày */   /* 10/12 · thông báo đẩy */
 
 const IC = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
@@ -15,7 +15,8 @@ const IC = {
   bottle: '<path d="M10 2h4v4l1.6 3.1c.3.6.4 1.2.4 1.8V21a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V10.9c0-.6.1-1.2.4-1.8L10 6z"/><path d="M8 13h8M8 18h8M10 4h4"/>', me: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'
 };
 function tabs() {   /* 12/12 · anh Thịnh: mọi người cùng 4 tab, cùng thứ tự: Đơn hàng · Chat · Số chia · Tồn kho (bỏ Kiểm soát ngày) */
-  const ord = isSR() ? 'myord' : isNPP() ? 'board' : 'overview', chia = isSR() ? 'mine' : 'chia';
+  const sv = isSR() || (isSS() && S.UI.as);   /* 12/12 · SS chọn "Xem như sales" → đúng màn của sales đó */
+  const ord = sv ? 'myord' : isNPP() ? 'board' : 'overview', chia = sv ? 'mine' : 'chia';
   const T = [[ord, 'Đơn hàng', 'bottle'], ['chat', 'Chat', 'chat'], [chia, 'Số chia', 'chia'], ['kho', 'Tồn kho', 'kho']];
   return isSR() ? T.slice(0, 3) : T;   /* 12/12 · anh Thịnh: sales chỉ cần Đơn hàng · Chat · Số chia; Tồn kho cho NPP (SS giữ để nhập tồn) */
 }
@@ -26,7 +27,7 @@ const ROLE = { sr: 'SR', npp: 'NPP', ss: 'SS', ql: 'RCM · ASM' };
 function nav() {
   const u = unreadAll(), pend = isNPP() ? S.ST.orders.filter(o => o.st === 'pend').length : 0;
   $('#nav').innerHTML = tabs().map(([id, n, ic]) => { const b = id === 'chat' ? u : id === 'board' ? pend : 0;
-    return `<button class="tab ${S.UI.tab === id ? 'on' : ''}" data-a="tab" data-v="${id}"><svg viewBox="0 0 24 24">${IC[ic]}</svg><span>${document.body.classList.contains('mob') ? n.split(' · ')[0] : n}</span>${b ? `<i>${b > 99 ? '99+' : b}</i>` : ''}</button>`; }).join('');
+    return `<button class="tab ${S.UI.tab === id ? 'on' : ''}" data-a="tab" data-v="${id}"><svg viewBox="0 0 24 24">${IC[ic]}</svg><span>${document.body.classList.contains('mob') ? n.split(' · ')[0] : n}</span>${b ? `<i>${b > 99 ? '99+' : b}</i>` : ''}</button>`; }).join('') + (isSS() && !document.body.classList.contains('embed') ? `<select id="asSel" class="as-sel ${S.UI.as ? 'on' : ''}" title="Xem như sales"><option value="">👁 Xem: SS (tổng)</option>${SRS().filter(p => !MYG() || p.g === MYG()).map(p => `<option value="${esc(p.k)}" ${S.UI.as === p.k ? 'selected' : ''}>👁 Như sales: ${esc(p.n || p.name || p.k)}</option>`).join('')}</select>` : '');
   $('#who').innerHTML = `<b>${esc(S.ME.name)}</b><span>${ROLE[S.ME.role]} · tuần ${S.ST.week ? S.ST.week.from.slice(8) + '/' + S.ST.week.from.slice(5, 7) + '–' + S.ST.week.to.slice(8) + '/' + S.ST.week.to.slice(5, 7) : ''}</span>`;
   document.title = (u ? `(${u}) ` : '') + 'TG3 Connect';
   /* 09/12 · điện thoại: thanh tiêu đề trên + nút nổi Lên đơn (SR) */
@@ -42,9 +43,24 @@ function render() {
   if (S.UI.tab === 'chat') { if (main.dataset.built !== 'chat') { main.innerHTML = ''; main.dataset.built = 'chat'; } viewChat(main); }
   else if (!typing || main.dataset.built !== S.UI.tab) { main.dataset.built = S.UI.tab; VIEW[S.UI.tab](main); }
   nav(); if (sheetOpen()) { refreshOpen(); refreshIss(); }
-  try { localStorage.setItem('tg3v2-' + S.ME.u, JSON.stringify({ tab: S.UI.tab, cv: S.UI.cv, drafts: S.UI.drafts })); } catch (_) {}
+  try { localStorage.setItem('tg3v2-' + S.ME.u, JSON.stringify({ tab: S.UI.tab, cv: S.UI.cv, drafts: S.UI.drafts, as: S.UI.as || '' })); } catch (_) {}
 }
 onRender(render); S.render = render;
+/* 12/12 · nhúng trong MNHQ: chọn sales ở thanh trên MNHQ (Team Thịnh / Hậu / Bảo…) → phần đơn hàng hiện đúng màn của sales đó */
+function setAs(v, quiet) { if (!isSS()) return; v = v && v !== 'all' && SRS().some(p => p.k === v && (!MYG() || p.g === MYG())) ? v : '';
+  if ((S.UI.as || '') === v) return; S.UI.as = v;
+  if (v) { if (S.UI.tab === 'overview') S.UI.tab = 'myord'; if (S.UI.tab === 'chia') S.UI.tab = 'mine'; }
+  else { if (S.UI.tab === 'myord') S.UI.tab = 'overview'; if (S.UI.tab === 'mine') S.UI.tab = 'chia'; }
+  S.UI.f = {}; const m = $('#main'); if (m) m.dataset.built = ''; if (S.ST && !quiet) render(); }
+S.setAs = setAs;
+addEventListener('message', e => { if (e.origin !== location.origin || !e.data || e.data.tg3as === undefined) return; S.asMsg = String(e.data.tg3as || ''); setAs(S.asMsg); });
+/* 12/12 · SS đổi "Xem như sales" */
+document.addEventListener('change', e => { if (!e.target || e.target.id !== 'asSel') return;
+  S.UI.as = e.target.value || ''; const M = { overview: 'myord', myord: 'overview', chia: 'mine', mine: 'chia' };
+  if (S.UI.as) { if (S.UI.tab === 'overview') S.UI.tab = 'myord'; if (S.UI.tab === 'chia') S.UI.tab = 'mine'; }
+  else { if (S.UI.tab === 'myord') S.UI.tab = 'overview'; if (S.UI.tab === 'mine') S.UI.tab = 'chia'; }
+  S.UI.f = {}; const m = $('#main'); if (m) m.dataset.built = ''; render(); });
+
 /* 09/12 · điện thoại dọc: body.mob → thẻ thay bảng, chat kiểu Zalo (danh sách → vào nhóm, có nút quay lại) */
 const MQ = matchMedia('(max-width:760px)'); const setMob = () => { document.body.classList.toggle('mob', MQ.matches); }; setMob();
 MQ.addEventListener('change', () => { setMob(); const m = $('#main'); if (m) m.dataset.built = ''; render(); });
@@ -117,6 +133,8 @@ function terms() {
     try { Object.assign(S.UI, JSON.parse(localStorage.getItem('tg3v2-' + S.ME.u) || '{}')); } catch (_) {}
     const [o, st] = await Promise.all([S.NET.outlets(), S.NET.state()]);
     S.OUTS = o; S.outById = Object.fromEntries(o.map(x => [x[0], x])); S.ST = st;
+    if (isSS()) { const em = document.body.classList.contains('embed'), q = new URLSearchParams(location.search).get('as'); const keep = em ? '' : (S.UI.as || ''); S.UI.as = '';   /* 12/12 · nhúng MNHQ: theo sales đang chọn ở MNHQ */
+      if (S.UI.tab === 'myord') S.UI.tab = 'overview'; if (S.UI.tab === 'mine') S.UI.tab = 'chia'; setAs(em ? (S.asMsg != null ? S.asMsg : q) : keep, 1); }
     document.body.classList.add('r-' + S.ME.role);
     $('#boot').remove(); render(); initPush();
     S.NET.onChange(async () => { try { S.ST = await S.NET.state(); render(); } catch (_) {} });

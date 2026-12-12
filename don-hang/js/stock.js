@@ -1,19 +1,19 @@
 /* Số chia (bảng SR × SKU, SS chỉnh/chuyển) và Kho NPP (tồn, hàng về, kiểm kê). */
-import { S, T, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender } from './core.js?v=202612120626';
+import { S, T, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender, MYG } from './core.js?v=202612120632';
 
 const GROUPS = ['Team Thịnh', 'Team Điệp', 'SubD'];
 const SK = () => S.ST.skus;
 
 /* ---------- số chia ---------- */
 export function viewChia(main) {
-  const A = agg(); const g = S.UI.f.g || 'Team Thịnh';
+  const A = agg(); const GS = MYG() ? [MYG(), 'SubD'] : [...GROUPS, 'all']; let g = S.UI.f.g || MYG() || 'Team Thịnh'; if (!GS.includes(g)) g = GS[0];   /* 12/12 · SS chỉ thấy team mình */
   const ppl = S.ST.people.filter(p => g === 'all' || p.g === g);
   const need = s => S.ST.people.reduce((a, p) => a + Math.max(0, A.con(p.k, s)), 0);
   const cell = (w, s) => { const v = A.con(w, s), ch = A.chia[w][s]; const free = isFree(s);
     const cls = free ? 'fr' : v < 0 ? 'red' : ch > 0 && v < ch * 0.1 ? 'amber' : '';
     const gi = A.giu[w][s];   /* 09/12 · đơn đang chờ NPP duyệt: đã trừ sẵn trong số còn, hiện riêng để ae canh */
     return `<td class="c ${cls}"><button data-a="cell" data-w="${esc(w)}" data-s="${esc(s)}">${free ? fmt(A.xuat[w][s] - A.tra[w][s]) : v === 0 ? '·' : fmt(v)}${gi ? `<i class="gi">⏳${fmt(gi)}</i>` : ''}${A.red[w][s] ? `<i class="gi rd">đỏ ${fmt(A.red[w][s])}</i>` : ''}</button></td>`; };
-  main.innerHTML = `<div class="tools"><div class="seg">${[...GROUPS, 'all'].map(k => `<button class="${g === k ? 'on' : ''}" data-a="fg" data-v="${esc(k)}">${k === 'all' ? 'Tất cả' : k}</button>`).join('')}</div>
+  main.innerHTML = `<div class="tools"><div class="seg">${GS.map(k => `<button class="${g === k ? 'on' : ''}" data-a="fg" data-v="${esc(k)}">${k === 'all' ? 'Tất cả' : k}</button>`).join('')}</div>
     ${isSS() ? '<button class="btn p s" data-a="chiaForm">Chỉnh / chuyển số chia</button>' : ''}<button class="btn s" data-a="csvChia">Tải Excel</button></div>
    <p class="mu sm">Số trong ô = <b>còn lên được sau khi NPP duyệt hết đơn đang chờ</b> · <i class="gi">⏳ số</i> = thùng đang chờ NPP duyệt (đã trừ sẵn) · <i class="gi rd">đỏ số</i> = đơn vượt chờ NPP quyết (chưa trừ, NPP duyệt thì trừ tiếp). Đỏ: âm · Cam: dưới 10%. Bấm ô xem chi tiết.</p>
    <div class="tbw fitw"><table class="tb mx fit"><thead><tr><th>Người bán</th>${SK().map(s => `<th class="n">${esc(s.k)}${isFree(s.k) ? '<br><span class="mu sm">tự do</span>' : ''}</th>`).join('')}</tr></thead><tbody>
