@@ -1,6 +1,6 @@
 /* Đơn hàng theo vai trò: NPP = bảng 4 cột · SS/QL = tổng quan + bảng tra cứu · SR = đơn của tôi + số chia còn. */
-import { S, T, esc, fmt, when, today, dshort, $, $$, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders as mine0, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612120431';
-import { card, finLine, actions, noteLine } from './card.js?v=202612120431';
+import { S, T, esc, fmt, when, today, dshort, $, $$, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders as mine0, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612120432';
+import { card, finLine, actions, noteLine } from './card.js?v=202612120432';
 
 /* 12/12 · xem theo kênh: Tất cả · Sales · Telesales (giữ khi đổi tab) — mọi bảng/ô đếm trong tab Đơn hàng dùng cùng bộ lọc */
 const chOK = o => !S.UI.chv || (S.UI.chv === 'tele' ? o.ch === 'tele' : o.ch !== 'tele');
@@ -227,7 +227,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape') cfClose(); }
 window.addEventListener('scroll', e => { const p = $('#cfp'); if (p && e.target !== p && !(e.target.nodeType === 1 && p.contains(e.target))) cfClose(); }, true);
 const cfN = () => Object.entries(CF()).filter(([k, v]) => k !== 'q' && v && v.length).length;
 
-/* bảng đơn gọn: 1 đơn = 1 dòng (dùng cho SR; NPP/SS xem cùng kiểu ở Tổng quan) */
+/* bảng đơn gọn: 1 đơn = 1 dòng (dùng cho SR; NPP/SS xem cùng kiểu ở tab Đơn hàng) */
 function olist(M, who, act) {
   if (document.body.classList.contains('mob')) return `<div class="ocl">${M.slice(0, 200).map(o => card(o)).join('') || `<p class="empty">Không có đơn${dSel() === 'today' ? ' hôm nay · bấm Lọc → Cả tuần' : ''}</p>`}</div>${M.length > 200 ? `<p class="mu sm pad">Đang hiện 200/${M.length} đơn · lọc thêm</p>` : ''}`;
   CFM = M; const M0 = M.length; M = cfApply(M); const nf = cfN();
