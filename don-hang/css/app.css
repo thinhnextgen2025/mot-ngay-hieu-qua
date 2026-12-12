@@ -648,3 +648,5 @@ button.bwait::after{content:'';position:absolute;right:6px;top:50%;width:12px;he
 .oc2.o3 .o3a .btn.ab[data-m=edit],.oc2.o3 .o3a .btn.ab[data-m=sredit]{color:#C27C00!important}
 .oc2.o3 .o3a .btn.ab[data-m=rej],.oc2.o3 .o3a .btn.ab[data-a=delOrd],.oc2.o3 .o3a .btn.ab[data-a=cancelOrd]{color:#C8102E!important}
 .oc2.o3 .o3a .btn.ab.nt{color:#111!important}
+.oc2.o3 .o3a .btn.ab[data-a=kreq],.oc2.o3 .o3a .btn.ab[data-a=key]{color:#0B8137!important}
+.oc2.o3 .o3a .btn.ab[data-m=ret]{color:#C8102E!important}
