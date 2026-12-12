@@ -1,6 +1,6 @@
 /* Đơn hàng theo vai trò: NPP = bảng 4 cột · SS/QL = tổng quan + bảng tra cứu · SR = đơn của tôi + số chia còn. */
-import { S, T, esc, fmt, when, today, dshort, $, $$, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders as mine0, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612120504';
-import { card, finLine, actions, noteLine } from './card.js?v=202612120504';
+import { S, T, esc, fmt, when, today, dshort, $, $$, isSR, isNPP, pn, outOf, phOf, qty, keyN, mineOrders as mine0, stage, STAGE, stTag, agg, isFree, on, A, csv, rerender, check, act, sheet, phases, lastNote } from './core.js?v=202612120510';
+import { card, finLine, actions, noteLine } from './card.js?v=202612120510';
 
 /* 12/12 · xem theo kênh: Tất cả · Sales · Telesales (giữ khi đổi tab) — mọi bảng/ô đếm trong tab Đơn hàng dùng cùng bộ lọc */
 const chOK = o => !S.UI.chv || (S.UI.chv === 'tele' ? o.ch === 'tele' : o.ch !== 'tele');
