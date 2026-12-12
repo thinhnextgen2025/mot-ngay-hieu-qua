@@ -30,7 +30,8 @@
       if (CODE[w]) return { sku: CODE[w], guess: [] };
       if (w === 'la' && words[i + 1] === 'ru') { b = 'larue'; i++; continue; }
       if (w === 'bia' && words[i + 1] === 'viet') return { sku: 'BVC', guess: [] };
-      if (w === 'lon') { lonBig = true; continue; }           // "lớn" và "lon" (lon bia) trùng sau khi bỏ dấu
+      if (w === 'lon') { lonBig = true; continue; }
+      if (w === 'k') { s = 'chai'; continue; }   /* 12/12 · anh Thịnh: K = kết → "20k larue" = 20 L35 (LB355); K đi với nhãn khác cũng hiểu là kết */           // "lớn" và "lon" (lon bia) trùng sau khi bỏ dấu
       const a = ALIAS[w]; if (!a) continue;
       if (a.b) b = a.b; if (a.c) c = a.c; if (a.s) s = a.s;
     }
@@ -92,7 +93,7 @@
       const W = pre.concat(words.slice(k)), lines = []; let acc = [], lb = ctx && ctx.b;
       for (let x = 0; x < W.length; x++) {
         if (isQty(W, x)) { const q = +W[x]; if (['t', 'th', 'thung', 'k'].includes(W[x + 1])) x++;
-          const ws = acc.filter(w => !STOP.has(w) || w === 'lon'); if (!ws.length) { acc = []; continue; }
+          const ws = acc.filter(w => !STOP.has(w) || w === 'lon' || w === 'k'); if (!ws.length) { acc = []; continue; }
           const r = sku(ws, { b: lb }); if (r.b) lb = r.b; lines.push({ q, words: acc.join(' '), sku: r.sku, guess: r.guess || [], miss: r.miss || null }); acc = []; }
         else acc.push(W[x]);
       }
@@ -103,7 +104,7 @@
     while (i < words.length) {
       const q = +words[i]; let j = i + 1; const seg = [];
       while (j < words.length && !isQty(words, j)) { seg.push(words[j]); j++; }
-      const ws = seg.filter(w => !STOP.has(w) || w === 'lon');
+      const ws = seg.filter(w => !STOP.has(w) || w === 'lon' || w === 'k');
       let r = sku(ws, { b: lastB });
       if (!r.sku && !lines.length && pre.length) { r = sku(pre.concat(ws), {}); }
       const rest = ws.filter(w => !isSkuW(w) && w !== 'lon');
@@ -154,11 +155,12 @@
   /* gợi ý outlet: OUTS = [[code, name, ward, sr]] ; who = SR đang lên (ưu tiên tuyến mình) */
   function outlets(q, OUTS, who, n, raw) {
     const t = norm(q).split(' ').filter(Boolean); if (!t.length) return [];
-    const res = [];
+    const res = []; const cds = t.filter(w => /^\d{8}$/.test(w));   /* 12/12 · anh Thịnh: tin có kèm mã outlet (vd '66301656 PHONG') → đúng outlet đó */
     for (const o of OUTS) {
       const name = norm(o[1]), code = String(o[0]);
       let sc = 0;
-      if (code === t.join('')) sc = 100;
+      if (cds.includes(code)) sc = 300;
+      else if (code === t.join('')) sc = 100;
       else if (name === t.join(' ')) sc = 90;
       else if ((' ' + name + ' ').includes(' ' + t.join(' ') + ' ')) sc = 80 + (name.startsWith(t.join(' ')) ? 5 : 0);   /* 09/12 · cả cụm khớp liền (vd 'huu nghia') */
       else if (t.every(w => (' ' + name + ' ').includes(' ' + w))) sc = 60 + (name.startsWith(t[0]) ? 10 : 0);
@@ -185,7 +187,7 @@
       const L = {}; for (const l of ok) L[l.sku] = (L[l.sku] || 0) + l.q;
       const C = g.outlet ? outlets(g.outlet, OUTS, who, 3, true) : [];
       const top = C[0], sec = C[1];
-      const sure = top && ((norm(top[1][1]) === norm(g.outlet) && (!sec || norm(sec[1][1]) !== norm(g.outlet))) || (top[0] >= 80 && (!sec || sec[0] < top[0] - 8)));
+      const sure = top && (top[0] >= 300 || (norm(top[1][1]) === norm(g.outlet) && (!sec || norm(sec[1][1]) !== norm(g.outlet))) || (top[0] >= 80 && (!sec || sec[0] < top[0] - 8)));
       const unk = bad.filter(l => !/không có trong danh sách/.test(l.miss || ''));
       res.push({ raw: g.raw, name: g.name || g.outlet, ph: g.ph || '', note: g.note || '', L, skip: bad.map(l => `${l.q} ${l.words.trim()}${l.miss ? ' (' + l.miss + ')' : ''}`),
         guess: ok.filter(l => l.guess && l.guess.length).map(l => l.sku), out: sure ? top[1][0] : '', cands: C.map(x => [x[1][0], x[1][1], x[1][2] || '']),
@@ -211,7 +213,7 @@
       const codes = all.filter(k => k.toLowerCase().startsWith(last));
       L = L.filter(k => codes.includes(k) || opts.some(v => fit(k, Object.assign({}, want, v))));
     }
-    const ex = sku(ws.filter(w => !STOP.has(w) || w === 'lon'), {});
+    const ex = sku(ws.filter(w => !STOP.has(w) || w === 'lon' || w === 'k'), {});
     if (done.length === ws.length && ex.sku && L.includes(ex.sku)) L = [ex.sku].concat(L.filter(k => k !== ex.sku));
     return L.slice(0, 6);
   }
