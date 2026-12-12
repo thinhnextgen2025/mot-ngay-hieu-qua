@@ -620,3 +620,5 @@ button.bwait::after{content:'';position:absolute;right:6px;top:50%;width:12px;he
 .src{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:0 6px;margin-right:4px}.src.s{background:var(--g2);color:var(--g)}.src.t{background:#EAF1FA;color:#2f6fb5}
 .tb.dlc .qin{width:90px;min-height:38px;padding:4px 8px;text-align:right;font-size:16px}
 .dl-o{padding:8px 0;border-bottom:1px dashed var(--ln);cursor:pointer;font-size:14px}
+/* 12/12 · điện thoại: iPhone tự phóng to khi bấm ô nhập có chữ < 16px → ép 16px trên máy cảm ứng (kèm maximum-scale=1 ở viewport) */
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}}
