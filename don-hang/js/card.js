@@ -1,5 +1,5 @@
 /* Thẻ đơn (dùng ở chat, bảng đơn, đơn của tôi) + chi tiết đơn + mọi thao tác xử lý đơn (chỉ NPP). */
-import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120458';
+import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120500';
 
 const tel = p => p ? `<a class="tel" href="tel:${esc(p)}">☎ ${esc(p)}</a>` : '';
 
@@ -102,7 +102,7 @@ export function openOrder(id, mode) {
     : rej ? 'Bấm chọn 1 lý do hoặc ghi lý do ở <b>ô vàng</b> → bấm <b>Từ chối đơn</b>'
     : ret ? 'Nhập số thùng trả / giao thiếu ở <b>ô vàng</b>, chọn loại → bấm <b>Ghi lại</b>'
     : nte ? 'Ghi note ở <b>ô vàng</b> (hoặc bấm chọn nhanh) → bấm <b>Lưu note</b>' : '';
-  const body = TODO ? `<div class="todo">👉 ${TODO}</div>${se ? '' : lines}${form}` : `${phases(o)}${lines}${finLine(o)}${form}${notes}
+  const body = TODO ? `<div class="todo-box">👉 ${TODO}</div>${se ? '' : lines}${form}` : `${phases(o)}${lines}${finLine(o)}${form}${notes}
    <h3>Trao đổi về đơn</h3><div class="thr">${R.map(m => `<div class="tm ${m.by === 'sys' ? 'sys' : ''}"><b>${esc(idName(m.by))}</b> <span class="mu sm">${when(m.at)}</span><p>${esc(m.txt)}</p></div>`).join('') || '<p class="mu">Chưa có trao đổi</p>'}</div>
    <div class="reply"><textarea id="thIn" rows="1" maxlength="2000" placeholder="Nhắn về đơn này…">${esc(S.UI.drafts['o:' + id] || '')}</textarea><button class="btn p" data-a="sendTh" data-th="o:${id}">Gửi</button></div>
    <h3>Lịch sử</h3><div class="log">${o.log.map(([t, x]) => `<div><span class="mu">${dshort(t)} ${esc(t.slice(11, 16))}</span> · ${esc(x)}</div>`).join('')}</div>`;

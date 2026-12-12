@@ -1,6 +1,6 @@
 /* 10/12 · Kiểm soát ngày (NPP, SS): mỗi khách trong ngày = đơn Sales (từ app) + số Tele (NPP nhập) → tổng.
    Mục tiêu: thấy ngay khách bị lên trùng giữa Sales và Tele. Số Tele vẫn trừ số chia của sales phụ trách outlet + trừ kho. */
-import { S, esc, fmt, $, isSR, pn, outName, act, on, sheet, closeSheet, toast, today, dshort, SRS } from './core.js?v=202612120458';
+import { S, esc, fmt, $, isSR, pn, outName, act, on, sheet, closeSheet, toast, today, dshort, SRS } from './core.js?v=202612120500';
 
 const LIVE = o => o.st === 'ok' || o.st === 'pend';
 const sum = x => Object.values(x).reduce((a, b) => a + b, 0);

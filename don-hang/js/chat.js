@@ -1,7 +1,7 @@
 /* Chat: nhóm, tin nhắn, thẻ đơn, vấn đề, lệnh /lên đơn (gõ như nhắn tin, Enter là gửi). */
-import { reload } from './core.js?v=202612120458';
-import { A, S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612120458';
-import { card } from './card.js?v=202612120458';
+import { reload } from './core.js?v=202612120500';
+import { A, S, T, SM, esc, fmt, when, dshort, today, $, $$, isSR, isNPP, canOrder, MEID, pn, idName, convOf, myConvs, SRS, outName, ord, act, on, toast, sheet, closeSheet, rid } from './core.js?v=202612120500';
+import { card } from './card.js?v=202612120500';
 
 /* 09/12 · ẩn thông báo hệ thống về đơn (duyệt/báo key/đã key…) và đơn đã xoá: thẻ đơn đã hiện trạng thái */
 /* 09/12 · đơn AI tự lên: thẻ đơn nằm luôn trong tin nhắn gốc, ẩn thẻ đơn rời cho đỡ rối */
@@ -178,7 +178,7 @@ function issueForm(pre = {}) {
   ISF = { kind: pre.kind || 'Khác', due: '', quote: pre.quote || '', cv: pre.cv || S.UI.cv, oid: pre.oid || '' };
   const owners = ['npp', ...Object.keys(S.ST.users || {}), ...SRS().filter(p => convOf(p.k) === ISF.cv && (!isSR() || p.k === S.ME.who)).map(p => 'sr:' + p.k)];
   const t1 = new Date(Date.now() + 7 * 36e5 + 864e5).toISOString().slice(0, 10);
-  sheet('Tạo vấn đề cần xử lý', `<div class="todo">👉 Ghi <b>việc cần xử lý</b> ở ô vàng, chọn loại và người xử lý → bấm <b>Tạo vấn đề</b></div><label class="lb">Việc cần xử lý<input id="iT" maxlength="200" value="${esc(pre.title || '')}" placeholder="VD: Outlet Út Ốc phản ánh giao trễ"></label>
+  sheet('Tạo vấn đề cần xử lý', `<div class="todo-box">👉 Ghi <b>việc cần xử lý</b> ở ô vàng, chọn loại và người xử lý → bấm <b>Tạo vấn đề</b></div><label class="lb">Việc cần xử lý<input id="iT" maxlength="200" value="${esc(pre.title || '')}" placeholder="VD: Outlet Út Ốc phản ánh giao trễ"></label>
    <div class="lb">Loại</div><div class="chips">${T.KINDS.map(k => `<button class="chip ${k === ISF.kind ? 'on' : ''}" data-a="isf" data-k="kind" data-v="${esc(k)}">${esc(k)}</button>`).join('')}</div>
    <label class="lb">Ai xử lý<select id="iO">${owners.map(o => `<option value="${esc(o)}" ${o === (pre.owner || 'npp') ? 'selected' : ''}>${esc(idName(o))}</option>`).join('')}</select></label>
    <div class="lb">Hạn</div><div class="chips">${[['', 'Không hạn'], [today(), 'Hôm nay'], [t1, 'Ngày mai']].map(([d, n]) => `<button class="chip ${d === ISF.due ? 'on' : ''}" data-a="isf" data-k="due" data-v="${d}">${n}</button>`).join('')}</div>
