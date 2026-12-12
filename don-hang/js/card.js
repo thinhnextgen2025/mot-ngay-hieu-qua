@@ -1,5 +1,5 @@
 /* Thẻ đơn (dùng ở chat, bảng đơn, đơn của tôi) + chi tiết đơn + mọi thao tác xử lý đơn (chỉ NPP). */
-import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120408';
+import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120413';
 
 const tel = p => p ? `<a class="tel" href="tel:${esc(p)}">☎ ${esc(p)}</a>` : '';
 
@@ -51,8 +51,11 @@ export function card(o, opt = {}) {
   if (srView && o.st === 'pend') a = '';
   const n = opt.thread ? S.ST.msgs.filter(m => m.th === 'o:' + o.id).length : 0;
   const ck = skuChk(o); const nm = outOf(o) || '—'; const code = o.out && o.out !== nm ? o.out : '';
-  const L = o.lines.map(l => ({ l, c: ck && ck[l.sku] })).sort((x, y) => (x.c && x.c.why.length ? 1 : 0) - (y.c && y.c.why.length ? 1 : 0));
-  const sk = L.map(({ l, c }) => { const bad = c && c.why.length; return `<span class="${c ? (bad ? 'o2no' : 'o2ok') : ''}">${fmt(l.q)} ${esc(l.sku)}${bad ? ' (' + lackTxt(c.why) + ')' : ''}</span>`; }).join(', ');
+  const isBad = x => (o.st === 'blk' && x.l.why && x.l.why.length) || (x.c && x.c.why.length) ? 1 : 0;
+  const L = o.lines.map(l => ({ l, c: ck && ck[l.sku] })).sort((x, y) => isBad(x) - isBad(y));
+  /* 12/12 · đơn đã bị chặn: tô theo lý do chặn lúc gửi (khớp chi tiết đơn); nếu giờ đã đủ thì ghi thêm "nay đã đủ" */
+  const sk = L.map(({ l, c }) => { const was = o.st === 'blk' && l.why && l.why.length; const bad = was || (c && c.why.length); const w = was ? l.why : c && c.why;
+    return `<span class="${c || was ? (bad ? 'o2no' : 'o2ok') : ''}">${fmt(l.q)} ${esc(l.sku)}${bad ? ' (' + lackTxt(w) + ')' : ''}</span>${was && c && !c.why.length ? ' <span class="o2now">nay đã đủ</span>' : ''}`; }).join(', ');
   return `<article class="oc2 o3 st-${o.st}${opt.ai ? ' inai' : ''}" data-id="${o.id}">
    <div class="o3c" data-a="open" data-id="${o.id}">${code ? esc(code) + ' · ' : ''}${when(o.at)}</div>
    <div class="o3l" data-a="open" data-id="${o.id}"><b>${esc(nm)}</b> - ${esc(pn(o.who).split(' ').slice(-1)[0])} - ${sk}. ${o.ch === 'tele' ? 'Tele' : 'Sales'}</div>
