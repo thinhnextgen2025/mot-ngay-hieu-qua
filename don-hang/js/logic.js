@@ -166,5 +166,13 @@
     st.issues.push(v); post(st, x.cv, x.by, 'iss', Object.assign({ iid: v.id }, v.to ? { to: v.to } : {}), at); return v; }
   function setIssue(st, id, s, by, at) { const v = st.issues.find(x => x.id === id); if (!v) return { err: 'Không thấy vấn đề' }; v.st = s;
     reply(st, 'i:' + id, v.cv, 'sys', `${idName(st, by)} chuyển sang “${IST[s]}”`, at); if (s === 'done') post(st, v.cv, 'sys', 'sys', { txt: `✓ ${idName(st, by)} đã xử lý xong: ${v.title}`, iid: id }, at); return {}; }
-  return { CONVS, inCv, seeMsg, seeIss, KINDS, IST, fmt, PK, pn, convOf, isFree, idName, held, isRed, agg, check, post, reply, place, reject, approve, cancel, giveBack, kreq, key, note, del, srEdit, fin, dmsCmp, newIssue, setIssue };
+  /* 12/12 · đơn bị chặn (chưa gửi lại): khi số chia / tồn kho được bơm thêm và giờ đã đủ → tự chuyển "Chờ NPP duyệt" (giữ số như đơn mới), cũ trước mới sau */
+  function reblk(st, at) { const done = [];
+    for (const o of st.orders.filter(o => o.st === 'blk' && !o.re && !o.other).sort((a, b) => a.at < b.at ? -1 : 1)) {
+      const c = check(st, o.who, Object.fromEntries(o.lines.map(l => [l.sku, l.q])), o.id); if (!c.ok || c.lines.length !== o.lines.length) continue;
+      for (const l of o.lines) { const k = c.lines.find(x => x.sku === l.sku); l.cc = k.cc; l.kc = k.kc; l.why = []; }
+      o.st = 'pend'; o.v = (o.v || 0) + 1; o.log.push([at, 'Số chia / tồn kho đã được bổ sung, giờ đủ · tự chuyển chờ NPP duyệt, đang giữ số']);
+      post(st, convOf(st, o.who), 'sys', 'sys', { txt: `Đơn ${o.id} đã đủ số chia và tồn kho sau khi bổ sung · tự chuyển chờ NPP duyệt` }, at); done.push(o.id); }
+    return done; }
+  return { CONVS, reblk, inCv, seeMsg, seeIss, KINDS, IST, fmt, PK, pn, convOf, isFree, idName, held, isRed, agg, check, post, reply, place, reject, approve, cancel, giveBack, kreq, key, note, del, srEdit, fin, dmsCmp, newIssue, setIssue };
 });

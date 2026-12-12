@@ -643,4 +643,3 @@ button.bwait::after{content:'';position:absolute;right:6px;top:50%;width:12px;he
 .m:has(.oc2.o3)>.oc2.o3{flex:1 1 auto;min-width:0;width:auto}.oc2.o3 .o3l.wrap{white-space:normal}
 /* 12/12 · tên outlet luôn hiện đủ (không cắt "…") ở thẻ đơn tab Đơn hàng trên điện thoại */
 .ocm .m1 b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
-.oc2.o3 .o2now{color:var(--mu);font-size:.85em;font-weight:500}
