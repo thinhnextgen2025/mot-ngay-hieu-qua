@@ -1,5 +1,5 @@
 /* Thẻ đơn (dùng ở chat, bảng đơn, đơn của tôi) + chi tiết đơn + mọi thao tác xử lý đơn (chỉ NPP). */
-import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120418';
+import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120422';
 
 const tel = p => p ? `<a class="tel" href="tel:${esc(p)}">☎ ${esc(p)}</a>` : '';
 
@@ -55,7 +55,7 @@ export function card(o, opt = {}) {
   const sk = L.map(({ l, c }) => { const bad = c && c.why.length; return `<span class="${c ? (bad ? 'o2no' : 'o2ok') : ''}">${fmt(l.q)} ${esc(l.sku)}${bad ? ' (' + lackTxt(c.why) + ')' : ''}</span>`; }).join(', ');
   return `<article class="oc2 o3 st-${o.st}${opt.ai ? ' inai' : ''}" data-id="${o.id}">
    <div class="o3c" data-a="open" data-id="${o.id}">${code ? esc(code) + ' · ' : ''}${when(o.at)}</div>
-   <div class="o3l" data-a="open" data-id="${o.id}"><b>${esc(nm)}</b> - ${esc(pn(o.who).split(' ').slice(-1)[0])} - ${sk}. ${o.ch === 'tele' ? 'Tele' : 'Sales'}</div>
+   <div class="o3l" data-a="open" data-id="${o.id}"><b>${esc(nm)}</b> - ${esc(pn(o.who).split(' ').slice(-1)[0])} - ${sk}. ${o.ch === 'tele' ? 'Telesales' : 'Sales'}</div>
    ${noteLine(o)}
    <div class="o3a">${a}<span class="o3s">${esc(stTxt(o))}</span>${opt.thread && n ? `<button class="lnk th" data-a="open" data-id="${o.id}" title="Trao đổi">💬 ${n}</button>` : ''}</div></article>`;
 }

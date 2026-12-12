@@ -643,3 +643,8 @@ button.bwait::after{content:'';position:absolute;right:6px;top:50%;width:12px;he
 .m:has(.oc2.o3)>.oc2.o3{flex:1 1 auto;min-width:0;width:auto}.oc2.o3 .o3l.wrap{white-space:normal}
 /* 12/12 · tên outlet luôn hiện đủ (không cắt "…") ở thẻ đơn tab Đơn hàng trên điện thoại */
 .ocm .m1 b{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+/* 12/12 · màu nút thẻ đơn trong chat: Duyệt xanh · Sửa vàng · Từ chối đỏ · Note đen */
+.oc2.o3 .o3a .btn.ab[data-a=approve]{color:#0B8137!important}
+.oc2.o3 .o3a .btn.ab[data-m=edit],.oc2.o3 .o3a .btn.ab[data-m=sredit]{color:#C27C00!important}
+.oc2.o3 .o3a .btn.ab[data-m=rej],.oc2.o3 .o3a .btn.ab[data-a=delOrd],.oc2.o3 .o3a .btn.ab[data-a=cancelOrd]{color:#C8102E!important}
+.oc2.o3 .o3a .btn.ab.nt{color:#111!important}
