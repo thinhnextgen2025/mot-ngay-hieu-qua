@@ -726,3 +726,46 @@ button.bwait::after{content:'';position:absolute;right:6px;top:50%;width:12px;he
 .tb.kh td:first-child{font-weight:700}
 .tb.mx tr.tot td{background:#F1F5F2!important;font-weight:700}.tb.mx tbody tr:not(.tot)+tr.tot td{border-top:2px solid #0B8137}
 .tb.mx td:first-child{padding-right:18px}
+/* 12/12 · kẻ dọc giữa các cột cho dễ dò */
+.tb.list th,.tb.list td,.tb.mx th,.tb.mx td,.tb.kh th,.tb.kh td{border-right:1px solid #DCE5DF}
+.tb.list th:last-child,.tb.list td:last-child,.tb.mx th:last-child,.tb.mx td:last-child,.tb.kh th:last-child,.tb.kh td:last-child{border-right:0}
+.tb.list thead th{border-right-color:#C3D8CA}
+.tb.list td:nth-child(3) b,.tb.ol td b{white-space:nowrap}
+/* sales / SS không có Duyệt, Trả hàng → bỏ 2 ô trống, nút gọn không tràn */
+body:not(.r-npp) .tb.list td.acts .act4,body:not(.r-npp) .tb.list td.acts .act4[class*=" n"]{grid-template-columns:0 64px 68px 76px 0 44px!important;gap:0 4px!important}
+body:not(.r-npp) .tb.list td.acts{width:280px}
+/* màn hẹp (laptop nhỏ / trong khung MNHQ): tiến trình gọn, SKU đủ chỗ, bảng vừa khung hơn */
+@media (max-width:1500px){
+ .tb.list .ph.mini li{flex:0 0 48px}.tb.list .ph.mini li b{font-size:10.5px}
+ .tb.list td.sm{min-width:170px}
+ .tb.list td,.tb.list th{padding-left:8px!important;padding-right:8px!important}
+ .tb.list td:nth-last-child(2){max-width:180px}
+}
+@media (max-width:1500px){ .tb.list .sdt{display:none} .tb.list td:nth-last-child(2),.tb.list th:nth-last-child(2){max-width:130px;width:110px} .tb.list td:first-child{white-space:nowrap} }
+@media (max-width:1500px){
+ body.r-npp .tb.list td.acts .act4,body.r-npp .tb.list td.acts .act4[class*=" n"]{grid-template-columns:100px 72px 70px!important;row-gap:4px!important}
+ body.r-npp .tb.list td.acts .btn.ab[data-s="1"]{grid-column:1;grid-row:1}body.r-npp .tb.list td.acts .btn.ab[data-s="2"]{grid-column:2;grid-row:1}body.r-npp .tb.list td.acts .btn.ab[data-s="3"]{grid-column:3;grid-row:1}
+ body.r-npp .tb.list td.acts .btn.ab[data-s="4"]{grid-column:1;grid-row:2}body.r-npp .tb.list td.acts .btn.ab[data-s="5"]{grid-column:2;grid-row:2}body.r-npp .tb.list td.acts .btn.ab[data-s="6"]{grid-column:3;grid-row:2}
+ body.r-npp .tb.list td.acts{width:262px;min-width:0!important}
+ .tb.list td.acts{min-width:0!important}
+ .tb.list .ph.mini li{flex:0 0 44px}
+}
+/* 12/12 · đã key = xong: dấu tick xanh */
+.btn.ab.keyok{color:#0B8137!important;font-weight:800}.btn.ab.keyok .bi{display:inline!important;font-style:normal;margin-right:3px}
+.tb.list td.acts .btn.ab.keyok .bi{display:inline!important}
+/* sales / SS: nút cần làm lên đầu, xếp sát trái (Key xong → Sửa đơn → Huỷ/Xoá → Note) */
+body:not(.r-npp) .tb.list td.acts .act4,body:not(.r-npp) .tb.list td.acts .act4[class*=" n"]{display:flex!important;gap:14px!important;justify-content:flex-start!important;width:auto!important}
+body:not(.r-npp) .tb.list td.acts .btn.ab{order:5}
+body:not(.r-npp) .tb.list td.acts .btn.ab[data-s="4"]{order:0}body:not(.r-npp) .tb.list td.acts .btn.ab[data-s="1"]{order:1}body:not(.r-npp) .tb.list td.acts .btn.ab[data-s="2"]{order:2}body:not(.r-npp) .tb.list td.acts .btn.ab[data-s="3"]{order:3}body:not(.r-npp) .tb.list td.acts .btn.ab[data-s="6"]{order:9}
+body:not(.r-npp) .tb.list td.acts{width:auto}
+/* 12/12 · đơn đã key: "✓ Xong" xanh chiếm chỗ 4 nút; Trả hàng đỏ */
+body.r-npp .tb.list td.acts .btn.ab.keyok{grid-column:1 / span 4!important}
+@media (max-width:1500px){ body.r-npp .tb.list td.acts .btn.ab.keyok{grid-column:1 / span 3!important;grid-row:1} }
+.tb.list td.acts .btn.ab[data-m=ret],.btn.ab[data-m=ret]{color:#C8102E!important}
+.oc2 .btn.ab.keyok,.o3a .btn.ab.keyok{color:#0B8137!important;border-color:#9FD1B1!important;background:#EAF6EE!important}
+.tb.list td.acts .btn.ab[data-a=kreq]{color:#C27C00!important}
+.o3s.okd{color:#0B8137!important;font-weight:800}
+/* 12/12 · anh Thịnh đổi: "✓ Xong" màu xám (đơn xong thì lùi lại, không lẫn với nút cần bấm) */
+.btn.ab.keyok,.tb.list td.acts .btn.ab.keyok{color:#8A968F!important;font-weight:700}
+.oc2 .btn.ab.keyok,.o3a .btn.ab.keyok{color:#8A968F!important;border-color:#DDE3DF!important;background:#F4F6F5!important}
+.o3s.okd{color:#8A968F!important;font-weight:700}

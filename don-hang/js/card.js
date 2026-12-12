@@ -1,5 +1,5 @@
 /* Thẻ đơn (dùng ở chat, bảng đơn, đơn của tôi) + chi tiết đơn + mọi thao tác xử lý đơn (chỉ NPP). */
-import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120538';
+import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120547';
 
 const tel = p => p ? `<a class="tel" href="tel:${esc(p)}">☎ ${esc(p)}</a>` : '';
 
@@ -29,8 +29,10 @@ export function actions(o, big) {
   let L = [];
   /* 12/12 · đã key xong = đơn xong hết: các nút thao tác xám nhạt (không bấm được), chỉ còn Trả hàng (NPP) và Note */
   if (o.st === 'ok' && o.keyed) { const D = t => `<button class="btn ab off" disabled tabindex="-1" data-s="${({ 'Duyệt': 1, 'Sửa': 2, 'Sửa đơn': 2, 'Từ chối': 3, 'Huỷ đơn': 3, 'Báo key': 4, 'Đã key': 4 })[t] || 0}"><span class="bl">${t}</span></button>`;
-    if (isNPP()) L = [D('Duyệt'), D('Sửa'), D('Từ chối'), D('Báo key'), B('open', '↩ Trả hàng', '', 'data-m="ret"'), nt];
-    else if (own(o)) L = [D('Sửa đơn'), D('Huỷ đơn'), D('Đã key'), ...(isSS() ? [nt] : [])];
+    /* 12/12 · anh Thịnh: đã key = xong → hiện "✓ Đã key" màu xanh (không còn nút xám với sales) */
+    const OK = `<button class="btn ab done keyok" data-a="open" data-id="${o.id}" data-s="1" title="Đơn đã key xong"><i class="bi">✓</i><span class="bl">Xong</span></button>`;
+    if (isNPP()) L = [OK, B('open', '↩ Trả hàng', 'r', 'data-m="ret"'), nt];
+    else if (own(o)) L = [OK, ...(isSS() ? [nt] : [])];
     return L.length ? `<div class="act4 n${L.length}">${L.join('')}</div>` : ''; }
   if (isNPP()) {
     if (o.st === 'pend') L = [B('approve', '✓ Duyệt', 'g'), B('open', '✎ Sửa', '', 'data-m="edit"'), B('open', '✕ Từ chối', 'r', 'data-m="rej"'), nt];
@@ -52,7 +54,7 @@ export { noteLine };
    Duyệt | Sửa | Từ chối | Note                                  ← 1 hàng chữ nhỏ; phía sales: dòng trạng thái */
 const skuChk = o => { if (o.st !== 'pend' && o.st !== 'blk') return null; const ck = check(o.who, Object.fromEntries(o.lines.map(l => [l.sku, l.q])), o.id); const m = {}; ck.lines.forEach(l => m[l.sku] = l); return m; };
 const lackTxt = w => w.includes('chia') && w.includes('kho') ? 'hết số chia/kho' : w.includes('kho') ? 'hết kho' : 'hết số chia';
-const stTxt = o => ({ pend: 'Chờ NPP duyệt', ok: o.keyed ? 'Đã key' : o.kreq ? 'Đã duyệt · chờ sales key' : 'Đã duyệt', blk: o.re ? 'Đã gửi lại · ' + o.re : 'Vượt số chia/kho · chờ NPP', rej: 'NPP từ chối' + (o.why ? ': ' + o.why : ''), cancel: 'Đã huỷ', del: 'Đã xoá' }[o.st] || '');
+const stTxt = o => ({ pend: 'Chờ NPP duyệt', ok: o.keyed ? '✓ Xong' : o.kreq ? 'Đã duyệt · chờ sales key' : 'Đã duyệt', blk: o.re ? 'Đã gửi lại · ' + o.re : 'Vượt số chia/kho · chờ NPP', rej: 'NPP từ chối' + (o.why ? ': ' + o.why : ''), cancel: 'Đã huỷ', del: 'Đã xoá' }[o.st] || '');
 export function card(o, opt = {}) {
   if (!o) return '';
   const srView = isSR() && !isNPP();
@@ -66,7 +68,7 @@ export function card(o, opt = {}) {
    <div class="o3c" data-a="open" data-id="${o.id}">${code ? esc(code) + ' · ' : ''}${when(o.at)}</div>
    <div class="o3l" data-a="open" data-id="${o.id}"><b>${esc(nm)}</b> - ${esc(pn(o.who).split(' ').slice(-1)[0])} - ${sk}. ${o.ch === 'tele' ? 'Telesales' : 'Sales'}</div>
    ${noteLine(o)}
-   <div class="o3a">${a}<span class="o3s">${esc(stTxt(o))}</span>${opt.thread && n ? `<button class="lnk th" data-a="open" data-id="${o.id}" title="Trao đổi">💬 ${n}</button>` : ''}</div></article>`;
+   <div class="o3a">${a}<span class="o3s${o.st === 'ok' && o.keyed ? ' okd' : ''}">${esc(stTxt(o))}</span>${opt.thread && n ? `<button class="lnk th" data-a="open" data-id="${o.id}" title="Trao đổi">💬 ${n}</button>` : ''}</div></article>`;
 }
 
 /* ---------- chi tiết đơn ---------- */
