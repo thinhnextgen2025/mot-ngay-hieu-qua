@@ -1,12 +1,12 @@
 /* Khởi động + khung app: thanh điều hướng theo vai trò, tài khoản. */
-import { connect } from './net.js?v=202612120510';
-import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612120510';
-import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612120510';
-import { refreshOpen } from './card.js?v=202612120510';
-import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612120510';
-import { viewChia, viewKho } from './stock.js?v=202612120510';
-import { initPush } from './push.js?v=202612120510';
-import { viewDaily } from './daily.js?v=202612120510';   /* 10/12 · Kiểm soát ngày */   /* 10/12 · thông báo đẩy */
+import { connect, isFB } from './net.js?v=202612120521';
+import { S, esc, $, isSR, isNPP, isSS, isQL, A, on, toast, sheet, closeSheet, onRender, sheetOpen } from './core.js?v=202612120521';
+import { viewChat, refreshChat, unreadAll, refreshIss } from './chat.js?v=202612120521';
+import { refreshOpen } from './card.js?v=202612120521';
+import { viewBoard, viewOverview, viewMine, viewMyOrders } from './orders.js?v=202612120521';
+import { viewChia, viewKho } from './stock.js?v=202612120521';
+import { initPush } from './push.js?v=202612120521';
+import { viewDaily } from './daily.js?v=202612120521';   /* 10/12 · Kiểm soát ngày */   /* 10/12 · thông báo đẩy */
 
 const IC = {
   chat: '<path d="M4 5h16v11H9l-5 4z"/>', board: '<rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/>',
@@ -81,10 +81,36 @@ on('reset', async el => { if (!confirm('Cấp lại mật khẩu cho ' + el.data
   try { const r = await S.NET.reset(el.dataset.u); sheet('Mật khẩu mới của ' + esc(r.u), `<p class="big">${esc(r.pw)}</p><p class="mu">Gửi riêng cho người này. Lần đầu đăng nhập họ nên đổi mật khẩu.</p>`, '<button class="btn p" data-a="closeSheet">Xong</button>'); } catch (er) { toast(er.message, 'bad'); } });
 on('logout', () => S.NET.logout());
 
+/* 12/12 · anh Thịnh: đăng nhập xong phải đọc + tick đồng ý CẢ 2 điều khoản mới vào app (mỗi phiên đăng nhập hỏi lại) */
+function terms() {
+  const K = 'tg3terms-' + (S.ME && S.ME.u || '');
+  /* 12/12 · anh Thịnh: ra mắt điều khoản → đăng xuất 100% tài khoản đang đăng nhập 1 lần, ai cũng phải đăng nhập lại + đồng ý. Đổi EP để buộc đăng xuất lần nữa. */
+  const EP = '2026-12-12';
+  try { if (localStorage.getItem('tg3ep') !== EP) { localStorage.setItem('tg3ep', EP); sessionStorage.removeItem(K);
+    const emb = isFB && document.body.classList.contains('embed') && window.top !== window;
+    Promise.resolve(S.NET.logout()).finally(() => { if (emb) { try { window.top.location.replace(new URL('../', location.href).href); } catch (_) {} } });   /* trong MNHQ: đưa cả trang về màn đăng nhập */
+    return new Promise(() => {}); } } catch (_) {}
+  try { if (sessionStorage.getItem(K)) return Promise.resolve(); } catch (_) {}
+  return new Promise(ok => {
+    const d = document.createElement('div'); d.id = 'terms';
+    d.innerHTML = `<div class="tbox"><h2>Điều khoản sử dụng</h2><p class="mu">Vui lòng đọc và đồng ý cả 2 điều khoản để vào app.</p>
+      <label class="ti"><input type="checkbox" data-t="1"><span><b>1.</b> App bản quyền của <b>thinhnextgen2025</b>.</span></label>
+      <label class="ti"><input type="checkbox" data-t="2"><span><b>2.</b> Dữ liệu thuộc về <b>HEINEKEN Vietnam Brewery Limited Company</b>. Người sử dụng chịu trách nhiệm về bảo mật thông tin. Mọi hành vi chia sẻ, tải hoặc phát tán dữ liệu trái phép đều được theo dõi và phát hiện.</span></label>
+      <p class="tct">Liên hệ: <a href="mailto:huynhvan.thinh@heineken.com">huynhvan.thinh@heineken.com</a> · <a href="tel:0975157787">0975 157 787</a></p>
+      <button class="btn p" id="tOk" disabled>Đồng ý và vào app</button><button class="lnk" id="tNo">Không đồng ý · đăng xuất</button></div>`;
+    document.body.appendChild(d);
+    const cb = [...d.querySelectorAll('input[data-t]')], go = d.querySelector('#tOk');
+    cb.forEach(c => c.addEventListener('change', () => { go.disabled = !cb.every(x => x.checked); c.closest('.ti').classList.toggle('on', c.checked); }));
+    go.addEventListener('click', () => { if (!cb.every(x => x.checked)) return; try { sessionStorage.setItem(K, new Date().toISOString()); } catch (_) {} d.remove(); ok(); });
+    d.querySelector('#tNo').addEventListener('click', () => S.NET.logout());
+  });
+}
+
 /* ---------- khởi động ---------- */
 (async () => {
   try {
     S.NET = await connect(); S.ME = S.NET.me;
+    await terms();
     try { Object.assign(S.UI, JSON.parse(localStorage.getItem('tg3v2-' + S.ME.u) || '{}')); } catch (_) {}
     const [o, st] = await Promise.all([S.NET.outlets(), S.NET.state()]);
     S.OUTS = o; S.outById = Object.fromEntries(o.map(x => [x[0], x])); S.ST = st;
