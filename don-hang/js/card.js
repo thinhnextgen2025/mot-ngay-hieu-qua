@@ -1,5 +1,5 @@
 /* Thẻ đơn (dùng ở chat, bảng đơn, đơn của tôi) + chi tiết đơn + mọi thao tác xử lý đơn (chỉ NPP). */
-import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120531';
+import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120538';
 
 const tel = p => p ? `<a class="tel" href="tel:${esc(p)}">☎ ${esc(p)}</a>` : '';
 
@@ -21,12 +21,14 @@ function keyCell(o, l) {
 const own = o => (isSR() && o.who === S.ME.who) || isSS();
 export function actions(o, big) {
   if (o.other) return '';
+  /* 12/12 · data-s = ô cố định của nút trong bảng (1 Duyệt · 2 Sửa · 3 Từ chối/Huỷ · 4 Báo key/Key · 5 Trả hàng · 6 Note) → các nút thẳng cột */
+  const SL = (a, m, c) => ({ approve: 1, kreq: 4, key: 4, resend: 4, cancelOrd: 3, delOrd: 3 })[a] || ({ edit: 2, sredit: 2, rej: 3, ret: 5, note: 6 })[m] || (c === 'done' || c === 'wait' ? 4 : 0);
   const B = (a, t, c, x = '') => { const i = t.indexOf(' '); const ic = i > 0 && i < 4 ? t.slice(0, i) : '', lb = ic ? t.slice(i + 1) : t;
-    return `<button class="btn ab ${c || ''}" data-a="${a}" data-id="${o.id}" title="${esc(lb)}" ${x}>${ic ? `<i class="bi">${ic}</i>` : ''}<span class="bl">${lb}</span></button>`; };
+    return `<button class="btn ab ${c || ''}" data-a="${a}" data-id="${o.id}" data-s="${SL(a, (x.match(/data-m="(\w+)"/) || [])[1], c)}" title="${esc(lb)}" ${x}>${ic ? `<i class="bi">${ic}</i>` : ''}<span class="bl">${lb}</span></button>`; };
   const nn = (o.notes || []).length; const nt = B('open', '📝 Note', 'nt', 'data-m="note"').replace('</button>', nn ? `<b class="bc">${nn}</b></button>` : '</button>');
   let L = [];
   /* 12/12 · đã key xong = đơn xong hết: các nút thao tác xám nhạt (không bấm được), chỉ còn Trả hàng (NPP) và Note */
-  if (o.st === 'ok' && o.keyed) { const D = t => `<button class="btn ab off" disabled tabindex="-1"><span class="bl">${t}</span></button>`;
+  if (o.st === 'ok' && o.keyed) { const D = t => `<button class="btn ab off" disabled tabindex="-1" data-s="${({ 'Duyệt': 1, 'Sửa': 2, 'Sửa đơn': 2, 'Từ chối': 3, 'Huỷ đơn': 3, 'Báo key': 4, 'Đã key': 4 })[t] || 0}"><span class="bl">${t}</span></button>`;
     if (isNPP()) L = [D('Duyệt'), D('Sửa'), D('Từ chối'), D('Báo key'), B('open', '↩ Trả hàng', '', 'data-m="ret"'), nt];
     else if (own(o)) L = [D('Sửa đơn'), D('Huỷ đơn'), D('Đã key'), ...(isSS() ? [nt] : [])];
     return L.length ? `<div class="act4 n${L.length}">${L.join('')}</div>` : ''; }

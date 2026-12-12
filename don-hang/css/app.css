@@ -686,3 +686,43 @@ button.bwait::after{content:'';position:absolute;right:6px;top:50%;width:12px;he
 #terms .tct{font-size:13px;color:#555;margin:4px 0 10px}#terms .tct a{color:#0B6B32;font-weight:600}
 #terms .ti input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;width:20px!important;height:20px!important;min-height:0!important;padding:0!important;margin:1px 0 0!important;border:0!important;background:none!important;box-shadow:none!important;flex:none}
 #terms #tOk:not(:disabled){background:#0B8137;border-color:#0B8137;color:#fff}
+/* 12/12 · anh Thịnh: bảng đơn dễ nhìn — tiêu đề đậm rõ, chữ đậm màu, dòng xen màu, nút thao tác và tiến trình thẳng cột */
+.tb.list{border:1px solid #D5E0D9;border-radius:10px;overflow:hidden;border-collapse:separate;border-spacing:0}
+.tb.list thead th{background:#E3F1E8;color:#0B4F27;font-size:13px;font-weight:700;padding:11px 10px;border-bottom:2px solid #0B8137;vertical-align:middle}
+.tb.list thead th .cfb{color:#0B4F27;font-weight:700;font-size:13px}
+.tb.list tbody td{color:#17231C;border-bottom:1px solid #E3E9E5;vertical-align:middle!important;padding:8px 10px}
+.tb.list tbody tr:nth-child(even) td{background:#F7FAF8}
+.tb.list tbody tr:hover td{background:#EAF4EE}
+.tb.list td.nw{font-variant-numeric:tabular-nums}
+.tb.list td .mu.sm{color:#6B7A71}
+.tb.list td.n{font-size:15px}
+.tb.list .ph.mini{min-width:0!important;width:auto;margin:0;justify-content:flex-start}
+.tb.list .ph.mini li{flex:0 0 64px}
+.tb.list td.acts .act4{display:grid!important;grid-template-columns:52px 40px 64px 96px 72px 44px;align-items:center;gap:0 6px!important}
+.tb.list td.acts .btn.ab{grid-row:1;text-align:left}
+.tb.list td.acts .btn.ab+.btn.ab::before{content:none!important}
+.tb.list td.acts .btn.ab[data-s="1"]{grid-column:1}.tb.list td.acts .btn.ab[data-s="2"]{grid-column:2}.tb.list td.acts .btn.ab[data-s="3"]{grid-column:3}
+.tb.list td.acts .btn.ab[data-s="4"]{grid-column:4}.tb.list td.acts .btn.ab[data-s="5"]{grid-column:5}.tb.list td.acts .btn.ab[data-s="6"]{grid-column:6}
+.tb.list td.acts .btn.ab .bl{white-space:nowrap}
+/* 12/12 · cảnh báo chưa nhập tồn đầu: hàng riêng dưới các ô số, không đè */
+.kh-top .kh-warn{position:static!important;order:3;flex:1 1 100%;margin:0;width:auto}
+.tb.list td.acts .act4,.tb.list td.acts .act4[class*=" n"]{display:grid!important;grid-template-columns:52px 40px 64px 96px 72px 44px!important;justify-content:start!important;width:max-content!important}
+.tb.list td.acts{width:420px}
+.tb.list th.n{text-align:right}
+.tb.list td.sm{font-size:13.5px}
+.tb.ol td:nth-child(5),.tb.ol th:nth-child(5){width:96px}
+.tb.list td.acts .act4,.tb.list td.acts .act4[class*=" n"]{grid-template-columns:54px 64px 68px 108px 74px 44px!important}
+.tb.list td.acts{width:440px}
+.tb.list .ovsel,.tb.list th select.xls{font-weight:700;color:#0B4F27;background:#fff}
+/* Số chia · Tồn kho: cùng kiểu tiêu đề rõ, căn giữa dọc, tên không xuống dòng */
+.tb.mx,.tb.kh{border:1px solid #D5E0D9;border-radius:10px;border-collapse:separate;border-spacing:0;overflow:hidden}
+.tb.mx thead th,.tb.kh thead th{background:#E3F1E8;color:#0B4F27;font-size:13px;font-weight:700;border-bottom:2px solid #0B8137;vertical-align:middle;padding:9px 10px}
+.tb.kh thead tr.g th{border-bottom:1px solid #C9DCCF}
+.tb.kh th.gc{background:#E1ECF7!important;color:#1E5A96!important}
+.tb.mx td,.tb.kh td{vertical-align:middle!important;border-bottom:1px solid #E3E9E5;font-variant-numeric:tabular-nums}
+.tb.mx tbody tr:nth-child(even) td:not([class*=red]):not([style]),.tb.kh tbody tr:nth-child(even) td:not(.kc):not(.gd){background:#F9FBFA}
+.tb.mx td:first-child,.tb.mx th:first-child{white-space:nowrap;font-weight:600}
+.tb.mx td{padding:8px 10px;font-size:14px}
+.tb.kh td:first-child{font-weight:700}
+.tb.mx tr.tot td{background:#F1F5F2!important;font-weight:700}.tb.mx tbody tr:not(.tot)+tr.tot td{border-top:2px solid #0B8137}
+.tb.mx td:first-child{padding-right:18px}
