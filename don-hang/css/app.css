@@ -650,3 +650,6 @@ button.bwait::after{content:'';position:absolute;right:6px;top:50%;width:12px;he
 .oc2.o3 .o3a .btn.ab.nt{color:#111!important}
 .oc2.o3 .o3a .btn.ab[data-a=kreq]{color:#C27C00!important}.oc2.o3 .o3a .btn.ab[data-a=key]{color:#0B8137!important}
 .oc2.o3 .o3a .btn.ab[data-m=ret]{color:#C8102E!important}
+/* 12/12 · nút xem theo kênh Sales / Telesales */
+.chv.seg{margin:0 0 10px;display:inline-flex}.chv.seg button{font-weight:700}.chv.seg button .mu{font-weight:500;margin-left:2px}
+@media (max-width:760px){.chv.seg{display:flex;width:100%;flex-wrap:nowrap}.chv.seg button{flex:1 1 0;padding:6px 4px;font-size:13px;white-space:nowrap;min-height:38px}}
