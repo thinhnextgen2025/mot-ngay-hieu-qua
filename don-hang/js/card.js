@@ -1,5 +1,5 @@
 /* Thẻ đơn (dùng ở chat, bảng đơn, đơn của tôi) + chi tiết đơn + mọi thao tác xử lý đơn (chỉ NPP). */
-import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120314';
+import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120316';
 
 const tel = p => p ? `<a class="tel" href="tel:${esc(p)}">☎ ${esc(p)}</a>` : '';
 
@@ -43,7 +43,7 @@ export function card(o, opt = {}) {
   const a = opt.noAct ? '' : actions(o);
   const n = opt.thread ? S.ST.msgs.filter(m => m.th === 'o:' + o.id).length : 0;
   const why = o.st === 'rej' ? 'Từ chối: ' + (o.why || '') : o.st === 'blk' ? 'Vượt ' + o.lines.filter(l => l.why && l.why.length).map(l => l.sku + (l.why.includes('kho') ? ' (kho)' : ' (chia)')).join(', ') : '';
-  return `<article class="oc2 st-${o.st}${opt.ai ? ' inai' : ''}" data-id="${o.id}"><div class="o2h" data-a="open" data-id="${o.id}"><b>${esc(outOf(o) || '—')}</b>${stTag(o)}<span class="mu sm">${when(o.at)}</span></div>
+  return `<article class="oc2 st-${o.st}${opt.ai ? ' inai' : ''}" data-id="${o.id}"><div class="o2h" data-a="open" data-id="${o.id}"><b>${esc(outOf(o) || '—')}</b>${o.ch === 'tele' ? '<span class="tag tele" title="Đơn telesales gửi qua acc sales" style="background:#E8F1FB;color:#1F4E80;border-radius:6px;padding:1px 6px;font-size:12px;font-weight:700;margin-left:6px">📞 Tele</span>' : ''}${stTag(o)}<span class="mu sm">${when(o.at)}</span></div>
    <div class="o2m" data-a="open" data-id="${o.id}"><span class="o2q">${o.lines.map(l => `${esc(l.sku)} <b>${fmt(l.q)}</b>${l.k ? '✓' : ''}`).join(' · ')}</span>${o.lines.length > 1 ? ` <span class="mu">= ${fmt(qty(o))} th</span>` : ''} <span class="mu sm o2id">· ${esc(pn(o.who).split(' ').slice(-1)[0])} · ${o.id.slice(-3)}</span></div>
    ${why ? `<div class="o2w red-t">${esc(why)}</div>` : ''}${o.neg && o.st === 'ok' ? `<div class="o2w amber-t">Duyệt vượt: ${esc(o.neg.join(', '))}</div>` : ''}${noteLine(o)}
    ${a || n ? `<div class="o2a">${a}${opt.thread ? `<button class="lnk th" data-a="open" data-id="${o.id}" title="Trao đổi">💬${n ? ' ' + n : ''}</button>` : ''}</div>` : ''}</article>`;

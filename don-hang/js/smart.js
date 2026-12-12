@@ -191,7 +191,9 @@
       const unk = bad.filter(l => !/không có trong danh sách/.test(l.miss || ''));
       res.push({ raw: g.raw, name: g.name || g.outlet, ph: g.ph || '', note: g.note || '', L, skip: bad.map(l => `${l.q} ${l.words.trim()}${l.miss ? ' (' + l.miss + ')' : ''}`),
         guess: ok.filter(l => l.guess && l.guess.length).map(l => l.sku), out: sure ? top[1][0] : '', cands: C.map(x => [x[1][0], x[1][1], x[1][2] || '']),
-        conf: sure && !unk.length ? 'hi' : 'lo' });
+        conf: sure && !unk.length ? 'hi' : 'lo',
+        /* 12/12 · anh Thịnh: acc sales dùng chung với telesales. Tin có MÃ OUTLET 8 số đầu tin + dòng địa chỉ hoặc câu 'gửi đơn' = đơn Tele; tin gõ ngắn = đơn Sales */
+        tele: /^\d{8}(\s|$)/.test(norm(g.raw)) && (!!g.note || /\bgui don\b/.test(norm(t))) });
     }
     return res;
   }

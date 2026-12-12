@@ -70,7 +70,7 @@
     const c = check(st, who, lines, extra && extra.skip); if (!c.lines.length) return { err: 'Đơn chưa có SKU nào' };
     const id = 'DH-' + at.slice(5, 10).replace('-', '') + '-' + String(st.seq++).padStart(3, '0');
     const o = { id, at, who, out: out || null, by, lines: c.lines.map(l => ({ sku: l.sku, q: l.q, q0: l.q, r: 0, cc: l.cc, kc: l.kc, why: l.why })), st: c.ok ? 'pend' : 'blk', src: 'app', log: [[at, 'Gửi đơn · ' + idName(st, by)]] };
-    if (extra) for (const k of ['on', 'ph', 'via']) if (extra[k]) o[k] = extra[k];
+    if (extra) for (const k of ['on', 'ph', 'via', 'ch']) if (extra[k]) o[k] = extra[k];   /* 12/12 · ch='tele' = đơn telesales (acc sales dùng chung) */
     o.log.push([at, c.ok ? 'Đủ số chia và tồn kho · chờ NPP duyệt, đang giữ số' : 'Không đủ số chia hoặc tồn kho · chặn, đã báo trong nhóm']);
     st.orders.push(o); post(st, convOf(st, who), by, 'ord', { oid: id }, at);
     if (note) reply(st, 'o:' + id, convOf(st, who), by, note, at);

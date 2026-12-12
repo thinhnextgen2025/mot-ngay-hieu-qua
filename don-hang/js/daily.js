@@ -1,6 +1,6 @@
 /* 10/12 · Kiểm soát ngày (NPP, SS): mỗi khách trong ngày = đơn Sales (từ app) + số Tele (NPP nhập) → tổng.
    Mục tiêu: thấy ngay khách bị lên trùng giữa Sales và Tele. Số Tele vẫn trừ số chia của sales phụ trách outlet + trừ kho. */
-import { S, esc, fmt, $, isSR, pn, outName, act, on, sheet, closeSheet, toast, today, dshort, SRS } from './core.js?v=202612120314';
+import { S, esc, fmt, $, isSR, pn, outName, act, on, sheet, closeSheet, toast, today, dshort, SRS } from './core.js?v=202612120316';
 
 const LIVE = o => o.st === 'ok' || o.st === 'pend';
 const sum = x => Object.values(x).reduce((a, b) => a + b, 0);
@@ -10,7 +10,7 @@ function rows(day) {
   const get = (key, name, who) => { if (!M.has(key)) M.set(key, { key, out: key.startsWith('on:') ? '' : key, name, who, s: {}, t: {}, ords: [], tele: null }); return M.get(key); };
   for (const o of S.ST.orders) { if (!LIVE(o) || o.at.slice(0, 10) !== day) continue;
     const r = get(o.out || 'on:' + (o.on || o.id), o.out ? outName(o.out) : (o.on || 'Khách mới'), o.who); r.ords.push(o);
-    for (const l of o.lines) r.s[l.sku] = (r.s[l.sku] || 0) + l.q; }
+    const B = o.ch === 'tele' ? r.t : r.s; for (const l of o.lines) B[l.sku] = (B[l.sku] || 0) + l.q; }   /* 12/12 · đơn Tele gửi qua acc sales → cột Tele */
   for (const t of S.ST.tele || []) { if (t.day !== day) continue; const r = get(t.out, outName(t.out), t.who); r.tele = t; for (const [k, q] of Object.entries(t.lines)) r.t[k] = (r.t[k] || 0) + q; }
   for (const r of M.values()) { r.tot = {}; for (const k of new Set([...Object.keys(r.s), ...Object.keys(r.t)])) r.tot[k] = (r.s[k] || 0) + (r.t[k] || 0); r.dup = Object.keys(r.t).filter(k => r.s[k] && r.t[k]); }
   return [...M.values()];
