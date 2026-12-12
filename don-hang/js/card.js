@@ -1,5 +1,5 @@
 /* Thẻ đơn (dùng ở chat, bảng đơn, đơn của tôi) + chi tiết đơn + mọi thao tác xử lý đơn (chỉ NPP). */
-import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120454';
+import { S, T, esc, fmt, when, dshort, isNPP, isSR, isSS, phases, lastNote, pn, idName, outOf, phOf, qty, keyN, ord, stTag, check, isFree, act, on, sheet, closeSheet, $, $$, convOf, toast, rerender } from './core.js?v=202612120458';
 
 const tel = p => p ? `<a class="tel" href="tel:${esc(p)}">☎ ${esc(p)}</a>` : '';
 
@@ -75,7 +75,7 @@ export function openOrder(id, mode) {
   const R = S.ST.msgs.filter(m => m.th === 'o:' + id);
   const edit = mode === 'edit', ret = mode === 'ret', rej = mode === 'rej', nte = mode === 'note', se = mode === 'sredit' && (o.st === 'blk' || o.st === 'rej' || o.st === 'pend') && !o.re;
   const head = `${esc(P.n)} · ${esc(outOf(o) || '—')}<small>${o.id} · ${dshort(o.at)} ${o.at.slice(11, 16)}${phOf(o) ? ' · ' + tel(phOf(o)) : ''}</small>`;
-  const lines = `<table class="tb"><thead><tr><th>SKU</th><th class="n">SL</th>${o.st === 'ok' ? '<th class="n">Đã trả</th><th class="n">Key</th>' : '<th class="n">Chia còn lúc gửi</th><th class="n">Kho còn lúc gửi</th>'}${edit ? '<th class="n">Duyệt</th>' : ''}${ret ? '<th class="n">Trả / thiếu</th>' : ''}</tr></thead><tbody>
+  const lines = `<table class="tb"><thead><tr><th>SKU</th><th class="n">SL</th>${o.st === 'ok' ? '<th class="n">Đã trả</th><th class="n">Key</th>' : '<th class="n">Chia còn lúc gửi</th><th class="n">Kho còn lúc gửi</th>'}${edit ? '<th class="n fill">✎ Duyệt bao nhiêu</th>' : ''}${ret ? '<th class="n fill">✎ Trả / thiếu</th>' : ''}</tr></thead><tbody>
    ${o.lines.map(l => `<tr><td><b>${esc(l.sku)}</b>${l.why && l.why.length && o.st !== 'ok' ? ` <span class="tag red">${l.why.map(w => w === 'chia' ? 'vượt chia' : 'kho thiếu').join(' + ')}</span>` : ''}</td><td class="n">${l.q0 && l.q0 !== l.q ? `<s class="mu">${fmt(l.q0)}</s> ` : ''}${fmt(l.q)}</td>
    ${o.st === 'ok' ? `<td class="n">${fmt(l.r || 0)}</td><td class="n">${keyCell(o, l)}</td>` : `<td class="n">${isFree(l.sku) ? 'tự do' : fmt(l.cc)}</td><td class="n">${l.kc == null ? '<span class="mu">chưa có sổ</span>' : fmt(l.kc)}</td>`}
    ${edit ? `<td class="n"><input class="num" type="number" min="0" max="${l.q}" data-ed="${esc(l.sku)}" value="${l.q}"></td>` : ''}${ret ? `<td class="n"><input class="num" type="number" min="0" max="${l.q - (l.r || 0)}" data-ret="${esc(l.sku)}" placeholder="0"></td>` : ''}</tr>`).join('')}</tbody></table>`;
@@ -83,7 +83,7 @@ export function openOrder(id, mode) {
   if (se) { const have = new Set(o.lines.map(l => l.sku)); const A = T.agg(S.ST);
     const own = k => o.st === 'pend' ? o.lines.filter(l => l.sku === k).reduce((a, l) => a + l.q, 0) : 0;   /* số đơn này đang giữ: cộng lại cho đúng mức sửa được */
     const row = (k, q) => `<tr><td><b>${esc(k)}</b></td><td class="n">${isFree(k) ? 'tự do' : fmt(A.con(o.who, k) + own(k))}</td><td class="n">${!A.kho[k] || A.kho[k].set === false ? '<span class="mu">chưa nhập</span>' : fmt(A.kho[k].con + own(k))}</td><td class="n"><input class="num" type="number" min="0" data-se="${esc(k)}" value="${q}"></td></tr>`;
-    form = `<h3>Sửa đơn rồi gửi lại</h3><p class="mu sm">Chia còn / kho còn là số hiện tại. Đặt 0 để bỏ SKU.</p><table class="tb" id="seT"><thead><tr><th>SKU</th><th class="n">Chia còn</th><th class="n">Kho còn</th><th class="n">Sửa thành</th></tr></thead><tbody>${o.lines.map(l => row(l.sku, l.q0 || l.q)).join('')}</tbody></table>
+    form = `<p class="mu sm">Chia còn / kho còn là số hiện tại (đã cộng lại phần đơn này đang giữ).</p><table class="tb" id="seT"><thead><tr><th>SKU</th><th class="n">Chia còn</th><th class="n">Kho còn</th><th class="n fill">✎ Sửa thành</th></tr></thead><tbody>${o.lines.map(l => row(l.sku, l.q0 || l.q)).join('')}</tbody></table>
       <label class="lb">Thêm SKU<select id="seAdd"><option value="">— chọn —</option>${S.ST.skus.filter(s => !have.has(s.k)).map(s => `<option value="${esc(s.k)}">${esc(s.k)} · ${esc(s.n)}</option>`).join('')}</select></label>`;
     foot = `<button class="btn" data-a="open" data-id="${id}">Thôi</button><button class="btn p" data-a="doSrEdit" data-id="${id}">Gửi lại đơn đã sửa</button>`; }
   if (edit) { form = `<label class="lb">Lý do sửa (gửi vào nhóm)<input id="edWhy" maxlength="300" placeholder="VD: kho L35 giữ cho đơn tiệc"></label><p class="mu sm">Chỉ giảm được. Phần giảm trả lại số chia của SR.</p>`; foot = `<button class="btn" data-a="open" data-id="${id}">Thôi</button><button class="btn p" data-a="doEdit" data-id="${id}" data-v="${o.v || 0}">Duyệt với số này</button>`; }
@@ -96,7 +96,13 @@ export function openOrder(id, mode) {
   if (isNPP() && o.st === 'pend' && !mode) foot += `<button class="btn ghost" data-a="cancelOrd" data-id="${id}">Huỷ đơn</button>`;
   if (!mode) foot += `<button class="btn" data-a="issOrd" data-id="${id}">Tạo vấn đề</button>`;
   const notes = (o.notes || []).length ? `<h3>Note</h3><div class="thr">${o.notes.map(n => `<div class="tm"><b>📝 ${esc(idName(n.by))}</b> <span class="mu sm">${when(n.at)}</span><p>${esc(n.txt)}</p></div>`).join('')}</div>` : '';
-  const body = `${phases(o)}${lines}${finLine(o)}${form}${notes}
+  /* 12/12 · màn có ô cần điền: ghi rõ VIỆC CẦN LÀM ở trên cùng, ô điền tô vàng, ẩn bớt thông tin phụ (tiến trình, trao đổi, lịch sử) */
+  const TODO = se ? 'Sửa số thùng ở <b>ô vàng</b> (đặt 0 để bỏ SKU, thêm SKU ở ô bên dưới) → bấm <b>Gửi lại đơn đã sửa</b>'
+    : edit ? 'Nhập số duyệt ở <b>ô vàng</b> (chỉ giảm được) và ghi lý do → bấm <b>Duyệt với số này</b>'
+    : rej ? 'Bấm chọn 1 lý do hoặc ghi lý do ở <b>ô vàng</b> → bấm <b>Từ chối đơn</b>'
+    : ret ? 'Nhập số thùng trả / giao thiếu ở <b>ô vàng</b>, chọn loại → bấm <b>Ghi lại</b>'
+    : nte ? 'Ghi note ở <b>ô vàng</b> (hoặc bấm chọn nhanh) → bấm <b>Lưu note</b>' : '';
+  const body = TODO ? `<div class="todo">👉 ${TODO}</div>${se ? '' : lines}${form}` : `${phases(o)}${lines}${finLine(o)}${form}${notes}
    <h3>Trao đổi về đơn</h3><div class="thr">${R.map(m => `<div class="tm ${m.by === 'sys' ? 'sys' : ''}"><b>${esc(idName(m.by))}</b> <span class="mu sm">${when(m.at)}</span><p>${esc(m.txt)}</p></div>`).join('') || '<p class="mu">Chưa có trao đổi</p>'}</div>
    <div class="reply"><textarea id="thIn" rows="1" maxlength="2000" placeholder="Nhắn về đơn này…">${esc(S.UI.drafts['o:' + id] || '')}</textarea><button class="btn p" data-a="sendTh" data-th="o:${id}">Gửi</button></div>
    <h3>Lịch sử</h3><div class="log">${o.log.map(([t, x]) => `<div><span class="mu">${dshort(t)} ${esc(t.slice(11, 16))}</span> · ${esc(x)}</div>`).join('')}</div>`;

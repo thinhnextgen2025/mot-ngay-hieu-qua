@@ -663,3 +663,11 @@ button.bwait::after{content:'';position:absolute;right:6px;top:50%;width:12px;he
 .tb.list td.acts .btn.ab[data-m=sredit]{color:#C27C00}.tb.list td.acts .btn.ab[data-a=cancelOrd],.tb.list td.acts .btn.ab[data-a=delOrd]{color:#C8102E}.tb.list td.acts .btn.ab.nt{color:#111}
 /* 12/12 · nút đã xong (đơn đã key): xám nhạt, không bấm */
 .btn.ab.off,.oc2.o3 .o3a .btn.ab.off,.tb.list td.acts .btn.ab.off,body.mob .oc2 .o2a .btn.ab.off{color:#C5CCC8!important;border-color:#E6EAE8!important;background:transparent!important;cursor:default;pointer-events:none}
+/* 12/12 · anh Thịnh: màn nhiều thông tin → ghi rõ việc cần làm + tô vàng ô cần điền */
+.todo{background:#FFF4D1;border:1px solid #F2C94C;border-left:5px solid #E0A800;border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:14.5px;line-height:1.45;color:#3D2E00}
+.todo b{color:#000}
+#sh input:not([type=search]):not([type=radio]):not([type=checkbox]),#sh select,#sh textarea:not(#thIn),
+.nop input#noQ,.nop input.qin,.nop input#noPh,.nop textarea{background:#FFF8DC!important;border:2px solid #F0B429!important;font-weight:700;color:#1d1d1d}
+#sh input:not([type=search]):focus,#sh select:focus,#sh textarea:not(#thIn):focus,.nop input:focus,.nop textarea:focus{outline:3px solid rgba(11,129,55,.35);outline-offset:1px;border-color:#0B8137!important;background:#fff!important}
+#sh input.num{min-width:84px;text-align:center;font-size:17px}
+.tb th.fill{background:#FFF4D1!important;color:#7A5600!important}

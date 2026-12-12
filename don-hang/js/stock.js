@@ -1,5 +1,5 @@
 /* Số chia (bảng SR × SKU, SS chỉnh/chuyển) và Kho NPP (tồn, hàng về, kiểm kê). */
-import { S, T, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender } from './core.js?v=202612120454';
+import { S, T, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender } from './core.js?v=202612120458';
 
 const GROUPS = ['Team Thịnh', 'Team Điệp', 'SubD'];
 const SK = () => S.ST.skus;
@@ -41,7 +41,7 @@ on('askMore', el => { S.UI.tab = 'chat'; S.UI.cv = convOf(S.ME.who); S.UI.drafts
 on('chiaForm', el => {
   const w = el.dataset.w || '', s = el.dataset.s || '';
   const opt = sel => GROUPS.map(g => `<optgroup label="${g}">${S.ST.people.filter(p => p.g === g).map(p => `<option value="${esc(p.k)}" ${p.k === sel ? 'selected' : ''}>${esc(p.n)}</option>`).join('')}</optgroup>`).join('');
-  sheet('Chỉnh / chuyển số chia', `<div class="seg"><button class="on" data-a="cm" data-v="mv">Chuyển giữa 2 người</button><button data-a="cm" data-v="set">Tăng / giảm</button></div>
+  sheet('Chỉnh / chuyển số chia', `<div class="todo">👉 Chọn kiểu → chọn người, SKU → nhập <b>số thùng</b> và <b>lý do</b> ở ô vàng → bấm <b>Ghi lại</b></div><div class="seg"><button class="on" data-a="cm" data-v="mv">Chuyển giữa 2 người</button><button data-a="cm" data-v="set">Tăng / giảm</button></div>
     <div id="cmMv"><label class="lb">Từ<select id="mvF">${opt(w)}</select></label><label class="lb">Sang<select id="mvT">${opt('')}</select></label></div>
     <div id="cmSet" hidden><label class="lb">Người bán<select id="scW">${opt(w)}</select></label></div>
     <label class="lb">SKU<select id="cS">${SK().filter(x => !isFree(x.k)).map(x => `<option ${x.k === s ? 'selected' : ''}>${esc(x.k)}</option>`).join('')}</select></label>
@@ -103,7 +103,7 @@ on('csvKho', () => { const A = agg(); csv('kho-so-chia-TG3.csv', [['SKU', 'Tồn
   ...SK().map(s => { const K = A.kho[s.k]; const fr = isFree(s.k); const need = fr ? '' : S.ST.people.reduce((a, p) => a + Math.max(0, A.con(p.k, s.k)), 0); return [s.k, K.open, K.in, K.kk, K.out, K.ret, K.giu, K.con, ...S.ST.people.map(p => fr ? 'tự do' : A.con(p.k, s.k)), need, fr ? '' : K.con - need]; })]); });
 on('khoForm', el => {
   const k = el.dataset.v; const t = { open: 'Nhập tồn đầu (đếm thực tế)', in: 'Hàng về', kk: 'Kiểm kê: số đếm thực tế' }[k];
-  sheet(t, `<p class="mu sm">${k === 'kk' ? 'Đếm cả hàng của đơn đang chờ. Chỉ nhập SKU đã đếm; lệch so với sổ được ghi thành điều chỉnh.' : k === 'in' ? 'Nhập số thùng từng SKU về kho.' : 'Chỉ hiện SKU chưa có sổ kho. Nhập số đếm thực tế lúc bắt đầu.'}</p>
+  sheet(t, `<div class="todo">👉 Nhập số thùng từng SKU ở <b>ô vàng</b> (SKU nào không có thì để trống) → bấm <b>Lưu</b></div><p class="mu sm">${k === 'kk' ? 'Đếm cả hàng của đơn đang chờ. Chỉ nhập SKU đã đếm; lệch so với sổ được ghi thành điều chỉnh.' : k === 'in' ? 'Nhập số thùng từng SKU về kho.' : 'Chỉ hiện SKU chưa có sổ kho. Nhập số đếm thực tế lúc bắt đầu.'}</p>
     <table class="tb"><tbody>${SK().filter(s => k !== 'open' || agg().kho[s.k].set === false).map(s => `<tr><td><b>${esc(s.k)}</b> <span class="mu sm">${esc(s.n)}</span></td><td class="n"><input class="num" type="number" min="0" data-k="${esc(s.k)}" placeholder="0"></td></tr>`).join('')}</tbody></table>
     ${k === 'in' ? '<label class="lb">Ghi chú<input id="kW" maxlength="200" placeholder="Số phiếu nhập, xe về lúc…"></label>' : ''}`,
     `<button class="btn" data-a="closeSheet">Thôi</button><button class="btn p" data-a="khoDo" data-v="${k}">Lưu</button>`);
