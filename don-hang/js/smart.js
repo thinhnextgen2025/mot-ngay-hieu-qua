@@ -12,7 +12,7 @@
     tiger: { b: 'tiger' }, tieger: { b: 'tiger' }, tiegr: { b: 'tiger' }, tigr: { b: 'tiger' }, tigre: { b: 'tiger' }, tigher: { b: 'tiger' }, ti: { b: 'tiger' }, go: { b: 'tiger' }, tigo: { b: 'tiger' }, tai: { b: 'tiger' }, tg: { b: 'tiger' },
     strongbow: { b: 'sb' }, strongbo: { b: 'sb' }, strong: { b: 'sb' }, stronbow: { b: 'sb' }, strongboww: { b: 'sb' }, stb: { b: 'sb' }, bow: { b: 'sb' },
     bivina: { b: 'bix' }, biavina: { b: 'bix' }, bivi: { b: 'bix' },
-    larue: { b: 'larue' }, laru: { b: 'larue' }, lru: { b: 'larue' }, ru: { b: 'larue' },
+    larue: { b: 'larue' }, lagu: { b: 'larue' }, lagiu: { b: 'larue' }, laru: { b: 'larue' }, lru: { b: 'larue' }, ru: { b: 'larue' },
     /* 14/12 · anh Thịnh: gõ sai chính tả Larue (laure, larua, la rue…) vẫn là Larue */
     laure: { b: 'larue' }, larua: { b: 'larue' }, lareu: { b: 'larue' }, larui: { b: 'larue' }, laruee: { b: 'larue' }, lauree: { b: 'larue' }, laur: { b: 'larue' }, lauer: { b: 'larue' }, larure: { b: 'larue' }, rue: { b: 'larue' }, lr: { b: 'larue' },
     /* 14/12 · anh Thịnh (đơn Phượng Võ "20th Laure smooth" bị đọc thành HSC): SMOOTH luôn là Larue Smooth (LMC), KHÔNG BAO GIỜ là Heineken.
@@ -25,13 +25,39 @@
     cao: { s: '33' }, '33': { s: '33' }, '33cl': { s: '33' }, '330': { s: '33' }, '330ml': { s: '33' }, sleek: { s: '33' },
     ket: { s: 'chai' }, chai: { s: 'chai' }, '355': { s: 'chai' }, '355ml': { s: 'chai' }
   };
-  const STOP = new Set(['t', 'th', 'thung', 'k', 'ml', 'cl', 'lon', 'loai', 'bia', 'va', 'voi', 'them', 'nua', 'cho', 'ban', 'giao', 'don', 'len', 'cua', 'nhe', 'a', 'e']);
+  /* 14/12 · anh Thịnh "tự nhận biết đơn vị, thiếu dấu các kiểu đi chứ": chuẩn hoá từ trước khi so
+     - bỏ dấu câu cuối từ ("nhỏ." → nho), giữ "17." (số thứ tự)
+     - ghép phiên âm: la gu / la ru / la rue / la giu → larue · bi vi na / bivi na → bivina · tai ger → tiger
+     - sửa chính tả nhãn (sai 1 ký tự, đảo 2 ký tự): tigerr, larrue, heinken, bivna… (chỉ dùng trong dòng hàng) */
+  const JOIN = [[['la', 'gu'], 'larue'], [['la', 'ru'], 'larue'], [['la', 'rue'], 'larue'], [['la', 'giu'], 'larue'], [['la', 'du'], 'larue'], [['la', 'rui'], 'larue'],
+    [['bi', 'vi', 'na'], 'bivina'], [['bivi', 'na'], 'bivina'], [['bi', 'vina'], 'bivina'], [['tai', 'ger'], 'tiger'], [['hai', 'ken'], 'heineken'], [['ha', 'ni', 'ken'], 'heineken'], [['bia', 'vina'], 'bivina']];
+  function tidy(words) {
+    const w = words.map(x => /^\d+\.$/.test(x) ? x : x.replace(/\.+$/, '').replace(/^\.+/, '')).filter(Boolean), o = [];
+    for (let i = 0; i < w.length; i++) {
+      const j = JOIN.find(([p]) => p.every((t, k) => w[i + k] === t)); if (j) { o.push(j[1]); i += j[0].length - 1; continue; }
+      o.push(w[i]);
+    }
+    return o;
+  }
+  function dist(a, b) {   /* Damerau (OSA) */
+    const d = []; for (let i = 0; i <= a.length; i++) { d[i] = [i]; } for (let j = 0; j <= b.length; j++) d[0][j] = j;
+    for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+    return d[a.length][b.length];
+  }
+  const FUZ = ['heineken', 'tiger', 'larue', 'bivina', 'strongbow', 'special', 'smooth', 'crystal', 'silver'];
+  const fuzzy = w => { if (ALIAS[w] || CODE[w] || w.length < 5 || /\d/.test(w)) return w; let best = null, bd = 9;
+    for (const k of FUZ) { const x = dist(w, k), lim = k.length >= 8 ? 2 : 1; if (x <= lim && x < bd) { bd = x; best = k; } } return best || w; };
+  const STOP = new Set(['t', 'th', 'thung', 'thg', 'k', 'ml', 'cl', 'lon', 'loai', 'bia', 'va', 'voi', 'them', 'nua', 'cho', 'ban', 'giao', 'don', 'len', 'cua', 'nhe', 'a', 'e']);
   const LABEL = { HS25: 'Ken bạc lùn', HSC: 'Ken bạc cao', LMC: 'Larue smooth lon', TS25: 'Tiger bạc lùn', TSS: 'Tiger bạc cao', TC25: 'Tiger nâu lùn', TCS: 'Tiger nâu cao', BIX: 'Bivina', BVC: 'Bia Việt', L35: 'Larue kết (chai 355)', LSC: 'Larue Special (blue)', SB6: 'Strongbow' };
 
   /* các từ của 1 dòng hàng → {sku, guess[], miss} ; ctx.b = nhãn của dòng trước (cho "10t bạc nhí") */
   function sku(words, ctx) {
     ctx = ctx || {};
     let b = null, c = null, s = null, lonBig = false, fb = null, sb = null; const guess = [];
+    words = tidy(words).map(fuzzy);
     for (let i = 0; i < words.length; i++) {
       const w = words[i];
       if (CODE[w]) return { sku: CODE[w], guess: [] };
@@ -79,7 +105,7 @@
   function isQty(words, i) {
     const w = words[i]; if (!/^\d{1,5}$/.test(w)) return false;
     const nx = words[i + 1] || '', pv = words[i - 1] || '';
-    if (['t', 'th', 'thung'].includes(nx)) return +w > 0;
+    if (['t', 'th', 'thung', 'thg'].includes(nx)) return +w > 0;
     if (nx === 'k' && (CODE[words[i + 2]] || ALIAS[words[i + 2]])) return +w > 0;   /* 09/12 · "30k LB" = 30 két */
     if (['ml', 'cl', 'k', 'ngan', 'nghin', 'd', 'dong', 'tr', 'trieu', '%'].includes(nx)) return false;
     if (['25', '33', '250', '330', '355'].includes(w) && (ALIAS[pv] || (CODE[pv] && !/\d/.test(pv)) || pv === 'ru' || pv === 'lon') && !(CODE[nx] || ALIAS[nx])) return false;
@@ -92,7 +118,7 @@
   const isSkuW = w => !!(CODE[w] || ALIAS[w]) || w === 'la' || w === 'ru';
   function one(text, ctx) {
     let ph = ''; text = String(text).replace(/(?<!\d)(?:\+?84|0)\d(?:[ .]?\d){8}(?!\d)/, m => { ph = m.replace(/\D/g, ''); return ' '; });
-    const words = norm(text).replace(/\n/g, ' ').split(' ').filter(Boolean);
+    const words = tidy(norm(text).replace(/\n/g, ' ').split(' ').filter(Boolean));
     let k = 0; while (k < words.length && !isQty(words, k)) k++;
     let outWords = words.slice(0, k);
     let pre = []; while (outWords.length && isSkuW(outWords[outWords.length - 1]) && !(outWords.length === 1 && false)) pre.unshift(outWords.pop());
