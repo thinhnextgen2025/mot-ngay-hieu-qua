@@ -1,5 +1,5 @@
 /* Số chia (bảng SR × SKU, SS chỉnh/chuyển) và Kho NPP (tồn, hàng về, kiểm kê). */
-import { S, T, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender, MYG } from './core.js?v=202612120632';
+import { S, T, esc, fmt, when, dshort, $, isSR, isNPP, isSS, pn, idName, outName, agg, isFree, act, on, sheet, csv, toast, convOf, rerender, MYG } from './core.js?v=202612140400';
 
 const GROUPS = ['Team Thịnh', 'Team Điệp', 'SubD'];
 const SK = () => S.ST.skus;
@@ -21,7 +21,7 @@ export function viewChia(main) {
    <tr class="tot"><td>Đang chờ NPP duyệt</td>${SK().map(s => { const x = ppl.reduce((a, p) => a + A.giu[p.k][s.k], 0); return `<td class="n ${x ? 'amber-t' : 'mu'}">${x ? fmt(x) : '·'}</td>`; }).join('')}</tr>
    <tr class="tot"><td>Đơn đỏ chờ NPP quyết</td>${SK().map(s => { const x = ppl.reduce((a, p) => a + A.red[p.k][s.k], 0); return `<td class="n ${x ? 'red-t' : 'mu'}">${x ? fmt(x) : '·'}</td>`; }).join('')}</tr>
    <tr class="tot"><td>Kho NPP còn</td>${SK().map(s => `<td class="n">${A.kho[s.k].set === false ? '<span class="mu">—</span>' : `<b>${fmt(A.kho[s.k].con)}</b>`}</td>`).join('')}</tr>
-   <tr class="tot"><td>Kho − chia còn mọi người</td>${SK().map(s => { if (isFree(s.k)) return '<td class="n mu">–</td>'; const x = A.kho[s.k].con - need(s.k); return `<td class="n ${x < 0 ? 'red-t' : ''}">${x > 0 ? '+' : ''}${fmt(x)}</td>`; }).join('')}</tr></tbody></table></div>
+   <tr class="tot"><td title="Kho NPP còn − tổng số chia còn của mọi người (14/12: rút gọn nhãn để không che số)">Kho − chia còn</td>${SK().map(s => { if (isFree(s.k)) return '<td class="n mu">–</td>'; const x = A.kho[s.k].con - need(s.k); return `<td class="n ${x < 0 ? 'red-t' : ''}">${x > 0 ? '+' : ''}${fmt(x)}</td>`; }).join('')}</tr></tbody></table></div>
    ${dmsBox()}<h3 class="sec">Sổ số chia</h3><div class="log card">${S.ST.adj.slice().reverse().slice(0, 200).map(a => `<div><span class="mu">${dshort(a.at)} ${a.at.slice(11, 16)}</span> · ${a.from && a.to ? esc(pn(a.from)) + ' → ' + esc(pn(a.to)) : a.to ? 'Tăng cho ' + esc(pn(a.to)) : 'Trừ ' + esc(pn(a.from))} · <b>${esc(a.sku)} ${fmt(a.q)}</b> · ${esc(a.why || '')}${a.by ? ' · ' + esc(idName(a.by)) : ''}</div>`).join('') || '<p class="mu">Chưa có</p>'}</div>`;
 }
 on('fg', el => { S.UI.f.g = el.dataset.v; viewChia($('#main')); });

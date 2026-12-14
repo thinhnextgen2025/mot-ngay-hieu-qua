@@ -795,3 +795,17 @@ body:not(.r-npp) .tb.list td.acts .act4{gap:4px 10px!important}
 @media (max-width:1500px){ body:not(.r-npp) .tb.list th.c-act{width:236px} .tb.list th.c-nt{width:84px} .tb.list th.c-sr{width:104px} }
 @media (min-width:1501px){ body.r-npp .tb.list th.c-act{width:476px} body:not(.r-npp) .tb.list th.c-act{width:250px} }
 .tb.list td.acts .btn.ab[data-a=approve]{color:#0B8137!important}.tb.list td.acts .btn.ab[data-m=edit]{color:#C27C00!important}.tb.list td.acts .btn.ab[data-m=rej]{color:#C8102E!important}
+
+/* 14/12 · anh Thịnh "che kìa": cột tên bảng Số chia không tràn sang ô số (xuống dòng, cắt phần thừa); ô số đủ chỗ cho số âm 6 ký tự */
+.tb.mx.fit td:first-child,.tb.mx.fit th:first-child{white-space:normal;overflow:hidden;overflow-wrap:anywhere;line-height:1.15}
+.tb.mx.fit td.n,.tb.mx.fit td.c{overflow:hidden;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (min-width:761px){ .tb.mx.fit td:first-child,.tb.mx.fit th:first-child{width:128px} }
+@media (max-width:760px){
+ .tbw.fitw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .tb.mx.fit{width:auto;min-width:100%;table-layout:auto}
+ .tb.mx.fit td:first-child,.tb.mx.fit th:first-child{width:72px;min-width:72px;max-width:72px;font-size:10.5px;position:sticky;left:0;z-index:1;background:var(--w);box-shadow:1px 0 0 var(--ln)}
+ .tb.mx.fit tr.tot td:first-child{background:#F1F5F2}
+ .tb.mx.fit td.n,.tb.mx.fit td.c,.tb.mx.fit thead th:not(:first-child){min-width:44px;padding:3px 2px!important}
+ .tb.mx.fit tr.tot td{font-size:10px!important;letter-spacing:0}
+ .tb.mx.fit td.c button{font-size:11px;letter-spacing:0}
+}
