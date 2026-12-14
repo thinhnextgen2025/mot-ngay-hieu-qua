@@ -13,7 +13,13 @@
     strongbow: { b: 'sb' }, strongbo: { b: 'sb' }, strong: { b: 'sb' }, stronbow: { b: 'sb' }, strongboww: { b: 'sb' }, stb: { b: 'sb' }, bow: { b: 'sb' },
     bivina: { b: 'bix' }, biavina: { b: 'bix' }, bivi: { b: 'bix' },
     larue: { b: 'larue' }, laru: { b: 'larue' }, lru: { b: 'larue' }, ru: { b: 'larue' },
-    bac: { c: 'bac' }, silver: { c: 'bac' }, crystal: { c: 'bac' }, smooth: { c: 'bac' }, trang: { c: 'bac' },
+    /* 14/12 · anh Thịnh: gõ sai chính tả Larue (laure, larua, la rue…) vẫn là Larue */
+    laure: { b: 'larue' }, larua: { b: 'larue' }, lareu: { b: 'larue' }, larui: { b: 'larue' }, laruee: { b: 'larue' }, lauree: { b: 'larue' }, laur: { b: 'larue' }, lauer: { b: 'larue' }, larure: { b: 'larue' }, rue: { b: 'larue' }, lr: { b: 'larue' },
+    /* 14/12 · anh Thịnh (đơn Phượng Võ "20th Laure smooth" bị đọc thành HSC): SMOOTH luôn là Larue Smooth (LMC), KHÔNG BAO GIỜ là Heineken.
+       f = ép nhãn: thắng cả nhãn khác trong dòng lẫn nhãn của dòng trước */
+    smooth: { b: 'larue', c: 'bac', f: 1 }, smoth: { b: 'larue', c: 'bac', f: 1 }, smoot: { b: 'larue', c: 'bac', f: 1 }, smooh: { b: 'larue', c: 'bac', f: 1 }, smoothh: { b: 'larue', c: 'bac', f: 1 }, smut: { b: 'larue', c: 'bac', f: 1 }, smuth: { b: 'larue', c: 'bac', f: 1 }, smuc: { b: 'larue', c: 'bac', f: 1 }, smooc: { b: 'larue', c: 'bac', f: 1 },
+    /* 14/12 · silver = Heineken Silver, crystal = Tiger Crystal: nhãn gợi ý (sb), chỉ dùng khi dòng không ghi nhãn — thắng nhãn của dòng trước */
+    bac: { c: 'bac' }, silver: { c: 'bac', sb: 'ken' }, crystal: { c: 'bac', sb: 'tiger' }, crytal: { c: 'bac', sb: 'tiger' }, cristal: { c: 'bac', sb: 'tiger' }, trang: { c: 'bac' },
     nau: { c: 'nau' }, xanh: { c: 'xanh' }, blue: { c: 'blue' }, special: { b: 'larue', c: 'blue' }, spe: { b: 'larue', c: 'blue' }, spec: { b: 'larue', c: 'blue' }, specail: { b: 'larue', c: 'blue' }, spcial: { b: 'larue', c: 'blue' },   /* 10/12 · anh Thịnh: larue spe = larue special = LSC */
     lun: { s: '25' }, nho: { s: '25' }, nhi: { s: '25' }, be: { s: '25' }, thap: { s: '25' }, '25': { s: '25' }, '25cl': { s: '25' }, '250': { s: '25' }, '250ml': { s: '25' },
     cao: { s: '33' }, '33': { s: '33' }, '33cl': { s: '33' }, '330': { s: '33' }, '330ml': { s: '33' }, sleek: { s: '33' },
@@ -25,7 +31,7 @@
   /* các từ của 1 dòng hàng → {sku, guess[], miss} ; ctx.b = nhãn của dòng trước (cho "10t bạc nhí") */
   function sku(words, ctx) {
     ctx = ctx || {};
-    let b = null, c = null, s = null, lonBig = false; const guess = [];
+    let b = null, c = null, s = null, lonBig = false, fb = null, sb = null; const guess = [];
     for (let i = 0; i < words.length; i++) {
       const w = words[i];
       if (CODE[w]) return { sku: CODE[w], guess: [] };
@@ -34,15 +40,18 @@
       if (w === 'lon') { lonBig = true; continue; }
       if (w === 'k') { s = 'chai'; continue; }   /* 12/12 · anh Thịnh: K = kết → "20k larue" = 20 L35 (LB355); K đi với nhãn khác cũng hiểu là kết */           // "lớn" và "lon" (lon bia) trùng sau khi bỏ dấu
       const a = ALIAS[w]; if (!a) continue;
-      if (a.b) b = a.b; if (a.c) c = a.c; if (a.s) s = a.s;
+      if (a.f) { fb = a.b; c = a.c; continue; }   /* smooth: ép Larue, màu không bị chữ 'bạc' khác đè */
+      if (a.b) b = a.b; if (a.c && !(fb && c)) c = a.c; if (a.s) s = a.s; if (a.sb && !sb) sb = a.sb;
     }
+    if (fb) b = fb; else if (!b && sb) b = sb;
     if (!s && lonBig) s = '33';
-    if (!b) { if (c === 'nau') b = 'tiger'; else if (ctx.b) { b = ctx.b; } else if (c === 'bac' && s === 'chai') b = 'larue'; }
+    /* 14/12 · anh Thịnh chốt: "bạc" đứng một mình (dòng không ghi nhãn) = Tiger Crystal, KHÔNG lấy nhãn dòng trước ("10t ken lớn / 5 bạc nhí" → 5 TS25) */
+    if (!b) { if (c === 'nau') b = 'tiger'; else if (c === 'bac' && s === 'chai') b = 'larue'; else if (c === 'bac') b = 'tiger'; else if (ctx.b) { b = ctx.b; } }
     if (!b && s === 'chai') b = 'larue';
     if (b === 'larue' && s === '25' && !words.some(w => ALIAS[w] && ALIAS[w].b)) { b = 'tiger'; guess.push('Tiger?'); }   /* 09/12 · 'bạc nhí' sau dòng Larue = Tiger bạc lùn */
     if (!b && c === 'bac') { b = 'tiger'; guess.push('Tiger?'); }
     if (!b) return { sku: null, miss: 'Chưa rõ nhãn (Ken, Tiger, Larue, Bivina…)' };
-    if (b === 'bix') return { sku: 'BIX', guess, b };
+    if (b === 'bix') { if (s === 'chai') return { sku: null, miss: 'Bivina chai (BXB) không có trong danh sách NPP TG3', b }; return { sku: 'BIX', guess, b }; }   /* 14/12 · Bivina lon = BIX, chai/két = BXB */
     if (b === 'sb') return { sku: 'SB6', guess, b };
     if (b === 'larue') {
       if (c === 'blue' || c === 'xanh') return { sku: 'LSC', guess, b };   /* 09/12 · Larue Special (blue) có số chia từ W50 · 12/12 anh Thịnh: Larue xanh = LSC */
