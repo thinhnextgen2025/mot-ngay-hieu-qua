@@ -164,15 +164,16 @@
      gap = (dms − pre) − app: > 0 bán ngoài app (DMS có, app không) · < 0 app duyệt nhưng DMS chưa có (chưa key / hệ thống chưa cập nhật)
      done = phần "bán ngoài app" SS đã trừ vào số chia (adj src dmsgap) */
   function dmsCmp(st, who) { const D = st.dms; if (!D || !D.sold || !D.sold[who]) return null; const asOf = (D.asOf || {})[who] || ''; const R = {};
-    const row = k => R[k] = R[k] || { dms: 0, pre: 0, app: 0, done: 0, outs: {} };
-    for (const [k, o] of Object.entries(D.sold[who])) { const r = row(k); for (const [c, q] of Object.entries(o)) { r.dms += q; r.outs[c] = (r.outs[c] || 0) + q; } }
+    const row = k => R[k] = R[k] || { dms: 0, pre: 0, app: 0, done: 0, outs: {}, dc: {} };
+    for (const [k, o] of Object.entries(D.sold[who])) { const r = row(k); for (const [c, q] of Object.entries(o)) { r.dms += q; r.outs[c] = (r.outs[c] || 0) + q; r.dc[c] = (r.dc[c] || 0) + q; } }
     for (const a of st.adj) { if (a.src === 'dms' && a.from === who) row(a.sku).pre += a.q; if (a.src === 'dmsgap') { if (a.from === who) row(a.sku).done += a.q; if (a.to === who) row(a.sku).done -= a.q; } }
     for (const o of st.orders) if (o.st === 'ok' && o.who === who && asOf && (o.at2 || o.at).slice(0, 10) <= asOf) for (const l of o.lines) { const r = row(l.sku);
       const late = (o.rets || []).filter(x => (x.at || '').slice(0, 10) > asOf).reduce((a, x) => a + ((x.l || {})[l.sku] || 0), 0);   /* trả sau ngày chốt DMS: chưa tính vào DMS */
       const net = l.q - Math.max(0, (l.r || 0) - late); r.app += net; if (o.out) r.outs[o.out] = (r.outs[o.out] || 0) - net; else r.noOut = (r.noOut || 0) + net; }
     for (const r of Object.values(R)) { r.dms = Math.round(r.dms); r.gap = Math.round(r.dms - r.pre - r.app);
-      const pos = Object.values(r.outs).reduce((a, v) => a + Math.max(0, v), 0);   /* outlet bán ngoài app không bù bằng outlet khác chưa key */
-      r.out = Math.max(r.gap, Math.round(pos - r.pre - (r.noOut || 0))); r.need = Math.max(0, r.out) - r.done; }
+      /* 24/12 · anh Thịnh: một bộ số = MNHQ (đã bán = DMS cộng ròng). Outlet có trả hàng trên hệ thống (DMS âm) được bù; outlet chỉ lệch do đơn app chưa key vẫn không bù */
+      const pos = Object.entries(r.outs).reduce((a, [c, v]) => a + Math.max(v, Math.min(0, r.dc[c] || 0)), 0);
+      r.out = Math.max(r.gap, Math.round(pos - r.pre - (r.noOut || 0))); r.need = r.out - r.done; }
     return { asOf, at: D.at, rows: R }; }
   function newIssue(st, x, at) { const v = Object.assign({ id: 'V' + st.iseq++, st: 'open', at }, x); if (!String(v.by).startsWith('sr:') && String(v.owner).startsWith('sr:')) v.to = v.owner;
     st.issues.push(v); post(st, x.cv, x.by, 'iss', Object.assign({ iid: v.id }, v.to ? { to: v.to } : {}), at); return v; }
